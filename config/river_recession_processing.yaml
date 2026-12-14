@@ -1,0 +1,235 @@
+# Execution design for the river-recession package.
+# Earth Engine catalog access and bounded server-side metadata queries are
+# approved. Heavy processing and exports remain separately gated.
+
+schema_version: "1.2"
+study_id: river_recession_sudan
+design_status: SNAPSHOT_PINNED_PILOT_READY_AFTER_PREFLIGHT
+execution_authorized: LIMITED_KHARTOUM_PILOT_ONLY
+catalog_query_authorized: true
+heavy_processing_authorized: false
+bounded_area_pilot_authorized: APPROVED_READY_NOT_EXECUTED
+
+analysis_input:
+  policy: PINNED_SNAPSHOT_ONLY
+  snapshot_id: RR_SNAPSHOT_20260718_A
+  path: outputs/river_recession/snapshots/inwo_production_20260718T170346Z_89a189bf.sqlite
+  sha256: 00e048e881f209de50816a7363ad2e4a5132c70ce6e84fe769df60388d41889f
+  schema_hash: f0c47b4a6a5f85f928132fd02a36ac92e768927589e8a59dbea7f6d7ac412085
+  created_at_utc: "2026-07-18T17:03:54Z"
+  source_production_sha256: 89a189bf5b99c1aae8e0e15ba67fb423fd340a2dd57900af19b47c3cf2eec072
+  source_git_head: f9050e40fdec37884af50aef93fbb5848eecc383
+  manifest: outputs/river_recession/manifest/inwo_snapshot_manifest.yaml
+  integrity_status: VERIFIED
+  execution_preflight_status: PASSED
+
+live_production_database:
+  role: INFORMATIONAL_ONLY
+  prohibited_as_analysis_input: true
+  mutation_allowed: false
+  change_classification: LEGITIMATE_SCHEMA_UPDATE
+
+mode_selection:
+  active_mode: EARTH_ENGINE_SERVER_SIDE
+  status: APPROVED
+  allowed_values:
+    - EARTH_ENGINE_SERVER_SIDE
+    - SELECTIVE_LOCAL_EXPORT
+    - EXTERNAL_STORAGE
+  selection_basis: USER_APPROVAL_2026_07_18_USE_EXISTING_INWO_CONFIGURATION
+  fallback_is_automatic: false
+
+global_guards:
+  heavy_processing_enabled: false
+  external_download_enabled: false
+  earth_engine_catalog_queries_enabled: true
+  earth_engine_export_jobs_enabled: false_in_this_preflight_only_task
+  raw_full_archive_download_approved: false
+  synthetic_substitution_prohibited: true
+  planning_envelopes_are_download_aois: false
+  require_authoritative_centerline_for_area_only_pilot: false
+  require_authoritative_centerline_for_width_chainage_or_cross_sections: true
+  require_pilot_approval_before_full_record: true
+  storage_budget: outputs/river_recession/metadata/storage_budget.yaml
+  satellite_acquisition_plan: outputs/river_recession/manifest/satellite_acquisition_plan.yaml
+  pilot_plan: outputs/river_recession/manifest/spatial_pilot_plan.yaml
+
+khartoum_area_reduction_contract:
+  status: APPROVED_FOR_KHARTOUM_PILOT_ONLY
+  area_method: EE_PIXEL_AREA_SUM
+  analysis_crs: EPSG:32636
+  area_crs_scope: KHARTOUM_PILOT_ONLY
+  sensor_scales_m:
+    Sentinel-1: 10
+    Sentinel-2: 20
+    JRC-GSW: 30
+  comparison_scales_m:
+    S1_S2: 20
+    WITH_JRC: 30
+  universal_nile_basin_crs: NOT_ESTABLISHED
+  future_aoi_crs: SCIENTIFIC_DECISION_REQUIRED
+
+storage_gate:
+  enabled: true
+  available_local_storage_gb: 65
+  safety_reserve_gb: 20
+  maximum_analysis_usage_gb: 45
+  observed_available_local_storage_gb: 63
+  effective_current_analysis_ceiling_gb: 43
+  check_before:
+    - catalog_export_submission
+    - local_materialization
+    - intermediate_generation
+    - next_reach
+    - next_time_partition
+  stop_when: >-
+    Stop when projected analysis usage or actual analysis usage exceeds
+    maximum_analysis_usage_gb, or when remaining filesystem space would fall
+    below safety_reserve_gb.
+  stop_status: INSUFFICIENT_STORAGE
+  automatic_cleanup_to_bypass_gate: prohibited
+
+processing_modes:
+  EARTH_ENGINE_SERVER_SIDE:
+    label: MODE_A
+    preferred_when_available: true
+    enabled: true
+    approval_status: APPROVED_CONNECTION_AND_CATALOG_VERIFIED
+    account_configuration: USE_EXISTING_INWO_CONFIGURATION
+    prerequisites:
+      - existing INWO Earth Engine initialization succeeds without changing credentials (PASSED)
+      - one successful bounded catalog/access check (PASSED)
+      - fixed study envelope approved for AOI-area Pilot only
+      - authoritative reviewed centerline only before width, chainage, or cross-section work
+      - approved spatial pilot definition and periods
+      - storage preflight passes for planned exports
+      - pinned snapshot checksum and schema preflight passes before execution (PASSED)
+      - live production database remains informational only and is not an execution gate
+    server_side_operations:
+      - filter scenes by reviewed reach AOI and explicit period
+      - apply official quality, cloud, and shadow masks as applicable
+      - create monthly or half-monthly composites only when approved
+      - create sensor-specific water masks
+      - extract AOI-area statistics for the bounded Pilot
+      - extract cross-section statistics only after authoritative geometry approval
+    local_exports:
+      - clipped water masks for reviewed study AOIs
+      - statistical tables
+      - preview images
+      - selected monthly GeoTIFFs only
+      - metadata and manifests
+    prohibited:
+      - full raw-scene archive download
+      - undocumented sensor fusion
+      - temporal interpolation presented as observation
+    partitioning: reach_then_period
+    cache_policy: retain only approved exports and reproducibility metadata
+
+  SELECTIVE_LOCAL_EXPORT:
+    label: MODE_B
+    preferred_when_available: false
+    enabled: false
+    approval_status: NOT_APPROVED
+    prerequisites:
+      - approved provider or Earth Engine export access
+      - authoritative reviewed centerline and buffered reach AOIs
+      - catalog-derived scene count and byte estimate
+      - storage preflight passes
+      - approved spatial pilot definition
+    partitioning:
+      spatial: reach_by_reach
+      temporal: year_by_year_or_month_by_month
+      resume_key:
+        - dataset_id
+        - source_asset_id
+        - reach_id
+        - period_start
+        - period_end
+        - processing_version
+    export_rules:
+      bands: minimum_required_bands_only
+      clipping: reviewed_AOI_with_documented_limited_buffer
+      maximum_local_usage_gb: 45
+      checksums_required: true
+      verify_before_cleanup: true
+    retention_policy:
+      retain:
+        - final sensor-specific water masks
+        - accepted statistical tables
+        - QC samples
+        - checksums and lineage manifests
+      rebuildable_intermediates: delete_only_after_successful_QC_and_manifest_capture
+    prohibited:
+      - unbounded scene download
+      - processing all reaches and years in one local batch
+      - deleting unverified or non-reproducible inputs
+
+  EXTERNAL_STORAGE:
+    label: MODE_C
+    preferred_when_available: false
+    enabled: false
+    approval_status: NOT_APPROVED
+    prerequisites:
+      - user-provided external filesystem or object-storage destination
+      - documented capacity and quota
+      - read/write validation without exposing credentials
+      - approved retention and lifecycle policy
+      - checksum verification method
+      - approved spatial pilot definition
+    destination:
+      type: null
+      path_or_bucket: null
+      capacity_gb: null
+      credentials_location: null
+      credentials_must_not_be_committed: true
+    required_records:
+      - path_or_bucket
+      - capacity_gb
+      - retention_policy
+      - verification_method
+      - checksum_algorithm
+      - redownloadable_status
+      - permanence
+    permanence_allowed_values: [TEMPORARY, PERMANENT]
+    redownloadable_allowed_values: [YES, NO, UNKNOWN]
+    local_staging_rule: local staging remains subject to the 45 GB analysis limit
+
+centerline_versioning:
+  status: NOT_STARTED_BLOCKED_BY_HYDRORIVERS
+  invariants:
+    - Each cross-section set references one explicitly approved centerline version.
+    - The approved centerline and cross sections remain fixed across all observation years.
+    - No year-specific water mask may move the measurement centerline.
+    - Candidate reference points are not centerline geometry and may not be connected.
+    - Planning-envelope boundaries are not centerline geometry.
+    - Every revision retains its predecessor, source feature IDs, checksums, and QC record.
+  versions:
+    centerline_version_1_hydrorivers:
+      status: BLOCKED_PENDING_VALIDATED_SOURCE
+      source: HydroRIVERS Africa v1.0 official local package
+      method: >-
+        Validate, subset, topologically review, orient upstream-to-downstream,
+        and preserve source-feature lineage without material smoothing.
+      immutable_after_approval: true
+      required_before_cross_sections: true
+    centerline_version_2_water_envelope_refined:
+      status: OPTIONAL_NOT_STARTED
+      source: approved version 1 plus reviewed multi-date sensor-specific water envelopes
+      creation_rule: >-
+        Create only when documented local offsets make refinement necessary; do
+        not infer or apply a correction automatically.
+      required_review:
+        - visual and geometric comparison with the historical water envelope
+        - documented location and magnitude of every geometry change
+        - reason, source assets, processing version, reviewer, and approval state
+        - comparison metrics between version 1 and version 2
+      automatic_snapping: prohibited
+      annual_or_scene_specific_movement: prohibited
+      predecessor_must_be_retained: true
+      immutable_after_approval: true
+  cross_section_binding:
+    generation_rule: generate only from the selected approved centerline version
+    temporal_rule: reuse the identical cross-section geometries for all dates
+    version_change_rule: >-
+      A new centerline version requires a separately versioned cross-section set;
+      never silently replace geometries used by earlier results.

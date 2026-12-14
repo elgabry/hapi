@@ -1,0 +1,16 @@
+{
+  "version": "tiga_hypsometry_v1",
+  "built_utc": "2026-08-31T19:13:01.520684+00:00",
+  "git_commit": "a03a8ee",
+  "area_source": "jrc",
+  "method": "JRC area x DAHITI altimetry; robust weighted quadratic A(H); FSL-anchored volume",
+  "n_paired_months": 89,
+  "n_level_bins": 14,
+  "level_range_m": [
+    516.168,
+    525.949
+  ],
+  "fsl_m": 525.95,
+  "gross_capacity_km3": 2,
+  "fit_A_of_H_r2": 0.959
+}

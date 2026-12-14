@@ -1,0 +1,16 @@
+{
+  "version": "bloemhof_hypsometry_v1",
+  "built_utc": "2026-08-31T19:16:51.109438+00:00",
+  "git_commit": "a03a8ee",
+  "area_source": "jrc",
+  "method": "JRC area x DAHITI altimetry; robust weighted quadratic A(H); FSL-anchored volume",
+  "n_paired_months": 47,
+  "n_level_bins": 6,
+  "level_range_m": [
+    1222.648,
+    1228.675
+  ],
+  "fsl_m": 1229.25,
+  "gross_capacity_km3": 1.27,
+  "fit_A_of_H_r2": 0.9988
+}

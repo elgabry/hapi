@@ -1,0 +1,241 @@
+# Hapi -- Niger Basin: the niger deployment of the INWO observatory
+# engine. Selected via INWO_RESERVOIRS; database via INWO_DB=data/inwo_niger.sqlite.
+# bbox = [lon_min, lat_min, lon_max, lat_max] (EPSG:4326).
+#
+# Every asset here ships at status 'observed': the DAHITI satellite water
+# level is real and ingested, fsl_m is the OBSERVED altimetry ceiling (DAHITI
+# frame; design FSL / datum audit pending), and gross_capacity_km3 is a
+# documented design value or null. Storage curves, water quality and SAR area
+# for these basins are documented follow-ups (no fabricated data).
+
+quantity_comparisons:
+  minimum_valid_years_for_five_year_average: 3
+  default_seasonal_year_count: 6
+
+reservoirs:
+
+  MANGBETO:
+    dag_label: Nangbeto
+    display_name: Nangbeto Reservoir (Nangbeto Dam, Mono River)
+    country: Togo
+    river: Mono River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [1.25, 7.38, 1.52, 7.65]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 143.57                              # OBSERVED altimetry ceiling 2016-05-15..2026-08-24 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 1.71                 # design gross (Nangbeto Dam)
+      dead_storage_km3: null
+      curve_version: mangbeto_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 13282, role: assimilation}   # 134 pts 2016-05-15..2026-08-24; level 130.02..143.57 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Trans-boundary Togo/Benin hydropower reservoir on the coastal Mono River (a separate basin from the Niger); DAHITI id spells it 'Mangbeto', altimetry level only.
+
+  OYAN:
+    dag_label: Oyan
+    display_name: Oyan Reservoir (Oyan River Dam, Ogun River)
+    country: Nigeria
+    river: Oyan River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [3.08, 7.2, 3.32, 7.42]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 62.04                              # OBSERVED altimetry ceiling 2016-05-23..2026-08-05 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 0.27                 # design gross (Oyan River Dam)
+      dead_storage_km3: null
+      curve_version: oyan_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 13283, role: assimilation}   # 137 pts 2016-05-23..2026-08-05; level 55.59..62.04 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Water-supply/flood-control dam on the Oyan tributary of the Ogun River draining to the coastal Lagos Lagoon (a separate basin from the Niger); altimetry level only.
+
+  SELINGUE:
+    dag_label: Selingue
+    display_name: Selingue Reservoir (Selingue Dam, Sankarani River)
+    country: Mali
+    river: Sankarani River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [-8.35, 11.42, -8.05, 11.72]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 349.83                              # OBSERVED altimetry ceiling 2002-05-25..2026-07-17 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 2.17                 # design gross (Selingue Dam)
+      dead_storage_km3: null
+      curve_version: selingue_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 1471, role: assimilation}   # 225 pts 2002-05-25..2026-07-17; level 338.93..349.83 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Upper-Niger tributary (Sankarani) reservoir in Mali; far upstream with no listed downstream member before the Nigerian dams, so terminal within this list.
+
+  TIGA:
+    dag_label: Tiga
+    display_name: Lake Tiga (Tiga Dam, Kano River)
+    country: Nigeria
+    river: Kano River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [8.28, 11.28, 8.58, 11.52]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 525.95                              # OBSERVED altimetry ceiling 1995-05-21..2026-08-04 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 2                 # design gross (Tiga Dam, approximate)
+      dead_storage_km3: null
+      curve_version: tiga_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 11224, role: assimilation}   # 286 pts 1995-05-21..2026-08-04; level 513.43..525.95 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Kano-River reservoir feeding the Hadejia-Yobe system toward the endorheic Lake Chad basin (not the Niger drainage); altimetry level only.
+
+  GORONYO:
+    dag_label: Goronyo
+    display_name: Goronyo Reservoir (Goronyo Dam, Rima River)
+    country: Nigeria
+    river: Rima River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [5.8, 13.42, 6.1, 13.66]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 287.89                              # OBSERVED altimetry ceiling 2016-07-07..2026-08-23 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 0.976                 # design gross (Goronyo Dam)
+      dead_storage_km3: null
+      curve_version: goronyo_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 14095, role: assimilation}   # 122 pts 2016-07-07..2026-08-23; level 283.03..287.89 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Sokoto-Rima valley irrigation/flood-control reservoir; sediment-laden Sahelian inflow, altimetry level only with no calibrated storage curve yet.
+
+  LAGDO:
+    dag_label: Lagdo
+    display_name: Lake Lagdo (Lagdo Dam, Benue River)
+    country: Cameroon
+    river: Benue River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [13.6, 8.75, 14.1, 9.3]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 217.07                              # OBSERVED altimetry ceiling 2002-07-24..2026-08-22 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 7.7                 # design gross (Lagdo Dam)
+      dead_storage_km3: null
+      curve_version: lagdo_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 1472, role: assimilation}   # 298 pts 2002-07-24..2026-08-22; level 207.05..217.07 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Benue-tributary reservoir in Cameroon whose releases drive Nigerian downstream flooding; heavily silted (design 7.7 km3 vs much reduced live storage today), altimetry level only.
+
+  SHIRORO:
+    dag_label: Shiroro
+    display_name: Lake Shiroro (Shiroro Dam, Kaduna River)
+    country: Nigeria
+    river: Kaduna River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [6.72, 9.85, 7.05, 10.15]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 382.9                              # OBSERVED altimetry ceiling 1993-11-04..2026-07-22 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 7                 # design gross (Shiroro Dam, approximate)
+      dead_storage_km3: null
+      curve_version: shiroro_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 11447, role: assimilation}   # 513 pts 1993-11-04..2026-07-22; level 361.67..382.9 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Kaduna-tributary hydropower reservoir; its Niger confluence lies below all listed dams so it is terminal within this list, altimetry level only.
+
+  KAINJI:
+    dag_label: Kainji
+    display_name: Lake Kainji (Kainji Dam, Niger River)
+    country: Nigeria
+    river: Niger River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [4.3, 9.85, 4.85, 10.55]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 140.0                              # OBSERVED altimetry ceiling 1992-10-08..2026-07-27 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 15                 # design gross (Kainji Dam)
+      dead_storage_km3: null
+      curve_version: kainji_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: JEBBA
+      nominal_lag_hours: 24                   # rough physical prior; refine
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 137, role: assimilation}   # 1012 pts 1992-10-08..2026-07-27; level 128.35..140.0 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Large Niger main-stem hydropower reservoir; feeds the Jebba pool ~100 km downstream, altimetry level only with no calibrated storage curve yet.
+
+  JEBBA:
+    dag_label: Jebba
+    display_name: Jebba Reservoir (Jebba Dam, Niger River)
+    country: Nigeria
+    river: Niger River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [4.45, 9.3, 4.8, 9.55]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 104.14                              # OBSERVED altimetry ceiling 2016-12-02..2026-08-25 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # unknown
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 13284, role: assimilation}   # 176 pts 2016-12-02..2026-08-25; level 100.02..104.14 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Run-of-river Niger main-stem pool ~100 km below Kainji; small pondage with no confident documented gross capacity, so storage is null.
+

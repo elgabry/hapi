@@ -1,0 +1,307 @@
+# Hapi -- East African Rift Basin: the rift deployment of the INWO observatory
+# engine. Selected via INWO_RESERVOIRS; database via INWO_DB=data/inwo_rift.sqlite.
+# bbox = [lon_min, lat_min, lon_max, lat_max] (EPSG:4326).
+#
+# Every asset here ships at status 'observed': the DAHITI satellite water
+# level is real and ingested, fsl_m is the OBSERVED altimetry ceiling (DAHITI
+# frame; design FSL / datum audit pending), and gross_capacity_km3 is a
+# documented design value or null. Storage curves, water quality and SAR area
+# for these basins are documented follow-ups (no fabricated data).
+
+quantity_comparisons:
+  minimum_valid_years_for_five_year_average: 3
+  default_seasonal_year_count: 6
+
+reservoirs:
+
+  KYOGA:
+    dag_label: Kyoga
+    display_name: Lake Kyoga
+    country: Uganda
+    river: Victoria Nile
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [32.35, 1.2, 33.35, 1.85]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 1036.0                              # OBSERVED altimetry ceiling 2002-02-08..2026-08-02 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: ALBERT
+      nominal_lag_hours: 96                   # rough physical prior; refine
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 213, role: assimilation}   # 915 pts 2002-02-08..2026-08-02; level 1032.24..1036.0 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Shallow Ugandan lake on the Victoria Nile between Lakes Victoria and Albert (via Murchison Falls); altimetry level only, no storage curve yet.
+
+  ALBERT:
+    dag_label: Albert
+    display_name: Lake Albert
+    country: Democratic Republic of the Congo
+    river: Victoria Nile
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [30.3, 1.0, 31.55, 2.35]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 624.98                              # OBSERVED altimetry ceiling 2002-07-10..2026-07-25 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 85, role: assimilation}   # 860 pts 2002-07-10..2026-07-25; level 620.78..624.98 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Trans-boundary Albertine-rift lake (DRC/Uganda) receiving the Victoria Nile and draining north as the Albert Nile, which exits this basin; altimetry level only, no storage curve yet.
+
+  MASINGA:
+    dag_label: Masinga
+    display_name: Masinga Reservoir (Masinga Dam, Tana River)
+    country: Kenya
+    river: Tana River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [37.3, -0.98, 37.62, -0.72]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 1058.31                              # OBSERVED altimetry ceiling 2018-12-28..2026-07-13 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # unknown
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: KIAMBERE
+      nominal_lag_hours: 24                   # rough physical prior; refine
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 40216, role: assimilation}   # 94 pts 2018-12-28..2026-07-13; level 1039.67..1058.31 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Uppermost and largest storage dam of the Tana River Seven Forks cascade; feeds the downstream Kamburu/Gitaru/Kindaruma before Kiambere, no confident single design gross so capacity left null.
+
+  KIAMBERE:
+    dag_label: Kiambere
+    display_name: Kiambere Reservoir (Kiambere Dam, Tana River)
+    country: Kenya
+    river: Tana River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [37.78, -0.78, 37.98, -0.58]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 701.68                              # OBSERVED altimetry ceiling 2016-06-13..2026-07-30 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # unknown
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 24399, role: assimilation}   # 133 pts 2016-06-13..2026-07-30; level 622.85..701.68 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Lowest reservoir of the Tana Seven Forks cascade; its downstream lower Tana is not in this list, and no confident design gross is asserted.
+
+  FINCHAA:
+    dag_label: Finchaa
+    display_name: Finchaa Reservoir (Finchaa Dam, Finchaa River)
+    country: Ethiopia
+    river: Finchaa River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [37.2, 9.48, 37.42, 9.68]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 2222.12                              # OBSERVED altimetry ceiling 2018-11-25..2026-08-03 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # unknown
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 38634, role: assimilation}   # 92 pts 2018-11-25..2026-08-03; level 2219.14..2222.12 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Hydropower/irrigation reservoir on the Finchaa (Blue Nile tributary) whose downstream Blue Nile is not in this list; published capacity mixes the Fincha-Amerti-Neshe scheme so no clean single design gross is asserted.
+
+  GILGEL_GIBE_III:
+    dag_label: Gibe III
+    display_name: Gilgel Gibe III Reservoir (Gibe III Dam, Omo River)
+    country: Ethiopia
+    river: Omo River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [37.1, 6.55, 37.75, 7.25]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 891.08                              # OBSERVED altimetry ceiling 2015-09-22..2020-08-21 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 14.7                 # design gross (Gibe III Dam)
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: TURKANA
+      nominal_lag_hours: 240                   # rough physical prior; refine
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 11576, role: assimilation}   # 184 pts 2015-09-22..2020-08-21; level 824.41..891.08 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Large Omo-River hydropower reservoir upstream of Lake Turkana; documented gross ~14.7 km3 but DAHITI record ends 2020 and no local hypsometry curve yet.
+
+  BARINGO:
+    dag_label: Baringo
+    display_name: Lake Baringo
+    country: Kenya
+    river: Molo River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [35.98, 0.48, 36.16, 0.68]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 982.18                              # OBSERVED altimetry ceiling 2004-03-06..2026-08-11 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 13608, role: assimilation}   # 201 pts 2004-03-06..2026-08-11; level 970.59..982.18 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Freshwater Kenyan rift lake in a closed basin with no visible outlet (presumed subsurface outflow); altimetry level only, no storage curve yet.
+
+  NAIVASHA:
+    dag_label: Naivasha
+    display_name: Lake Naivasha
+    country: Kenya
+    river: Malewa River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [36.24, -0.83, 36.44, -0.68]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 1889.24                              # OBSERVED altimetry ceiling 2011-11-28..2026-08-16 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 13610, role: assimilation}   # 229 pts 2011-11-28..2026-08-16; level 1884.56..1889.24 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Freshwater Kenyan rift lake in a closed basin with no surface outlet (thought to drain by subsurface seepage); altimetry level only, no storage curve yet.
+
+  ZIWAY:
+    dag_label: Ziway
+    display_name: Lake Ziway
+    country: Ethiopia
+    river: Bulbula River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [38.7, 7.85, 38.95, 8.1]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 1639.19                              # OBSERVED altimetry ceiling 2008-12-11..2026-07-25 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 1452, role: assimilation}   # 477 pts 2008-12-11..2026-07-25; level 1635.8..1639.19 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Fed by the Meki and Katar and draining via the Bulbula toward Lake Abijata within the closed Ziway-Shalla rift basin (no listed downstream member); altimetry level only.
+
+  ABAYA:
+    dag_label: Abaya
+    display_name: Lake Abaya
+    country: Ethiopia
+    river: Kulfo River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [37.7, 5.95, 38.2, 6.95]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 1180.75                              # OBSERVED altimetry ceiling 2010-07-30..2026-08-03 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: CHAMO
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 13643, role: assimilation}   # 201 pts 2010-07-30..2026-08-03; level 1175.81..1180.75 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Largest of the Ethiopian rift lakes, overflows south via the Kulfo River into Lake Chamo only at high stage; altimetry level only, no storage curve yet.
+
+  CHAMO:
+    dag_label: Chamo
+    display_name: Lake Chamo
+    country: Ethiopia
+    river: Kulfo River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [37.45, 5.6, 37.75, 6.05]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 1108.49                              # OBSERVED altimetry ceiling 2002-08-15..2016-05-01 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 1590, role: assimilation}   # 98 pts 2002-08-15..2016-05-01; level 1105.5..1108.49 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Southern lake of the Abaya-Chamo basin, effectively terminal (only rarely spills to the Sagan/Segen); DAHITI record ends 2016, altimetry level only.
+
+  TURKANA:
+    dag_label: Turkana
+    display_name: Lake Turkana
+    country: Kenya
+    river: Omo River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [35.8, 2.4, 36.7, 4.65]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 370.15                              # OBSERVED altimetry ceiling 1992-10-14..2026-07-23 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 29, role: assimilation}   # 1202 pts 1992-10-14..2026-07-23; level 360.72..370.15 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: World's largest permanent desert lake, endorheic (no outlet) and fed chiefly by the Omo River; altimetry level only, no storage curve yet.
+

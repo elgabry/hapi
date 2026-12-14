@@ -1,0 +1,6 @@
+region_id,dataset_version,month,twsa_cm,uncertainty_cm,coverage,spatial_support,source_class,baseline_period,effective_support_note
+nile_basin,JPL_RL06_V04_MASCON,2004-01,1.5,1.8,1.0,mascon,SATELLITE_RETRIEVAL,2004-01/2009-12,
+nile_basin,JPL_RL06_V04_MASCON,2004-02,-0.5,,0.8,mascon,SATELLITE_RETRIEVAL,2004-01/2009-12,
+nile_basin,JPL_RL06_V04_MASCON,2004-04,2.25,1.6,1.0,mascon,SATELLITE_RETRIEVAL,2004-01/2009-12,
+blue_nile,JPL_RL06_V04_MASCON,2004-01,3.0,,0.5,mascon,SATELLITE_RETRIEVAL,2004-01/2009-12,region area ~<= a few mascon footprints; regional mean rests on ~1 mascon -- effective support is mascon
+blue_nile,JPL_RL06_V04_MASCON,2004-02,3.5,,0.5,mascon,SATELLITE_RETRIEVAL,2004-01/2009-12,region area ~<= a few mascon footprints; regional mean rests on ~1 mascon -- effective support is mascon

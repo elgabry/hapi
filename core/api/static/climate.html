@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link href="/brand.css" rel="stylesheet"/>
+<title>Climate — Hapi</title>
+<style>
+  :root{--bg:#080c14;--panel:#0e1524;--panel2:#111a2e;--line:#1c2b45;--cyan:#22d3ee;--teal:#2dd4bf;
+        --ink:#cfe3f5;--muted:#6d829e;--amber:#f5a623;--red:#ef4444;--green:#34d399;--violet:#a78bfa;
+        --mono:'DejaVu Sans Mono',ui-monospace,Menlo,Consolas,monospace;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#0d1830,var(--bg));color:var(--ink);
+       font-family:var(--mono);font-size:13px}
+  header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);
+         background:linear-gradient(90deg,#0b1220,transparent)}
+  header h1{font-size:15px;letter-spacing:2px;margin:0;color:#eaf4ff;text-transform:uppercase;font-weight:600}
+  header h1 span{color:var(--cyan)}
+  nav{display:flex;gap:6px;margin-left:10px;flex-wrap:wrap}
+  nav a{font-size:11px;letter-spacing:1px;padding:5px 11px;border:1px solid var(--line);border-radius:4px;
+        color:var(--muted);text-decoration:none;text-transform:uppercase}
+  nav a.on{color:#04121f;background:var(--cyan);border-color:var(--cyan);font-weight:700}
+  .tag{font-size:10px;letter-spacing:1px;padding:3px 8px;border:1px solid var(--line);border-radius:3px;color:var(--muted)}
+  .tag.reanalysis{color:#c4b5fd;border-color:#3b2f6b;background:#160f2e}
+  .tag.satellite{color:var(--teal);border-color:#164a44;background:#07211d}
+  .wrap{padding:16px 22px;max-width:1180px;margin:0 auto}
+  .sel{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+  .sel .lbl{font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-right:4px}
+  .sel button{font-family:var(--mono);font-size:11px;letter-spacing:.5px;padding:6px 11px;border-radius:5px;
+              border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+  .sel button.on{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 0 1px #22d3ee44 inset}
+  .sel button.grp{opacity:.5;cursor:default;border:none;background:none;padding:6px 2px}
+  select{font-family:var(--mono);font-size:12px;padding:7px 10px;border-radius:5px;border:1px solid var(--line);
+         background:var(--panel);color:var(--ink)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0 14px}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+        border-radius:6px;padding:12px 14px}
+  .card .k{font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .card .v{font-size:24px;font-weight:700;margin-top:4px}
+  .card .u{font-size:11px;color:var(--muted)}
+  .asof{font-size:9.5px;color:#4a5d78;margin-top:6px;letter-spacing:.3px}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+         border-radius:6px;padding:14px 16px;margin-bottom:14px}
+  .panel h2{font-size:11px;letter-spacing:2px;color:var(--muted);margin:0 0 8px;text-transform:uppercase;
+            display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  svg{width:100%;height:auto;display:block}
+  .ax{stroke:#122036;stroke-width:1}
+  .axt{font:10px var(--mono);fill:var(--muted)}
+  .legend{display:flex;gap:14px;font-size:10.5px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+  .chart-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:9px 0 5px}
+  .chart-controls .ctl-label{font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .chart-controls button{font-family:var(--mono);font-size:10.5px;padding:5px 9px;border-radius:4px;
+                         border:1px solid var(--line);background:#0a1220;color:var(--ink);cursor:pointer}
+  .chart-controls button:hover,.chart-controls button:focus-visible{border-color:#396386;outline:none}
+  .chart-controls button.on{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 0 1px #22d3ee33 inset}
+  .chart-controls button:disabled{opacity:.35;cursor:default}
+  .range-label{font-size:10px;color:var(--muted);margin-left:4px}
+  .chart-hint{font-size:9.5px;color:#536983;margin-bottom:4px}
+  .chart-wrap{position:relative}
+  #chart{cursor:crosshair;touch-action:none;user-select:none}
+  .curve-point-marker{pointer-events:none}
+  .curve-point-hit{cursor:crosshair;pointer-events:all}
+  .zoom-selection{fill:var(--cyan);fill-opacity:.12;stroke:var(--cyan);stroke-width:1;stroke-dasharray:4 3;
+                  pointer-events:none}
+  .chart-tooltip{position:fixed;z-index:1000;max-width:330px;padding:9px 11px;border:1px solid #31516d;
+                 border-radius:5px;background:#050a12ee;color:#e7f4ff;font:11px/1.5 var(--mono);
+                 white-space:pre-line;pointer-events:none;box-shadow:0 8px 28px #000b}
+  .chart-tooltip[hidden]{display:none}
+  .honesty{font-size:11px;color:var(--muted);line-height:1.55;border-left:2px solid var(--amber);
+           padding:8px 12px;background:#160f04;margin-bottom:12px}
+  .honesty b{color:var(--amber)}
+  .warn{font-size:11px;color:#fca5a5;border-left:2px solid var(--red);padding:6px 10px;background:#1a0c0c;margin-bottom:10px}
+  .msg{padding:22px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body data-product-page="climate">
+<header>
+  <h1>Climate <span>· Hydroclimate</span></h1>
+  <nav>
+    <a href="/">Basin Kinematics</a>
+    <a href="/quantity.html">Water Quantity</a>
+    <a href="/quality.html">Water Quality</a>
+    <a href="/alarms.html">Alarms</a>
+    <a href="/gis.html">GIS / Raster</a>
+    <a href="/basin_storage.html">Basin Storage</a>
+    <a href="/climate.html" class="on">Climate</a>
+    <a href="/northern_lakes.html">Northern Lakes</a>
+  </nav>
+  <span style="flex:1"></span>
+  <span class="tag" id="srcBadge">source-class</span>
+  <span class="tag" id="meta"></span>
+</header>
+
+<div class="wrap">
+  <div class="sel" id="regsel"><span class="lbl">Region</span></div>
+  <div class="sel">
+    <span class="lbl">Variable</span>
+    <select id="varsel"></select>
+    <span id="prodToggle" style="display:none">
+      <span class="lbl" style="margin-left:8px">Product</span>
+      <button data-prod="chirps" class="on" id="pChirps">CHIRPS · primary</button>
+      <button data-prod="imerg" id="pImerg">IMERG · comparison</button>
+      <button data-prod="both" id="pBoth">Overlay both</button>
+    </span>
+  </div>
+
+  <div id="body"></div>
+<div class="panel" id="dailyPanel" hidden style="margin-top:14px">
+  <div class="panel-head" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <b>Daily ERA5-Land <span id="dailyVarLabel"></span></b>
+    <span class="ctl-label">Window</span>
+    <button class="on" data-dailywin="730">2y</button>
+    <button data-dailywin="365">1y</button>
+    <button data-dailywin="90">90d</button>
+    <span class="range-label" id="dailyMeta"></span>
+  </div>
+  <div class="chart-wrap"><svg id="dailyChart" viewBox="0 0 1100 260" preserveAspectRatio="none" role="img"></svg></div>
+  <div class="chart-hint">Real reanalysis value per day (the daily sibling of the monthly series). REANALYSIS, never an observation; absent days are gaps, never interpolated. Reservoir AOIs only.</div>
+</div>
+</div>
+<div id="climateTooltip" class="chart-tooltip" role="tooltip" hidden></div>
+
+<script src="/quantity-seasonal.js?v=interactive-curves-v3"></script>
+<script>
+const SVG="http://www.w3.org/2000/svg";
+const QS=window.QuantitySeasonal;
+function el(t,a){const e=document.createElementNS(SVG,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
+const COL={chirps:"#22d3ee",imerg:"#f5a623",era5:"#a78bfa"};
+// month-to-date (incomplete) points get their OWN colour, distinct from every
+// series colour above, so an in-progress month is unmistakable on the curve.
+const PARTIAL_COLOR="#ff5a5a";
+
+let REGIONS=[], VARS=[], curRegion=null, curVar=null, curProduct="chirps";
+let climateRangeMonths=0, climateZoomDomain=null, activeChart=null;
+let climateSameMonth=new Date().getUTCMonth()+1;
+
+function monthTime(month){return +new Date(`${month}-01T00:00:00Z`);}
+function monthLabel(value){
+  const date=new Date(value);
+  return date.toLocaleDateString("en-GB",{month:"short",year:"numeric",timeZone:"UTC"});
+}
+function availableDomain(datasets){
+  const times=[].concat(...datasets.map(dataset=>dataset.pts)).map(point=>monthTime(point.month)).filter(Number.isFinite);
+  if(!times.length)return null;
+  const first=Math.min(...times),last=Math.max(...times);
+  if(!climateRangeMonths)return [first,last];
+  const cutoff=new Date(last);cutoff.setUTCMonth(cutoff.getUTCMonth()-(climateRangeMonths-1));
+  return [Math.max(first,cutoff.getTime()),last];
+}
+function visibleDomain(datasets){
+  const base=availableDomain(datasets);if(!base)return null;
+  if(!climateZoomDomain)return base;
+  const start=Math.max(base[0],climateZoomDomain[0]),end=Math.min(base[1],climateZoomDomain[1]);
+  return start<end?[start,end]:base;
+}
+function moveClimateTooltip(event){
+  const tooltip=document.getElementById("climateTooltip"),margin=10;
+  let left=event.clientX+14,top=event.clientY+14;
+  const width=tooltip.offsetWidth,height=tooltip.offsetHeight;
+  if(left+width+margin>window.innerWidth)left=Math.max(margin,event.clientX-width-14);
+  if(top+height+margin>window.innerHeight)top=Math.max(margin,event.clientY-height-14);
+  tooltip.style.left=`${left}px`;tooltip.style.top=`${top}px`;
+}
+function showClimateTooltip(event,text){
+  const tooltip=document.getElementById("climateTooltip");tooltip.textContent=text;tooltip.hidden=false;
+  moveClimateTooltip(event);
+}
+function hideClimateTooltip(){document.getElementById("climateTooltip").hidden=true;}
+function pointTooltip(dataset,point,unit){
+  const lines=[dataset.name,`Date: ${point.month}`,`Value: ${Number(point.value).toLocaleString("en-GB",{maximumFractionDigits:3})} ${unit}`];
+  if(dataset.provider)lines.push(`Provider: ${dataset.provider}`);
+  if(dataset.sourceClass)lines.push(`Source class: ${dataset.sourceClass}`);
+  if(dataset.datasetId)lines.push(`Dataset: ${dataset.datasetId}`);
+  if(point.status)lines.push(`Status: ${point.status}`);
+  if(point.revision_state)lines.push(`Revision: ${point.revision_state}`);
+  if(point.is_partial)lines.push(`⚠ Month-to-date (PARTIAL): ${point.days_observed??"?"}/${point.days_in_month??"?"} days observed`
+    +`${point.observed_through?`, through ${point.observed_through}`:""} — not a complete month`);
+  if(point.coverage!=null)lines.push(`Coverage: ${(point.coverage*100).toFixed(1)}%`);
+  if(point.uncertainty!=null)lines.push(`Uncertainty: ±${Number(point.uncertainty).toLocaleString("en-GB",{maximumFractionDigits:3})} ${unit}`);
+  return lines.join("\n");
+}
+function appendHoverPoint(svg,x,y,text,color,partial){
+  // A month-to-date (partial) point is drawn in a DISTINCT colour (PARTIAL_COLOR,
+  // not the series colour) and slightly larger, so an incomplete month is
+  // unmistakable on the curve and never read as a complete value.
+  const marker=partial
+    ?el("circle",{cx:x,cy:y,r:4,fill:PARTIAL_COLOR,stroke:"#fff","stroke-width":1,class:"curve-point-marker"})
+    :el("circle",{cx:x,cy:y,r:2.5,fill:color,stroke:"#e6f7ff","stroke-width":.6,class:"curve-point-marker"});
+  const hit=el("circle",{cx:x,cy:y,r:8,fill:"transparent",class:"curve-point-hit","aria-label":text});
+  const title=el("title",{});title.textContent=text;hit.appendChild(title);
+  hit.addEventListener("mouseenter",event=>showClimateTooltip(event,text));
+  hit.addEventListener("mousemove",moveClimateTooltip);hit.addEventListener("mouseleave",hideClimateTooltip);
+  svg.appendChild(marker);svg.appendChild(hit);
+}
+
+function renderClimateSameMonth(){
+  const svg=document.getElementById("climateSameMonthChart");if(!svg||!activeChart)return;
+  const W=1100,H=280,pL=64,pR=18,pT=18,pB=40;svg.innerHTML="";hideClimateTooltip();
+  const prepared=activeChart.datasets.map(dataset=>({...dataset,yearPoints:QS.sameMonthPoints(dataset.pts,climateSameMonth,{dateKey:"month",valueKey:"value"})}));
+  const allPoints=prepared.flatMap(dataset=>dataset.yearPoints),available=allPoints.filter(point=>point.value!=null);
+  const years=allPoints.map(point=>point.year),first=years.length?Math.min(...years):null,last=years.length?Math.max(...years):null;
+  const expectedYears=first==null?0:last-first+1;
+  const meta=document.getElementById("climateSameMonthMeta"),note=document.getElementById("climateSameMonthNote");
+  meta.textContent=expectedYears?`${QS.MONTHS.en[climateSameMonth-1]} · ${activeChart.regionName} · ${activeChart.label} · ${first}–${last}`:"No record available";
+  const missing=prepared.reduce((total,dataset)=>total+dataset.yearPoints.filter(point=>point.value==null).length,0);
+  note.textContent=missing?`${missing} missing product-year value(s) remain explicit gaps; products are not merged or interpolated.`:"";
+  if(!available.length){svg.appendChild(el("text",{x:W/2,y:H/2,class:"axt","text-anchor":"middle"})).textContent="NO VALID OBSERVATIONS FOR THIS MONTH";return;}
+  let low=Math.min(...available.map(point=>point.value)),high=Math.max(...available.map(point=>point.value));const padding=(high-low||Math.max(1,Math.abs(high)*.05))*.08;low-=padding;high+=padding;
+  const px=year=>pL+(year-first)/(last-first||1)*(W-pL-pR),py=value=>pT+(high-value)/(high-low||1)*(H-pT-pB);
+  for(let i=0;i<=4;i++){const value=low+(high-low)*i/4,y=py(value);svg.appendChild(el("line",{x1:pL,y1:y,x2:W-pR,y2:y,class:"ax"}));const label=el("text",{x:pL-7,y:y+3,class:"axt","text-anchor":"end"});label.textContent=value.toFixed(Math.abs(high-low)>50?0:2);svg.appendChild(label);}
+  QS.yearAxisTicks(first,last).forEach(year=>{const x=px(year);svg.appendChild(el("line",{x1:x,y1:pT,x2:x,y2:H-pB,class:"ax"}));const label=el("text",{x,y:H-14,class:"axt","text-anchor":"middle"});label.textContent=year;svg.appendChild(label);});
+  prepared.forEach(dataset=>{
+    QS.splitYearPoints(dataset.yearPoints).forEach(segment=>{const d=segment.map((point,index)=>`${index?"L":"M"}${px(point.year).toFixed(1)} ${py(point.value).toFixed(1)}`).join(" ");svg.appendChild(el("path",{d,fill:"none",stroke:dataset.color,"stroke-width":2.2}));});
+    dataset.yearPoints.filter(point=>point.value!=null).forEach(point=>appendHoverPoint(svg,px(point.year),py(point.value),pointTooltip(dataset,point,activeChart.unit),dataset.color,point.is_partial));
+  });
+}
+
+function initializeClimateSameMonth(){
+  const select=document.getElementById("climateSameMonthSelect");if(!select)return;
+  select.innerHTML=QS.MONTHS.en.map((label,index)=>`<option value="${index+1}">${label}</option>`).join("");
+  select.value=climateSameMonth;select.onchange=()=>{climateSameMonth=Number(select.value);renderClimateSameMonth();};
+}
+
+function syncClimateControls(datasets){
+  document.querySelectorAll("[data-climate-range]").forEach(button=>
+    button.classList.toggle("on",+button.dataset.climateRange===climateRangeMonths));
+  const domain=visibleDomain(datasets),base=availableDomain(datasets);
+  const label=document.getElementById("climateRangeLabel");
+  if(label)label.textContent=domain?`${monthLabel(domain[0])} – ${monthLabel(domain[1])}`:"No data";
+  const reset=document.getElementById("climateZoomReset");if(reset)reset.disabled=!climateZoomDomain;
+  const zoomOut=document.getElementById("climateZoomOut");
+  if(zoomOut&&domain&&base)zoomOut.disabled=domain[0]<=base[0]&&domain[1]>=base[1];
+}
+function redrawClimateChart(){
+  if(!activeChart||!document.getElementById("chart"))return;
+  seriesChart("chart",activeChart.datasets,{unit:activeChart.unit});
+  syncClimateControls(activeChart.datasets);
+}
+function setClimateRange(months){
+  climateRangeMonths=months;climateZoomDomain=null;redrawClimateChart();
+}
+function zoomClimate(factor,anchorValue=null){
+  if(!activeChart)return;
+  const base=availableDomain(activeChart.datasets),current=visibleDomain(activeChart.datasets);if(!base||!current)return;
+  const baseWidth=base[1]-base[0],currentWidth=current[1]-current[0];if(baseWidth<=0)return;
+  const minWidth=Math.min(baseWidth,45*864e5),newWidth=Math.min(baseWidth,Math.max(minWidth,currentWidth*factor));
+  if(newWidth>=baseWidth*.999){climateZoomDomain=null;redrawClimateChart();return;}
+  const anchor=anchorValue==null?(current[0]+current[1])/2:Math.max(current[0],Math.min(current[1],anchorValue));
+  const ratio=currentWidth?((anchor-current[0])/currentWidth):.5;
+  let start=anchor-newWidth*ratio,end=start+newWidth;
+  if(start<base[0]){end+=base[0]-start;start=base[0];}
+  if(end>base[1]){start-=end-base[1];end=base[1];}
+  climateZoomDomain=[Math.max(base[0],start),Math.min(base[1],end)];redrawClimateChart();
+}
+function bindClimateControls(){
+  document.querySelectorAll("[data-climate-range]").forEach(button=>button.onclick=()=>
+    setClimateRange(+button.dataset.climateRange));
+  document.getElementById("climateZoomIn").onclick=()=>zoomClimate(.5);
+  document.getElementById("climateZoomOut").onclick=()=>zoomClimate(2);
+  document.getElementById("climateZoomReset").onclick=()=>{climateZoomDomain=null;redrawClimateChart();};
+}
+
+// ---- gap-aware line chart: null / no_data points BREAK the path (no interp) ----
+function seriesChart(svgId, datasets, {unit=""}={}){
+  const svg=document.getElementById(svgId); svg.innerHTML="";hideClimateTooltip();
+  const W=1100,H=svg.viewBox.baseVal.height,pL=64,pR=16,pT=14,pB=26;
+  const domain=visibleDomain(datasets);
+  if(!domain){svg.appendChild(el("text",{x:W/2,y:H/2,class:"axt","text-anchor":"middle"})).textContent="no data in range";return;}
+  const [xmin,xmax]=domain;
+  const shown=datasets.map(dataset=>({...dataset,pts:dataset.pts.filter(point=>{
+    const time=monthTime(point.month);return time>=xmin&&time<=xmax;
+  })}));
+  const all=[].concat(...shown.map(d=>d.pts));
+  const withVal=all.filter(p=>p.value!=null);
+  if(!withVal.length){svg.appendChild(el("text",{x:W/2,y:H/2,class:"axt","text-anchor":"middle"})).textContent="no data in range";return;}
+  const ys=withVal.map(p=>p.value);
+  let ymin=Math.min(...ys),ymax=Math.max(...ys);
+  const pad=(ymax-ymin)*0.08||Math.abs(ymax*0.1)||1; ymin-=pad; ymax+=pad;
+  const px=x=>pL+(x-xmin)/(xmax-xmin||1)*(W-pL-pR);
+  const py=y=>pT+(ymax-y)/(ymax-ymin||1)*(H-pT-pB);
+  for(let i=0;i<=4;i++){const v=ymin+(ymax-ymin)*i/4;const y=py(v);
+    svg.appendChild(el("line",{x1:pL,y1:y,x2:W-pR,y2:y,class:"ax"}));
+    const t=el("text",{x:pL-6,y:y+3,class:"axt","text-anchor":"end"});
+    t.textContent=v.toFixed(Math.abs(ymax-ymin)>50?0:2);svg.appendChild(t);}
+  const ticks=window.QuantitySeasonal?.timeAxisTicks(xmin,xmax,"en")||[];
+  ticks.forEach(tick=>{const x=px(tick.value);if(x<pL||x>W-pR)return;
+    svg.appendChild(el("line",{x1:x,y1:pT,x2:x,y2:H-pB,class:"ax"}));
+    const t=el("text",{x:x,y:H-8,class:"axt","text-anchor":"middle"});t.textContent=tick.label;svg.appendChild(t);});
+  shown.forEach(ds=>{
+    // build path with BREAKS at no_data (value==null): a new subpath begins after any gap
+    let d="",started=false;
+    ds.pts.forEach(p=>{
+      if(p.value==null){started=false;return;}          // gap => break, never interpolate
+      const X=px(monthTime(p.month)),Y=py(p.value);
+      d+=(started?"L":"M")+X.toFixed(1)+" "+Y.toFixed(1)+" "; started=true;
+    });
+    svg.appendChild(el("path",{d:d,fill:"none",stroke:ds.color,"stroke-width":1.7}));
+    // uncertainty band (IMERG) as faint dots at +/- unc
+    if(ds.showUnc){
+      ds.pts.forEach(p=>{if(p.value==null||p.uncertainty==null)return;
+        const X=px(monthTime(p.month));
+        svg.appendChild(el("line",{x1:X,y1:py(p.value-p.uncertainty),x2:X,y2:py(p.value+p.uncertainty),
+          stroke:ds.color,"stroke-width":1,"stroke-opacity":0.22}));});
+    }
+    ds.pts.forEach(point=>{if(point.value==null)return;
+      appendHoverPoint(svg,px(monthTime(point.month)),py(point.value),pointTooltip(ds,point,unit),ds.color,point.is_partial);});
+  });
+
+  const plotX=event=>{const rect=svg.getBoundingClientRect();return Math.max(pL,Math.min(W-pR,(event.clientX-rect.left)/rect.width*W));};
+  const dateAt=x=>xmin+(x-pL)/(W-pL-pR)*(xmax-xmin);
+  let dragStart=null,selection=null;
+  svg.onpointerdown=event=>{if(event.button!==0)return;dragStart=plotX(event);selection=el("rect",{x:dragStart,y:pT,width:0,height:H-pT-pB,class:"zoom-selection"});svg.appendChild(selection);svg.setPointerCapture?.(event.pointerId);};
+  svg.onpointermove=event=>{if(dragStart==null||!selection)return;const current=plotX(event);selection.setAttribute("x",Math.min(dragStart,current));selection.setAttribute("width",Math.abs(current-dragStart));};
+  svg.onpointerup=event=>{if(dragStart==null)return;const end=plotX(event),start=dragStart;dragStart=null;selection?.remove();selection=null;
+    if(Math.abs(end-start)>=12){climateZoomDomain=[dateAt(Math.min(start,end)),dateAt(Math.max(start,end))];redrawClimateChart();}};
+  svg.onpointercancel=()=>{dragStart=null;selection?.remove();selection=null;};
+  svg.onwheel=event=>{event.preventDefault();zoomClimate(event.deltaY<0?.72:1.4,dateAt(plotX(event)));};
+}
+
+function badge(sc){
+  const b=document.getElementById("srcBadge");
+  b.className="tag "+(sc==="REANALYSIS"?"reanalysis":sc==="SATELLITE_RETRIEVAL"?"satellite":"");
+  b.textContent=sc||"—";
+}
+
+function fmtStale(h){
+  if(h.months_stale==null) return "";
+  if(h.months_stale===0) return "current";
+  return `${h.months_stale} mo behind collection front (${h.collection_latest_month})`;
+}
+
+async function draw(){
+  const body=document.getElementById("body");
+  if(!curRegion||!curVar){body.innerHTML='<div class="msg">select a region and variable</div>';return;}
+  climateZoomDomain=null;activeChart=null;hideClimateTooltip();
+  document.getElementById("dailyPanel").hidden=true;   // reset until this draw's loadDaily confirms
+  const vinfo=VARS.find(v=>v.variable===curVar);
+  const isPrecip=curVar==="precipitation";
+  document.getElementById("prodToggle").style.display=isPrecip?"":"none";
+  body.innerHTML='<div class="msg">loading…</div>';
+
+  async function fetchSeries(prod){
+    let u=`/api/v1/climate/region/${curRegion.region_id}/series?variable=${encodeURIComponent(curVar)}`;
+    if(isPrecip) u+=`&product=${prod}`;
+    const r=await fetch(u);
+    if(r.status===503){throw {code:503,detail:(await r.json()).detail};}
+    if(r.status===404){throw {code:404,detail:(await r.json()).detail};}
+    return r.json();
+  }
+
+  try{
+    let datasets=[], primary=null;
+    if(isPrecip && curProduct==="both"){
+      const [ch,im]=await Promise.all([fetchSeries("chirps"),fetchSeries("imerg")]);
+      primary=ch;
+      datasets=[{name:"CHIRPS (primary)",color:COL.chirps,pts:ch.series,provider:ch.provider,
+                 sourceClass:ch.source_class,datasetId:ch.dataset_id},
+                {name:"IMERG (comparison)",color:COL.imerg,pts:im.series,showUnc:true,provider:im.provider,
+                 sourceClass:im.source_class,datasetId:im.dataset_id}];
+    }else{
+      const prod=isPrecip?curProduct:null;
+      const j=await fetchSeries(prod);
+      primary=j;
+      const col=isPrecip?(curProduct==="imerg"?COL.imerg:COL.chirps):COL.era5;
+      datasets=[{name:j.label,color:col,pts:j.series,showUnc:isPrecip&&curProduct==="imerg",provider:j.provider,
+                 sourceClass:j.source_class,datasetId:j.dataset_id}];
+    }
+    badge(primary.source_class);
+    render(primary,datasets,vinfo,isPrecip);
+    loadDaily();
+  }catch(e){
+    if(e.code===503) body.innerHTML=`<div class="msg"><b style="color:#f5a623">503 — data not available</b><br><br>${e.detail}</div>`;
+    else if(e.code===404) body.innerHTML=`<div class="msg"><b style="color:#f5a623">404</b><br><br>${e.detail}</div>`;
+    else body.innerHTML='<div class="msg" style="color:#f5a623">API offline — start: uvicorn core.api.app:app</div>';
+  }
+}
+
+// ---- Daily ERA5 forcing panel (per-observation Phase 4; reservoir AOIs) ----
+// Self-contained so it never entangles the monthly chart state; hidden unless
+// the daily layer exists for the region (the public slim tier empties it).
+let DAILY=null, dailyWindow=730;
+async function loadDaily(){
+  const panel=document.getElementById("dailyPanel"); DAILY=null;
+  if(!curRegion||curRegion.kind!=="reservoir"){panel.hidden=true;return;}
+  try{
+    const r=await fetch(`/api/v1/climate/region/${curRegion.region_id}/daily?variable=${encodeURIComponent(curVar)}`);
+    const d=await r.json();
+    if(!d.available||!d.n){panel.hidden=true;return;}
+    DAILY=d; panel.hidden=false;
+    document.getElementById("dailyVarLabel").textContent="— "+d.label+" ("+d.unit+")";
+    renderDaily();
+  }catch(e){panel.hidden=true;}
+}
+function renderDaily(){
+  if(!DAILY)return;
+  const svg=document.getElementById("dailyChart"); svg.innerHTML="";
+  const W=1100,H=260,pL=64,pR=16,pT=14,pB=26;
+  // window: last N days of the returned series
+  const all=DAILY.series, pts=all.slice(Math.max(0,all.length-dailyWindow));
+  document.querySelectorAll("[data-dailywin]").forEach(b=>b.classList.toggle("on",+b.dataset.dailywin===dailyWindow));
+  if(!pts.length){svg.appendChild(el("text",{x:W/2,y:H/2,class:"axt","text-anchor":"middle"})).textContent="no daily data";return;}
+  const xs=pts.map(p=>+new Date(p.date)), ys=pts.map(p=>p.value);
+  const xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
+  const pad=(ymax-ymin)*.08||1, lo=ymin-pad, hi=ymax+pad;
+  const px=x=>pL+(x-xmin)/(xmax-xmin||1)*(W-pL-pR), py=y=>pT+(hi-y)/(hi-lo||1)*(H-pT-pB);
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=py(v);svg.appendChild(el("line",{x1:pL,y1:y,x2:W-pR,y2:y,class:"ax"}));
+    const t=el("text",{x:pL-6,y:y+3,class:"axt","text-anchor":"end"});t.textContent=v.toFixed(Math.abs(hi-lo)>50?0:1);svg.appendChild(t);}
+  // month/year ticks
+  const span=xmax-xmin, yearly=span>400*864e5;
+  let d0=new Date(xmin); d0.setUTCDate(1); if(yearly){d0.setUTCMonth(0);}
+  for(let t=+d0;t<=xmax;){const x=px(t);if(x>=pL&&x<=W-pR){svg.appendChild(el("line",{x1:x,y1:pT,x2:x,y2:H-pB,class:"ax"}));
+    const lab=el("text",{x,y:H-8,class:"axt","text-anchor":"middle"});const dt=new Date(t);
+    lab.textContent=yearly?dt.getUTCFullYear():(dt.getUTCFullYear()+"-"+String(dt.getUTCMonth()+1).padStart(2,"0"));svg.appendChild(lab);}
+    const nd=new Date(t);if(yearly)nd.setUTCFullYear(nd.getUTCFullYear()+1);else nd.setUTCMonth(nd.getUTCMonth()+(span>120*864e5?3:1));t=+nd;}
+  // honest gaps: break the line where a calendar day is missing
+  let path="",prev=null;
+  pts.forEach(p=>{const t=+new Date(p.date),X=px(t),Y=py(p.value);
+    const gap=prev!=null&&(t-prev)>1.6*864e5; path+=((prev==null||gap)?"M":"L")+X.toFixed(1)+" "+Y.toFixed(1)+" ";prev=t;});
+  svg.appendChild(el("path",{d:path,fill:"none",stroke:COL.era5,"stroke-width":1.3}));
+  document.getElementById("dailyMeta").textContent=pts[0].date+" … "+pts[pts.length-1].date+" · "+pts.length+" days";
+}
+document.querySelectorAll("[data-dailywin]").forEach(b=>b.onclick=()=>{dailyWindow=+b.dataset.dailywin;renderDaily();});
+
+function render(j,datasets,vinfo,isPrecip){
+  const h=j.source_health, hasData=j.n_months>0;
+  const revBits=Object.entries(j.revision_state_distribution||{}).map(([k,v])=>`${v} ${k}`).join(" · ")||"—";
+  document.getElementById("meta").textContent=
+    `${j.n_months} mo · ${j.dataset_version||j.dataset_id}`;
+
+  const lastOk=[...(j.series||[])].reverse().find(p=>p&&p.status==="ok");
+  const latestPartial=!!(lastOk&&lastOk.is_partial);
+  const cards=[
+    ["Latest month",hasData?(latestPartial?`${j.latest_month} · partial`:j.latest_month):"—",
+      latestPartial?`month-to-date ${lastOk.days_observed??"?"}/${lastOk.days_in_month??"?"} days`:"",""],
+    ["Unit",j.unit||"—","",""],
+    ["Provider",j.provider||"—","",j.dataset_id],
+    ["Revision",revBits,"preliminary vs final",""],
+    ["Coverage",h.coverage_mean!=null?(h.coverage_mean*100).toFixed(1)+"%":"—","valid in-region px (mean)",
+      h.coverage_min!=null?`min ${(h.coverage_min*100).toFixed(1)}%`:""],
+  ];
+
+  const productLine = isPrecip
+    ? (curProduct==="both"
+        ? `Showing <b style="color:${COL.chirps}">CHIRPS (primary)</b> and <b style="color:${COL.imerg}">IMERG (comparison)</b>`
+        : `Showing <b style="color:${curProduct==='imerg'?COL.imerg:COL.chirps}">${curProduct==='imerg'?'IMERG (comparison)':'CHIRPS (primary)'}</b> · CHIRPS is the primary precipitation product`)
+    : "";
+
+  const staleWarn = (h.months_stale && h.months_stale>0)
+    ? `<div class="warn">This series is <b>${fmtStale(h)}</b>. Trailing months without a real observation are shown as breaks (no-data), never zero-filled.</div>` : "";
+
+  const partialNote = latestPartial
+    ? `<div class="warn">Latest month <b>${j.latest_month}</b> is a <b>month-to-date partial</b> — `
+      +`${lastOk.days_observed??"?"}/${lastOk.days_in_month??"?"} days observed`
+      +`${lastOk.observed_through?`, through ${lastOk.observed_through}`:""}. `
+      +`Only the month's real elapsed days are aggregated; `
+      +`${isPrecip?"the running total keeps rising as the month fills":"the value is a month-to-date mean"}. `
+      +`It is never extrapolated to a full month, and is marked on the curve by a distinct-coloured dot.</div>` : "";
+
+  const scLabel = j.source_class==="REANALYSIS"
+    ? `<span class="tag reanalysis">REANALYSIS · not an observation</span>`
+    : `<span class="tag satellite">SATELLITE_RETRIEVAL</span>`;
+
+  const derivedTag = vinfo && vinfo.derived
+    ? `<span class="tag" style="color:#c4b5fd">DERIVED from ERA5</span>` : "";
+
+  const noData = !hasData
+    ? `<div class="msg">no data for <b>${j.region_name}</b> / <b>${j.label}</b>${isPrecip?` (${curProduct})`:""}. Nothing fabricated.</div>` : "";
+
+  document.getElementById("body").innerHTML=`
+    ${staleWarn}
+    ${partialNote}
+    <div class="cards">${cards.map(c=>`<div class="card"><div class="k">${c[0]}</div><div class="v" style="font-size:${String(c[1]).length>10?'15px':'24px'}">${c[1]}</div><div class="u">${c[2]}</div><div class="asof">${c[3]}</div></div>`).join("")}</div>
+    <div class="panel">
+      <h2>${j.region_name} — ${j.label} <span style="color:var(--muted)">(${j.unit})</span> ${scLabel} ${derivedTag}</h2>
+      ${productLine?`<div style="font-size:11px;color:var(--muted);margin-bottom:6px">${productLine}</div>`:""}
+      ${noData || `<div class="chart-controls" aria-label="Climate chart controls">
+        <span class="ctl-label">Range</span>
+        <button data-climate-range="12">1Y</button><button data-climate-range="24">2Y</button>
+        <button data-climate-range="60">5Y</button><button data-climate-range="0">All</button>
+        <span class="ctl-label" style="margin-left:5px">Zoom</span>
+        <button id="climateZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+        <button id="climateZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+        <button id="climateZoomReset" title="Reset zoom">Reset</button>
+        <span class="range-label" id="climateRangeLabel"></span>
+      </div>
+      <div class="chart-hint">Hover over a point for date, value and source · use the mouse wheel or drag across the chart to zoom</div>
+      <div class="chart-wrap"><svg id="chart" viewBox="0 0 1100 320" preserveAspectRatio="none" role="img" aria-label="${j.region_name} ${j.label} monthly time series"></svg></div>`}
+      <div class="legend">${datasets.map(d=>`<span><i style="background:${d.color}"></i>${d.name}</span>`).join("")}
+        ${isPrecip&&curProduct!=='chirps'?'<span><i style="background:#f5a623;opacity:.3"></i>IMERG ± randomError</span>':''}
+        ${latestPartial?`<span><i style="background:${PARTIAL_COLOR};border:1px solid #fff;border-radius:50%;box-sizing:border-box"></i>month-to-date (partial)</span>`:''}</div>
+    </div>
+    <div class="panel" id="climateSameMonthPanel">
+      <h2>Same-month across all years — ${j.region_name} · ${j.label}</h2>
+      <div class="chart-controls" aria-label="Climate same-month controls">
+        <span class="ctl-label">Month</span><select id="climateSameMonthSelect" aria-label="Calendar month"></select>
+        <span class="range-label" id="climateSameMonthMeta"></span>
+      </div>
+      <div class="chart-hint">Hover for date, value, provider, dataset, coverage, uncertainty and revision state.</div>
+      <div class="chart-wrap"><svg id="climateSameMonthChart" viewBox="0 0 1100 280" preserveAspectRatio="none" role="img" aria-label="${j.region_name} ${j.label} same month across all years"></svg></div>
+      <div class="chart-hint" id="climateSameMonthNote"></div>
+      <div class="legend">${datasets.map(d=>`<span><i style="background:${d.color}"></i>${d.name}</span>`).join("")}</div>
+    </div>
+    <div class="honesty">
+      <b>Data integrity:</b> ${j.note}<br>
+      <b>${j.region_kind==='reservoir'?'Reservoir AOI caveat:':'Spatial support:'}</b> ${j.caveat}
+    </div>`;
+
+  if(hasData){activeChart={datasets,unit:j.unit,label:j.label,regionName:j.region_name};bindClimateControls();redrawClimateChart();initializeClimateSameMonth();renderClimateSameMonth();}
+}
+
+// ---- wiring ----
+function buildRegions(list){
+  const box=document.getElementById("regsel");
+  const order={basin:0,subbasin:1,reservoir:2};
+  const groups={basin:"Basin",subbasin:"Sub-basins",reservoir:"Reservoirs"};
+  const sorted=[...list].sort((a,b)=>order[a.kind]-order[b.kind]);
+  let lastKind=null, html="";
+  sorted.forEach(r=>{
+    if(r.kind!==lastKind){html+=`<button class="grp">${groups[r.kind]}</button>`;lastKind=r.kind;}
+    const dis=r.has_data?"":"disabled";
+    html+=`<button data-id="${r.region_id}" ${dis} title="${r.n_variables} vars · latest ${r.latest_month||'—'}">${r.name}</button>`;
+  });
+  box.insertAdjacentHTML("beforeend",html);
+  box.querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>{
+    curRegion=list.find(r=>r.region_id===b.dataset.id);
+    box.querySelectorAll("button[data-id]").forEach(x=>x.classList.toggle("on",x===b));
+    draw();
+  });
+}
+
+function buildVars(list){
+  const s=document.getElementById("varsel");
+  s.innerHTML=list.map(v=>`<option value="${v.variable}">${v.label} — ${v.unit}${v.derived?' (derived)':''}${v.source_class==='REANALYSIS'?' · reanalysis':' · satellite'}</option>`).join("");
+  s.onchange=()=>{curVar=s.value;draw();};
+}
+
+document.querySelectorAll("#prodToggle button").forEach(b=>b.onclick=()=>{
+  curProduct=b.dataset.prod;
+  document.querySelectorAll("#prodToggle button").forEach(x=>x.classList.toggle("on",x===b));
+  draw();
+});
+
+Promise.all([
+  fetch("/api/v1/climate/regions").then(r=>{if(r.status===503)throw r;return r.json();}),
+  fetch("/api/v1/climate/variables").then(r=>{if(r.status===503)throw r;return r.json();})
+]).then(([regs,vars])=>{
+  REGIONS=regs; VARS=vars;
+  buildRegions(regs); buildVars(vars);
+  // default: basin + air temperature (a REANALYSIS series)
+  const basin=regs.find(r=>r.kind==="basin"&&r.has_data)||regs.find(r=>r.has_data);
+  curRegion=basin; document.querySelector(`#regsel button[data-id="${basin.region_id}"]`)?.classList.add("on");
+  const defVar=vars.find(v=>v.variable==="air_temperature_2m")||vars[0];
+  curVar=defVar.variable; document.getElementById("varsel").value=curVar;
+  draw();
+}).catch(async (r)=>{
+  let detail="Start the API: uvicorn core.api.app:app";
+  try{ if(r&&r.json){ detail=(await r.json()).detail; } }catch(_){}
+  document.getElementById("body").innerHTML=`<div class="msg"><b style="color:#f5a623">Data not available (503)</b><br><br>${detail}</div>`;
+});
+</script>
+<div class="inwo-brand" aria-label="Hapi — African Water Observatory. Developed and operated by NRIAG and ADMiR">
+  <div class="inwo-brand__project"><div class="inwo-brand__abbr">Hapi</div><div class="inwo-brand__full">African Water Observatory</div></div>
+  <div class="inwo-brand__kicker">Developed and operated by</div>
+  <div class="inwo-brand__lockup"><img class="inwo-brand__nriag" src="/assets/NRIAG_header.png" alt="NRIAG"/><span class="inwo-brand__divider" aria-hidden="true"></span><img class="inwo-brand__admir" src="/assets/ADMiR_header.png" alt="ADMiR"/></div>
+  <div class="inwo-brand__label">NRIAG | ADMiR</div>
+</div>
+<script src="/product-dates.js?v=1"></script>
+<script src="/platform-brand.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+# Hapi LIGHT -- minimal dependencies for the public, read-only, GEE-free web app
+# (core/api/app_light.py). This is the ONLY thing the website host installs.
+#
+# Deliberately EXCLUDED (Tier-1 / on-prem only): earthengine-api, geemap,
+# google-* , rasterio, GDAL, geopandas, shapely, scipy, pandas, matplotlib,
+# xarray, netCDF4, earthaccess, streamlit, pytest, ... None of these are needed
+# to serve the database + visualisation.
+#
+# Serve with:  INWO_DB=inwo_light.sqlite uvicorn core.api.app_light:app --port 8080
+
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+pydantic>=2.5.0
+pyyaml>=6.0
+numpy>=1.24.0        # transitively required only by the GRACE regional-series import
+                     # (core.analytics.grace_regional_store); still NO GEE, NO rasterio.

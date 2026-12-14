@@ -1,0 +1,19 @@
+version: 1
+module_status: SCHEMA_READY_DATA_PENDING
+lakes:
+  manzala:
+    operational_analytics: DISABLED
+    approval_status: PENDING_EXTERNAL_APPROVAL
+    features: []
+    required_fields:
+      - feature_id
+      - feature_type
+      - official_name_ar
+      - official_name_en
+      - geometry
+      - source
+      - source_version
+      - coordinate_method
+      - valid_from
+      - quality
+      - approval_status

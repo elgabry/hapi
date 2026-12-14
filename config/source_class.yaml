@@ -1,0 +1,90 @@
+# INWO controlled vocabulary: source_class
+#
+# A single, versioned controlled vocabulary classifying *how a value came to
+# exist*, from most-direct-observation to most-derived. This is the canonical
+# definition shared by the DB CHECK constraints (build_observatory_db.py),
+# validators, and (later) the API. Any code that classifies a dataset MUST use
+# one of these six values. Adding/removing a value is a schema change: update
+# the CHECK() constraints in build_observatory_db.py to match.
+#
+# Scientific-integrity rules baked into this vocabulary (binding):
+#   - GRACE / GRACE-FO TWSA is SATELLITE_RETRIEVAL, never groundwater.
+#   - Groundwater storage anomaly (GWSA) is DERIVED (a residual of TWSA minus
+#     modeled/observed surface + soil/snow storage) -- structurally impossible
+#     to file as an observation.
+#   - ERA5-Land is REANALYSIS, not OBSERVATION.
+#   - GLDAS open-loop is MODEL; only the GRACE-assimilated GLDAS variant is
+#     ASSIMILATED_MODEL.
+#   - Surface area (JRC / Sentinel-2) is SATELLITE_RETRIEVAL of *area*; the
+#     area->storage conversion is a separate DERIVED product.
+
+version: 1
+
+source_class:
+  OBSERVATION:
+    order: 1
+    description: >-
+      Direct in-situ physical measurement of the target variable.
+    examples:
+      - In-situ stage/discharge gauge
+      - Field chlorophyll-a sample
+      - Pressure transducer
+  SATELLITE_RETRIEVAL:
+    order: 2
+    description: >-
+      Remotely-sensed geophysical retrieval: an instrument measures a signal
+      and an algorithm inverts it to the variable. An observation of the real
+      system, but instrument + retrieval mediated.
+    examples:
+      - Sentinel-2 surface reflectance / NDCI
+      - GRACE/GRACE-FO mascon TWSA (total water storage anomaly)
+      - Radar altimetry water level (DAHITI / Hydroweb)
+      - JRC GSW surface-water occurrence
+  REANALYSIS:
+    order: 3
+    description: >-
+      Model output constrained by data assimilation of *other* observations --
+      NOT a direct observation of the target variable.
+    examples:
+      - ERA5-Land (precip, ET, soil moisture, runoff)
+      - MERRA-2
+  MODEL:
+    order: 4
+    description: >-
+      Physical / land-surface model run in open-loop (no assimilation of the
+      target variable).
+    examples:
+      - GLDAS open-loop (Noah/CLSM) soil-moisture & snow storage
+  ASSIMILATED_MODEL:
+    order: 5
+    description: >-
+      Model whose state is nudged by assimilating an observation of the target.
+    examples:
+      - GLDAS GRACE-assimilated (GRACE-DA) TWS / soil-moisture
+  DERIVED:
+    order: 6
+    description: >-
+      Computed by combining two or more of the above (residual, difference,
+      ratio, curve inversion). Inherits the union of its parents' limitations.
+    examples:
+      - GRACE-derived GWSA (= TWSA - surface water - soil moisture - snow)
+      - Hypsometric level-from-area
+      - Percent-filled
+      - Observed month-to-month storage volume change (km³)
+      - Net dV/dt (internal conversion of storage change; not a measured release)
+
+# --- Documented safe defaults for future (not-yet-ingested) products ---------
+# These are DOCUMENTED CONFIG DEFAULTS ONLY. No GRACE/ERA5 data exists in the
+# repo yet; when those milestones land, their datasets.yaml entries should adopt
+# these so anomaly products are honestly represented.
+defaults:
+  # Any anomaly variable (is_anomaly=1) MUST carry a baseline_period. This is the
+  # approved reference window for GRACE-era anomalies.
+  anomaly_baseline_period: "2004-01/2009-12"
+  # GRACE mascon support is coarse; the observatory basins are smaller than a
+  # single mascon. GRACE products are basin-scale-only: never present a GRACE
+  # value as if it resolved a sub-basin/per-reservoir signal.
+  grace_spatial_support_policy: "basin-scale-only"
+  # Below this coverage fraction an aggregate is flagged low_coverage and not
+  # treated as a clean value (see data_gap / coverage conventions).
+  min_coverage: 0.5

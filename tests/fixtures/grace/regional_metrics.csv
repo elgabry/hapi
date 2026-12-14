@@ -1,0 +1,4 @@
+region_id,dataset_version,metric,value,uncertainty,unit,as_of_month,n_obs,context_json,source_class,derived_from
+nile_basin,JPL_RL06_V04_MASCON,trend_cm_per_yr,4.2,0.9,cm/yr,2004-04,3,"{""n"": 3, ""r2"": 0.91}",DERIVED,"[""grace_twsa""]"
+nile_basin,JPL_RL06_V04_MASCON,percentile_latest,83.33,,percentile,2004-04,3,,DERIVED,"[""grace_twsa""]"
+blue_nile,JPL_RL06_V04_MASCON,trend_cm_per_yr,6.0,,cm/yr,2004-02,2,,DERIVED,"[""grace_twsa""]"

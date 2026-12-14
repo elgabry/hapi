@@ -1,0 +1,16 @@
+{
+  "version": "jebel_aulia_hypsometry_v1",
+  "built_utc": "2026-08-30T06:11:57.724642+00:00",
+  "git_commit": "0cedeed",
+  "area_source": "s2",
+  "method": "Sentinel-2 MNDWI monthly area x DAHITI altimetry; robust weighted quadratic A(H); FSL-anchored volume",
+  "n_paired_months": 41,
+  "n_level_bins": 6,
+  "level_range_m": [
+    377.075,
+    381.35249999999996
+  ],
+  "fsl_m": 381.8,
+  "gross_capacity_km3": 3.5,
+  "fit_A_of_H_r2": 0.956
+}

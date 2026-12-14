@@ -1,0 +1,66 @@
+# Hapi -- Limpopo Basin: the limpopo deployment of the INWO observatory
+# engine. Selected via INWO_RESERVOIRS; database via INWO_DB=data/inwo_limpopo.sqlite.
+# bbox = [lon_min, lat_min, lon_max, lat_max] (EPSG:4326).
+#
+# Every asset here ships at status 'observed': the DAHITI satellite water
+# level is real and ingested, fsl_m is the OBSERVED altimetry ceiling (DAHITI
+# frame; design FSL / datum audit pending), and gross_capacity_km3 is a
+# documented design value or null. Storage curves, water quality and SAR area
+# for these basins are documented follow-ups (no fabricated data).
+
+quantity_comparisons:
+  minimum_valid_years_for_five_year_average: 3
+  default_seasonal_year_count: 6
+
+reservoirs:
+
+  CHICAMBA:
+    dag_label: Chicamba
+    display_name: Chicamba Reservoir (Chicamba Real Dam, Revue River)
+    country: Mozambique
+    river: Revue River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [32.95, -19.25, 33.25, -19.0]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 626.01                              # OBSERVED altimetry ceiling 2016-05-17..2026-07-30 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 2.02                 # reported design gross (~2,020 Mm3 / 2.02 km3, LIMCOM/basin sources; not confirmed on Wikipedia)
+      dead_storage_km3: null
+      curve_version: chicamba_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 40103, role: assimilation}   # 136 pts 2016-05-17..2026-07-30; level 608.06..626.01 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Hydropower reservoir on the Revue River in the Buzi basin (Indian Ocean drainage), NOT the Limpopo basin; unrelated cascade to Massingir, so terminal in this list.
+
+  MASSINGIR:
+    dag_label: Massingir
+    display_name: Massingir Reservoir (Massingir Dam, Rio dos Elefantes / Olifants River)
+    country: Mozambique
+    river: Rio dos Elefantes (Olifants / Elephants River)
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [31.9, -24.0, 32.3, -23.75]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 123.04                              # OBSERVED altimetry ceiling 2002-09-05..2026-08-09 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 2.88                 # design gross (Massingir Dam, ~2.88 km3 / 2.8 billion m3)
+      dead_storage_km3: null
+      curve_version: massingir_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 606, role: assimilation}   # 186 pts 2002-09-05..2026-08-09; level 99.17..123.04 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Reservoir on the Olifants/Elephants River, the largest Limpopo tributary; drains to the Limpopo but has no listed downstream member (Chicamba is in a different basin), so terminal in this list.
+

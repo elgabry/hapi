@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>INWO Northern Lakes Observatory</title>
+<link href="/brand.css" rel="stylesheet"/>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"/>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+:root{--bg:#07101b;--panel:#0b1828;--panel2:#0e2033;--line:#1b3c55;--cyan:#22d3ee;--teal:#2dd4bf;
+  --ink:#d7e9f5;--muted:#8099ad;--amber:#f5a623;--red:#ef6673;--blue:#60a5fa;
+  --mono:'DejaVu Sans Mono',ui-monospace,monospace;--sans:'Noto Sans Arabic','DejaVu Sans',sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 75% -10%,#12304a,var(--bg) 45%);
+  color:var(--ink);font:12px var(--mono)}html[dir="rtl"] body{font-family:var(--sans)}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 20px;border-bottom:1px solid var(--line);
+  background:#081421ee;position:sticky;top:0;z-index:30}h1{font-size:15px;letter-spacing:1.5px;margin:0;text-transform:uppercase}
+h1 span{color:var(--cyan)}nav{display:flex;gap:5px;flex-wrap:wrap}nav a,.tag,button,select{font:10px var(--mono)}
+nav a,.tag{padding:5px 8px;border:1px solid var(--line);border-radius:4px;color:var(--muted);text-decoration:none}
+nav a.on{background:var(--cyan);border-color:var(--cyan);color:#04121f;font-weight:700}.spacer{flex:1}
+button,select{border:1px solid var(--line);background:#0c1d2d;color:var(--ink);padding:6px 9px;border-radius:4px;cursor:pointer}
+.status{color:var(--amber);border-color:#73531d}.layout{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:650px}
+.rail{padding:14px;border-inline-end:1px solid var(--line);background:#081421}.rail h2,.section h2{margin:5px 0 10px;
+  color:var(--cyan);font-size:10px;letter-spacing:1.4px;text-transform:uppercase}.select{width:100%;margin-bottom:12px}
+.warning{padding:10px;border:1px solid #6e4c16;border-inline-start:3px solid var(--amber);background:#1a1207;
+  color:#efc77d;line-height:1.55;border-radius:5px}.layers{margin-top:14px}.layer{display:flex;align-items:center;gap:7px;
+  padding:7px 0;border-bottom:1px solid #142b3d;color:#a9bfd0}.layer input{accent-color:var(--cyan)}.layer small{margin-inline-start:auto;color:#5e778d}
+.source-badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:13px}.source-badges span{font-size:8px;padding:4px 6px;
+  border:1px solid #315067;border-radius:3px;color:#9db5c7}.main{min-width:0}.map-wrap{height:64vh;min-height:480px;position:relative}
+#map{position:absolute;inset:0}.map-state{position:absolute;z-index:4;top:14px;left:14px;max-width:420px;padding:9px 11px;
+  border:1px solid #704e18;background:#160f04e8;color:#edc882;line-height:1.45;border-radius:5px}
+html[dir="rtl"] .map-state{left:auto;right:14px}.timebar{position:absolute;z-index:4;left:50%;bottom:14px;transform:translateX(-50%);
+  display:flex;align-items:center;gap:7px;padding:7px;background:#071827e8;border:1px solid var(--line);border-radius:5px}
+.timebar input{width:260px}.content{padding:16px 18px 160px}.cards{display:grid;grid-template-columns:repeat(4,minmax(160px,1fr));gap:10px}
+.card,.panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:6px}
+.card{padding:11px;min-height:108px}.card .k{color:var(--muted);font-size:9px;text-transform:uppercase}.card .v{font-size:20px;
+  font-weight:700;margin:7px 0}.card .u{font-size:9px;color:#6d879d}.section{margin-top:16px}.panel{padding:13px;margin-top:10px}
+.comparison{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.comparison .panel{border-top:3px solid var(--blue)}
+.empty{padding:28px;text-align:center;color:var(--muted)}svg{width:100%;height:auto;display:block}.axis{stroke:#1a354b}.axis-text{fill:#7891a5;font:9px var(--mono)}
+.metadata{width:100%;border-collapse:collapse}.metadata th,.metadata td{padding:8px;border-bottom:1px solid #183247;text-align:left}
+html[dir="rtl"] .metadata th,html[dir="rtl"] .metadata td{text-align:right}.metadata th{color:var(--muted);font-size:9px}
+.decisions{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.decision{border:1px solid #5c4319;background:#161108;
+  color:#eac77d;padding:8px;border-radius:4px}.honesty{color:#91a8ba;line-height:1.65;border-inline-start:2px solid var(--amber);padding:8px 11px}
+.geometry-badge{margin:0 0 8px;padding:8px;border:1px solid #16859a;background:#08242b;color:#67e8f9;font-size:9px;letter-spacing:.4px}
+.geometry-help{margin:0 0 12px;color:#91a8ba;font-size:9px;line-height:1.55}
+.data-load-state{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-inline-start:3px solid var(--cyan);
+  border-radius:5px;background:#091b29;color:#b9d5e6;line-height:1.5}
+.data-load-state.warning{border-color:#6e4c16;border-inline-start-color:var(--amber);background:#1a1207;color:#efc77d}
+.data-load-state.error{border-color:#7b2730;border-inline-start-color:var(--red);background:#210b10;color:#f3a4ad}
+.seasonal-chart-panel{position:relative}.seasonal-point{cursor:crosshair}.seasonal-point-marker{pointer-events:none}
+.history-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}.history-controls .active{
+  border-color:var(--cyan);background:#123a4a;color:#a5f3fc}.history-coverage{margin-inline-start:auto;color:var(--muted);font-size:9px}
+.history-point{cursor:crosshair}.history-point-marker{pointer-events:none}
+.same-month-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.same-month-controls label{color:var(--muted);font-size:9px;letter-spacing:1px;text-transform:uppercase}
+.same-month-meta{margin-inline-start:auto;color:var(--muted);font-size:9px}.same-month-note{color:#d9b36e;font-size:9px;margin-top:5px}
+.same-month-point{cursor:crosshair}.same-month-point-marker{pointer-events:none}
+.chart-tooltip{position:fixed;z-index:60;pointer-events:none;max-width:290px;padding:9px 11px;border:1px solid var(--cyan);
+  border-radius:5px;background:#061827f2;color:var(--ink);box-shadow:0 8px 28px #000b;font:10px/1.55 var(--mono);
+  white-space:pre-line}.chart-tooltip[hidden]{display:none}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.rail{border-inline-end:0;border-bottom:1px solid var(--line)}
+  .map-wrap{height:55vh}.cards{grid-template-columns:repeat(2,1fr)}.comparison,.decisions{grid-template-columns:1fr}}
+@media(max-width:520px){.cards{grid-template-columns:1fr}.content{padding:11px 11px 180px}.timebar input{width:110px}}
+</style>
+</head>
+<body data-product-page="northern_lakes">
+<header>
+  <h1 data-t="title">INWO <span>Northern Lakes Observatory</span></h1>
+  <nav>
+    <a href="/" data-t="navBasin">Basin Kinematics</a><a href="/quantity.html" data-t="navQuantity">Water Quantity</a>
+    <a href="/quality.html" data-t="navQuality">Water Quality</a><a href="/gis.html">GIS</a>
+    <a href="/basin_storage.html" data-t="navStorage">Basin Storage</a><a href="/climate.html" data-t="navClimate">Climate</a>
+    <a class="on" href="/northern_lakes.html" data-t="navLakes">Northern Lakes</a>
+  </nav>
+  <span class="spacer"></span><button id="lang">العربية</button>
+  <span class="tag" id="obsDate">Observation: —</span><span class="tag" id="processDate">Processed: —</span>
+  <span class="tag status" id="headerStatus">LOADING</span>
+</header>
+<div class="layout">
+  <aside class="rail">
+    <h2 data-t="lakeSelector">Lake selector</h2><select class="select" id="lakeSelect"><option value="">Loading lakes…</option></select>
+    <div class="geometry-badge" data-t="geometryBadge">Provisional satellite-derived monitoring boundary</div>
+    <div class="geometry-help" data-t="geometryHelp">This boundary supports INWO monitoring and does not represent an official legal, administrative, or final ecological boundary.</div>
+    <div class="warning" id="gateWarning" data-t="gateWarning">Daily whole-lake monitoring is active using the human-reviewed authorized provisional boundary. It is not an official legal, administrative, hydrological, or final ecological boundary.</div>
+    <div class="layers"><h2 data-t="mapLayers">Map layers</h2>
+      <label class="layer"><input type="checkbox" disabled data-layer="sentinel2_true_colour"/> <span data-t="trueColour">Sentinel-2 true colour</span><small>NO DATA</small></label>
+      <label class="layer"><input type="checkbox" disabled data-layer="sentinel1_water_descending"/> <span data-t="s1Water">Sentinel-1 water</span><small>NO DATA</small></label>
+      <label class="layer"><input type="checkbox" disabled data-layer="sentinel2_water_mndwi"/> <span data-t="s2Water">Sentinel-2 water</span><small>NO DATA</small></label>
+      <label class="layer"><input type="checkbox" disabled data-layer="sentinel2_ndci_proxy"/> <span>NDCI proxy</span><small>PROXY</small></label>
+      <label class="layer"><input type="checkbox" disabled data-layer="sentinel2_aquatic_vegetation_candidate"/> <span data-t="vegetation">Aquatic vegetation</span><small>NO DATA</small></label>
+      <label class="layer"><input type="checkbox" disabled data-layer="landsat_wst"/> <span>WST</span><small>NO DATA</small></label>
+      <label class="layer"><input type="checkbox" disabled/> <span data-t="zones">Named monitoring zones</span><small>PENDING</small></label>
+    </div>
+    <div class="source-badges"><span>SATELLITE_RETRIEVAL</span><span>REANALYSIS</span><span>DERIVED</span><span>FIELD_VALIDATED</span></div>
+  </aside>
+  <main class="main">
+    <div class="map-wrap"><div id="map"></div><div class="map-state" id="mapState">Loading published layers for the selected lake…</div>
+      <div class="timebar"><button disabled>◀</button><button disabled>▶</button><input disabled type="range" min="0" max="0"/><span>—</span></div>
+    </div>
+    <div class="content">
+      <div class="data-load-state" id="dataLoadState" role="status">Loading observations for the selected lake…</div>
+      <div class="cards" id="cards"></div>
+      <section class="section"><h2 data-t="comparisonTitle">Monthly comparison</h2><div class="comparison" id="comparisons"></div></section>
+      <section class="section" id="lakeSameMonthPanel"><h2 data-t="sameMonthTitle">Same-month across all years</h2><div class="panel seasonal-chart-panel">
+        <div class="same-month-controls"><label for="seasonalMetric" data-t="indicator">Indicator</label>
+          <select id="seasonalMetric"><option value="open_water_area_km2" data-t="openWater">Open-water area</option><option value="aquatic_vegetation_candidate_area_km2" data-t="vegetationArea">Aquatic vegetation candidate area</option><option value="ndci">NDCI proxy</option><option value="wst_mean_c">WST</option></select>
+          <label for="lakeSameMonthSelect" data-t="month">Month</label><select id="lakeSameMonthSelect"></select>
+          <span class="same-month-meta" id="lakeSameMonthMeta"></span></div>
+        <svg id="lakeSameMonthChart" viewBox="0 0 1100 280" aria-label="Selected lake indicator for the same month across all years"></svg>
+        <div class="same-month-note" id="lakeSameMonthNote"></div>
+      </div></section>
+      <section class="section"><h2 data-t="historyTitle">Monthly observation history</h2><div class="panel seasonal-chart-panel">
+        <div class="history-controls" id="historyRanges"><button data-years="all" class="active">All</button><button data-years="20">20Y</button><button data-years="10">10Y</button><button data-years="5">5Y</button><button data-years="1">1Y</button><span class="history-coverage" id="historyCoverage">1984–2026 · gaps are not interpolated</span></div>
+        <svg id="history" viewBox="0 0 1100 300" aria-label="Monthly observation history; hover points for date, value, and source"></svg>
+      </div></section>
+      <section class="section"><h2 data-t="seasonalTitle">Seasonal year overlay · January–December</h2><div class="panel seasonal-chart-panel">
+        <svg id="seasonal" viewBox="0 0 1100 300" aria-label="Seasonal observations; hover points for date and value"></svg>
+        <div class="chart-tooltip" id="seasonalTooltip" role="status" hidden></div></div></section>
+      <section class="section"><h2 data-t="zonesTitle">Zone comparison</h2><div class="panel empty" data-t="zonesEmpty">WHOLE_LAKE is authorized. Named drain, outlet, restoration, and ecological zones remain disabled and are not inferred from literature descriptions.</div></section>
+      <section class="section"><h2 data-t="decisionsTitle">Open scientific decisions · not blocking whole-lake MVP</h2><div class="decisions" id="decisions"></div></section>
+      <section class="section"><h2 data-t="methodTitle">Data and methodology</h2><div class="panel"><table class="metadata"><thead><tr><th data-t="source">Source</th><th data-t="classification">Classification</th><th data-t="status">Status</th><th data-t="limitation">Limitation</th></tr></thead><tbody>
+        <tr><td>Sentinel-1 GRD</td><td>SATELLITE_RETRIEVAL</td><td>MVP AUTHORIZED</td><td data-t="s1Limit">Provisional water method; ascending and descending orbit results remain identifiable.</td></tr>
+        <tr><td>Sentinel-2 SR Harmonized</td><td>SATELLITE_RETRIEVAL / PROXY</td><td>MVP AUTHORIZED</td><td data-t="s2Limit">NDCI, FAI and turbidity are provisional proxies, not laboratory concentrations.</td></tr>
+        <tr><td>Landsat Collection 2 Level 2</td><td>SATELLITE_RETRIEVAL</td><td>MONTHLY HISTORY FROM 1984</td><td>Cloud-screened monthly water area and thermal retrieval; low-coverage months remain explicit gaps.</td></tr>
+        <tr><td>ERA5-Land</td><td>REANALYSIS</td><td>MVP AUTHORIZED</td><td data-t="eraLimit">Meteorological reanalysis, not a field observation.</td></tr>
+        <tr><td>GPM IMERG</td><td>SATELLITE_RETRIEVAL</td><td>MVP AUTHORIZED</td><td data-t="gpmLimit">Satellite precipitation product, not a rain gauge.</td></tr>
+        <tr><td>Field / laboratory</td><td>OBSERVATION / FIELD_VALIDATED</td><td>NO FIELD DATA</td><td data-t="fieldLimit">No samples are fabricated or copied from publications.</td></tr>
+        <tr><td>Salinity</td><td>EXPERIMENTAL</td><td>OPERATIONAL PRODUCT DISABLED</td><td data-t="salinityLimit">No operational satellite salinity without calibration for the selected lake.</td></tr>
+      </tbody></table><div class="honesty" data-t="honesty">Satellite patterns support spatial screening and change detection. They do not prove pollution sources, outlet blockage, harmful blooms, discharge, nutrient concentration, or restoration causation.</div></div></section>
+    </div>
+  </main>
+</div>
+<div class="inwo-brand" aria-label="INWO developed and operated by NRIAG and ADMiR"><div class="inwo-brand__project"><div class="inwo-brand__abbr">Hapi</div><div class="inwo-brand__full">African Water Observatory</div></div><div class="inwo-brand__kicker">Developed and operated by</div><div class="inwo-brand__lockup"><img class="inwo-brand__nriag" src="/assets/NRIAG_header.png" alt="NRIAG"/><span class="inwo-brand__divider"></span><img class="inwo-brand__admir" src="/assets/ADMiR_header.png" alt="ADMiR"/></div><div class="inwo-brand__label">NRIAG | ADMiR</div></div>
+<script src="/quantity-seasonal.js?v=interactive-curves-v3"></script>
+<script>
+const QS=window.QuantitySeasonal;
+const T={en:{title:'INWO <span>Northern Lakes Observatory</span>',navBasin:'Basin Kinematics',navQuantity:'Water Quantity',navQuality:'Water Quality',navStorage:'Basin Storage',navClimate:'Climate',navLakes:'Northern Lakes',lakeSelector:'Lake selector',geometryBadge:'Provisional satellite-derived monitoring boundary',geometryHelp:'This boundary supports INWO monitoring and does not represent an official legal, administrative, or final ecological boundary.',gateWarning:'Whole-lake monitoring status for {lake}: {status}. The selected boundary is not an official legal, administrative, hydrological, or final ecological boundary.',mapLayers:'Map layers',trueColour:'Sentinel-2 true colour',s1Water:'Sentinel-1 water',s2Water:'Sentinel-2 water',vegetation:'Aquatic vegetation candidate',zones:'Named monitoring zones',mapLoading:'Loading published layers for {lake}…',mapReady:'Published raster layers for {lake} are available. Select a layer from the panel.',mapUnavailable:'The map catalogue for {lake} is temporarily unavailable; observation cards remain available.',mapRuntimeUnavailable:'The map library did not load. Check access to unpkg.com and reload the page.',mapLoadFailed:'The basemap style failed to load. Observations for {lake} remain available below.',loadSummaryError:'Observations for {lake} could not be loaded.',loadPartial:'Observations for {lake} loaded; some optional sections are unavailable:',loadingObservations:'Loading observations for {lake}…',comparisonTitle:'Monthly comparison',sameMonthTitle:'Same-month across all years',indicator:'Indicator',month:'Month',historyTitle:'Monthly observation history · real observations only',seasonalTitle:'Seasonal year overlay · January–December',openWater:'Open-water area',vegetationArea:'Aquatic vegetation candidate area',zonesTitle:'Zone comparison',zonesEmpty:'WHOLE_LAKE is authorized. Named drain, outlet, restoration, and ecological zones remain disabled and are not inferred from literature descriptions.',decisionsTitle:'Open scientific decisions · not blocking whole-lake MVP',methodTitle:'Data and methodology',source:'Source',classification:'Classification',status:'Status',limitation:'Limitation',s1Limit:'Provisional water method; ascending and descending orbit results remain identifiable.',s2Limit:'NDCI, FAI and turbidity are provisional proxies, not laboratory concentrations.',eraLimit:'Meteorological reanalysis, not a field observation.',gpmLimit:'Satellite precipitation product, not a rain gauge.',fieldLimit:'No samples are fabricated or copied from publications.',salinityLimit:'No operational satellite salinity without calibration for {lake}.',honesty:'Satellite patterns support spatial screening and change detection. They do not prove pollution sources, outlet blockage, harmful blooms, discharge, nutrient concentration, or restoration causation.'},
+ar:{title:'مرصد <span>INWO للبحيرات الشمالية</span>',navBasin:'حركية الحوض',navQuantity:'كمية المياه',navQuality:'نوعية المياه',navStorage:'تخزين الحوض',navClimate:'المناخ',navLakes:'البحيرات الشمالية',lakeSelector:'اختيار البحيرة',geometryBadge:'حدود رصد أولية مشتقة من بيانات الأقمار الصناعية',geometryHelp:'تُستخدم هذه الحدود لأغراض الرصد داخل منصة INWO، ولا تمثل حدودًا قانونية أو إدارية أو بيئية نهائية معتمدة.',gateWarning:'حالة رصد كامل {lake}: {status}. الحدود المحددة ليست حدودًا قانونية أو إدارية أو هيدرولوجية أو بيئية نهائية معتمدة.',mapLayers:'طبقات الخريطة',trueColour:'ألوان Sentinel-2 الحقيقية',s1Water:'مياه Sentinel-1',s2Water:'مياه Sentinel-2',vegetation:'مرشح نباتات مائية',zones:'مناطق الرصد المسماة',mapLoading:'جارٍ تحميل الطبقات المنشورة لـ {lake}…',mapReady:'الطبقات النقطية المنشورة لـ {lake} متاحة. اختر طبقة من اللوحة.',mapUnavailable:'دليل طبقات {lake} غير متاح مؤقتًا؛ وتظل بطاقات المشاهدات متاحة.',mapRuntimeUnavailable:'لم تُحمّل مكتبة الخريطة. تحقق من الوصول إلى unpkg.com ثم أعد تحميل الصفحة.',mapLoadFailed:'تعذر تحميل نمط خريطة الأساس. وتظل مشاهدات {lake} متاحة أدناه.',loadSummaryError:'تعذر تحميل مشاهدات {lake}.',loadPartial:'تم تحميل مشاهدات {lake}؛ بعض الأقسام الاختيارية غير متاحة:',loadingObservations:'جارٍ تحميل مشاهدات {lake}…',comparisonTitle:'المقارنة الشهرية',sameMonthTitle:'الشهر نفسه عبر جميع الأعوام',indicator:'المؤشر',month:'الشهر',historyTitle:'السجل الشهري للمشاهدات · مشاهدات حقيقية فقط',seasonalTitle:'المقارنة الموسمية بين الأعوام · يناير–ديسمبر',openWater:'مساحة المياه المفتوحة',vegetationArea:'مساحة مرشح النباتات المائية',zonesTitle:'مقارنة المناطق',zonesEmpty:'الرصد الكلي WHOLE_LAKE معتمد. تظل مناطق المصارف والبواغيز والتطهير والمناطق البيئية المسماة معطلة ولا تُستنتج من الأوصاف المنشورة.',decisionsTitle:'قرارات علمية مفتوحة · لا تمنع الرصد الكلي الأولي',methodTitle:'البيانات والمنهجية',source:'المصدر',classification:'التصنيف',status:'الحالة',limitation:'الحدود',s1Limit:'طريقة مياه أولية مع الاحتفاظ بهوية المدار الصاعد والهابط.',s2Limit:'NDCI وFAI والعكارة مؤشرات فضائية أولية وليست تركيزات معملية.',eraLimit:'إعادة تحليل أرصادي وليست مشاهدة حقلية.',gpmLimit:'منتج أمطار فضائي وليس مقياس مطر.',fieldLimit:'لا تُختلق عينات ولا تُنسخ من الدراسات.',salinityLimit:'لا توجد ملوحة فضائية تشغيلية دون معايرة لـ {lake}.',honesty:'تدعم الأنماط الفضائية الفحص المكاني ورصد التغير، لكنها لا تثبت مصادر التلوث أو انسداد البواغيز أو الطحالب الضارة أو التصرف أو تركيز المغذيات أو سببية أعمال التطهير.'}};
+let lang=new URLSearchParams(location.search).get('lang')==='ar'?'ar':'en';
+let summary=null,comparisonData=null,historyData=null,historyRange='all',lakeSameMonth=new Date().getUTCMonth()+1,mapStateKey='mapLoading',lakes=[],currentLake=null,currentLakeId=null,loadGeneration=0;
+function lakeName(){return currentLake?.name?.[lang]||currentLake?.name?.en||(lang==='ar'?'البحيرة المحددة':'the selected lake')}
+function translate(key,parameters={}){let value=T[lang][key]||key;const values={lake:lakeName(),status:summary?.daily_processing_status||currentLake?.daily_processing_status||currentLake?.processing_status||'—',...parameters};for(const [name,replacement] of Object.entries(values))value=value.replaceAll(`{${name}}`,replacement??'—');return value}
+function setMapState(key){mapStateKey=key;document.getElementById('mapState').textContent=translate(key)}
+function setLoadState(kind,message){const element=document.getElementById('dataLoadState');element.hidden=!message;element.className=`data-load-state${kind?` ${kind}`:''}`;element.textContent=message||''}
+function renderGovernance(){
+  const badge=currentLake?.geometry_badge?.[lang]||translate('geometryBadge');
+  document.getElementById('gateWarning').textContent=translate('gateWarning');
+  document.querySelector('.geometry-badge').textContent=badge;
+}
+function renderLakeOptions(){
+  const select=document.getElementById('lakeSelect');
+  select.innerHTML=lakes.map(lake=>`<option value="${lake.lake_id}">${lake.name?.[lang]||lake.name?.en||lake.lake_id}</option>`).join('');
+  if(currentLakeId)select.value=currentLakeId;
+}
+function renderLakeMonthOptions(){
+  const select=document.getElementById('lakeSameMonthSelect');if(!select)return;
+  select.innerHTML=QS.MONTHS[lang].map((label,index)=>`<option value="${index+1}">${label}</option>`).join('');
+  select.value=lakeSameMonth;
+}
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+  document.getElementById('lang').textContent=lang==='ar'?'English':'العربية';
+  document.querySelectorAll('[data-t]').forEach(element=>{const value=translate(element.dataset.t);if(value)element.innerHTML=value});
+  renderLakeOptions();renderLakeMonthOptions();renderGovernance();setMapState(mapStateKey);renderSummary();renderComparisons(comparisonData);drawHistory(historyData);
+}
+document.getElementById('lang').onclick=()=>{lang=lang==='en'?'ar':'en';const url=new URL(location.href);if(lang==='ar')url.searchParams.set('lang','ar');else url.searchParams.delete('lang');history.replaceState({},'',url);applyLang()};
+let map=null;if(window.maplibregl){map=new maplibregl.Map({container:'map',style:'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',center:[32.02,31.25],zoom:6});map.addControl(new maplibregl.NavigationControl(),'top-right');map.on('error',event=>{if(!map.isStyleLoaded()){console.error('Northern Lakes basemap failed to load',event.error);setMapState('mapLoadFailed')}})}else setMapState('mapRuntimeUnavailable')
+function whenMapReady(fn){if(!map)return;if(map.loaded())fn();else map.once('load',fn)}
+const EMPTY_GEOJSON={type:'FeatureCollection',features:[]};
+const rasterResources=[];
+function fitCurrentLake(){const bbox=currentLake?.query_aoi?.bbox;if(!map||!Array.isArray(bbox)||bbox.length!==4)return;whenMapReady(()=>map.fitBounds([[bbox[0],bbox[1]],[bbox[2],bbox[3]]],{padding:45,duration:0}))}
+function renderBoundary(payload,generation){if(!map||generation!==loadGeneration)return;const boundary=payload?.boundary||EMPTY_GEOJSON;whenMapReady(()=>{if(generation!==loadGeneration)return;const source=map.getSource('provisional-boundary');if(source)source.setData(boundary);else{map.addSource('provisional-boundary',{type:'geojson',data:boundary});map.addLayer({id:'provisional-boundary-fill',type:'fill',source:'provisional-boundary',paint:{'fill-color':'#22d3ee','fill-opacity':.08}});map.addLayer({id:'provisional-boundary-line',type:'line',source:'provisional-boundary',paint:{'line-color':'#67e8f9','line-width':2,'line-dasharray':[3,2]}})}fitCurrentLake()})}
+function resetMapProducts(){
+  document.querySelectorAll('input[data-layer]').forEach(input=>{const small=input.closest('.layer').querySelector('small');input.dataset.baseLayer=input.dataset.baseLayer||input.dataset.layer;input.dataset.emptyLabel=input.dataset.emptyLabel||small.textContent;input.dataset.layer=input.dataset.baseLayer;delete input.dataset.date;input.checked=false;input.disabled=true;input.onchange=null;small.textContent=input.dataset.emptyLabel});
+  whenMapReady(()=>{while(rasterResources.length){const resource=rasterResources.pop();if(map.getLayer(resource.layer))map.removeLayer(resource.layer);if(map.getSource(resource.source))map.removeSource(resource.source)}const boundary=map.getSource('provisional-boundary');if(boundary)boundary.setData(EMPTY_GEOJSON)});
+}
+function renderRasterAvailability(payload,lakeId,generation){
+  if(generation!==loadGeneration)return;
+  const latest={};
+  (payload?.assets||[]).forEach(asset=>{if(!latest[asset.layer_id]||asset.period_start>latest[asset.layer_id].period_start)latest[asset.layer_id]=asset});
+  document.querySelectorAll('input[data-layer]').forEach(input=>{
+    let asset=latest[input.dataset.baseLayer||input.dataset.layer];
+    if(!asset&&(input.dataset.baseLayer||input.dataset.layer)==='sentinel1_water_descending')asset=latest.sentinel1_water_ascending;
+    if(!asset)return;
+    input.dataset.layer=asset.layer_id;input.dataset.date=String(asset.period_start).slice(0,7);input.disabled=false;
+    input.closest('.layer').querySelector('small').textContent=input.dataset.date;
+    input.onchange=()=>{const layer=`lake-raster-${lakeId}-${input.dataset.layer}`,source=`${layer}-source`;whenMapReady(()=>{if(generation!==loadGeneration)return;if(input.checked){if(!map.getSource(source)){const encodedLake=encodeURIComponent(lakeId),encodedLayer=encodeURIComponent(input.dataset.layer),encodedDate=encodeURIComponent(input.dataset.date);map.addSource(source,{type:'raster',tiles:[`/api/v1/tiles/lakes/${encodedLake}/${encodedLayer}/${encodedDate}/{z}/{x}/{y}.png`],tileSize:256});map.addLayer({id:layer,type:'raster',source,paint:{'raster-opacity':.78}});rasterResources.push({layer,source})}else map.setLayoutProperty(layer,'visibility','visible')}else if(map.getLayer(layer))map.setLayoutProperty(layer,'visibility','none')})};
+  });
+  setMapState(Object.keys(latest).length?'mapReady':'mapUnavailable');
+}
+const cardDefs=[['open_water_area_km2','Current open-water area','مساحة المياه المفتوحة الحالية','km²'],['previous_month_change_km2','Change from previous month','التغير عن الشهر السابق','km²'],['same_month_last_year_change_km2','Same month last year','الشهر نفسه من العام السابق','km²'],['five_year_same_month_change_km2','Five-year same-month difference','الفرق عن متوسط خمسة أعوام','km²'],['water_quality_status','Water-quality proxy status','حالة مؤشرات نوعية المياه','PROXY'],['aquatic_vegetation_candidate_area_km2','Aquatic vegetation candidate area','مساحة مرشح النباتات المائية','km²'],['wst_mean_c','Mean WST','متوسط حرارة سطح المياه','°C'],['valid_scene_coverage','Latest valid scene coverage','تغطية أحدث مشهد صالح','%']];
+function renderSummary(){const metrics=summary?.metrics||{};document.getElementById('cards').innerHTML=cardDefs.map(([key,en,ar,unit])=>{const row=metrics[key],value=row?.value==null?'—':Number(row.value).toLocaleString(undefined,{maximumFractionDigits:2});return `<div class="card"><div class="k">${lang==='ar'?ar:en}</div><div class="v">${value}</div><div class="u">${row?`${unit} · ${row.source_class} · ${String(row.observation_time).slice(0,10)}`:'NO DATA · not zero'}</div></div>`}).join('');}
+function renderComparisons(data){comparisonData=data;const labels=lang==='ar'?['الشهر السابق','الشهر نفسه العام السابق','متوسط الشهر نفسه لخمس سنوات']:['Previous month','Same month last year','Five-year same-month average'];const keys=['previous_month','same_month_last_year','previous_five_same_months'];document.getElementById('comparisons').innerHTML=keys.map((key,i)=>{const item=data?.comparisons?.[key];return `<div class="panel"><h2>${labels[i]}</h2><div class="v">${item?.absolute_change==null?'—':Number(item.absolute_change).toFixed(2)}</div><div class="u">${item?.status||data?.status||'NO DATA'} · ${item?.reference_period||'—'}</div></div>`}).join('')}
+function hideLakeSeasonalTooltip(){document.getElementById('seasonalTooltip').hidden=true}
+function moveLakeSeasonalTooltip(event){
+  const tooltip=document.getElementById('seasonalTooltip'),margin=12;
+  let left=event.clientX+14,top=event.clientY+14;
+  if(left+tooltip.offsetWidth+margin>window.innerWidth)left=Math.max(margin,event.clientX-tooltip.offsetWidth-14);
+  if(top+tooltip.offsetHeight+margin>window.innerHeight)top=Math.max(margin,event.clientY-tooltip.offsetHeight-14);
+  tooltip.style.left=`${left}px`;tooltip.style.top=`${top}px`;
+}
+function showLakeHistoryTooltip(event,data,point){
+  const variable=data.variable||document.getElementById('seasonalMetric').value;
+  const unit={open_water_area_km2:'km²',aquatic_vegetation_candidate_area_km2:'km²',ndci:'index',wst_mean_c:'°C'}[variable]||point.unit||'';
+  const metric=document.getElementById('seasonalMetric').selectedOptions[0]?.textContent||variable;
+  const date=String(point.observation_time).slice(0,10),value=Number(point.value).toLocaleString(lang==='ar'?'ar-EG':'en-US',{maximumFractionDigits:2});
+  const source=point.source_dataset||'—';
+  const lines=lang==='ar'?[lakeName(),metric,`التاريخ: ${date}`,`القيمة: ${value} ${unit}`,`المصدر: ${source}`,`الجودة: ${point.quality_state||'—'}`]:[lakeName(),metric,`Date: ${date}`,`Value: ${value} ${unit}`,`Source: ${source}`,`Quality: ${point.quality_state||'—'}`];
+  const tooltip=document.getElementById('seasonalTooltip');tooltip.textContent=lines.join('\n');tooltip.hidden=false;moveLakeSeasonalTooltip(event);
+}
+function drawHistory(data){
+  historyData=data;drawLakeSameMonth(data);const svg=document.getElementById('history'),W=1100,H=300,pL=60,pR=18,pT=20,pB=42;svg.innerHTML='';hideLakeSeasonalTooltip();
+  const all=data?.series||[],last=all.length?new Date(all[all.length-1].observation_time):null;
+  const cutoff=historyRange==='all'||!last?null:new Date(Date.UTC(last.getUTCFullYear()-Number(historyRange),last.getUTCMonth(),1));
+  const rows=cutoff?all.filter(row=>new Date(row.observation_time)>=cutoff):all;
+  document.querySelectorAll('#historyRanges button').forEach(button=>button.classList.toggle('active',button.dataset.years===historyRange));
+  const coverage=data?.coverage||{},valid=rows.filter(row=>row.value!=null).length;
+  document.getElementById('historyCoverage').textContent=lang==='ar'?`${valid} شهرًا صالحًا · الفجوات غير مستوفاة`:`${valid} valid months · gaps are not interpolated`;
+  if(!rows.length){svg.insertAdjacentHTML('beforeend',`<text class="axis-text" x="${W/2}" y="${H/2}" text-anchor="middle">NO DATA · missing months remain gaps</text>`);return}
+  const px=index=>pL+(index/Math.max(1,rows.length-1))*(W-pL-pR),values=rows.filter(row=>row.value!=null).map(row=>Number(row.value));
+  const tickStep=historyRange==='1'?2:historyRange==='5'?12:historyRange==='10'?24:historyRange==='20'?36:60;
+  rows.forEach((row,index)=>{if(index%tickStep&&index!==rows.length-1)return;const x=px(index),label=String(row.observation_time).slice(0,7);svg.insertAdjacentHTML('beforeend',`<line class="axis" x1="${x}" y1="${pT}" x2="${x}" y2="${H-pB}"/><text class="axis-text" x="${x}" y="${H-15}" text-anchor="middle">${label}</text>`) });
+  if(!values.length){svg.insertAdjacentHTML('beforeend',`<text class="axis-text" x="${W/2}" y="${H/2}" text-anchor="middle">NO VALID OBSERVATIONS IN RANGE</text>`);return}
+  const low=Math.min(...values),high=Math.max(...values),padding=(high-low||Math.max(1,Math.abs(high)*.05))*.08,yLow=low-padding,yHigh=high+padding,py=value=>pT+(yHigh-value)/(yHigh-yLow)*(H-pT-pB);
+  svg.insertAdjacentHTML('beforeend',`<text class="axis-text" x="${pL-8}" y="${pT+4}" text-anchor="end">${high.toFixed(1)}</text><text class="axis-text" x="${pL-8}" y="${H-pB}" text-anchor="end">${low.toFixed(1)}</text>`);
+  let path='',started=false;rows.forEach((row,index)=>{if(row.value==null){started=false;return}path+=(started?'L':'M')+px(index)+' '+py(Number(row.value))+' ';started=true});
+  svg.insertAdjacentHTML('beforeend',`<path d="${path}" fill="none" stroke="#22d3ee" stroke-width="2.2"/>`);
+  rows.forEach((row,index)=>{if(row.value==null)return;const marker=document.createElementNS('http://www.w3.org/2000/svg','circle');marker.setAttribute('cx',px(index));marker.setAttribute('cy',py(Number(row.value)));marker.setAttribute('r',2.6);marker.setAttribute('fill','#67e8f9');marker.setAttribute('class','history-point-marker');const hit=document.createElementNS('http://www.w3.org/2000/svg','circle');hit.setAttribute('cx',px(index));hit.setAttribute('cy',py(Number(row.value)));hit.setAttribute('r',8);hit.setAttribute('fill','transparent');hit.setAttribute('class','history-point');hit.addEventListener('mouseenter',event=>showLakeHistoryTooltip(event,data,row));hit.addEventListener('mousemove',moveLakeSeasonalTooltip);hit.addEventListener('mouseleave',hideLakeSeasonalTooltip);svg.appendChild(marker);svg.appendChild(hit)});
+}
+document.querySelectorAll('#historyRanges button').forEach(button=>button.addEventListener('click',()=>{historyRange=button.dataset.years;drawHistory(historyData)}));
+function drawLakeSameMonth(data){
+  const svg=document.getElementById('lakeSameMonthChart'),W=1100,H=280,pL=60,pR=18,pT=20,pB=42;svg.innerHTML='';hideLakeSeasonalTooltip();
+  const points=QS.sameMonthPoints(data?.series||[],lakeSameMonth,{dateKey:'observation_time',valueKey:'value'}),available=points.filter(point=>point.value!=null);
+  const first=points[0]?.year,last=points.at(-1)?.year,metric=document.getElementById('seasonalMetric').selectedOptions[0]?.textContent||data?.variable||'—';
+  document.getElementById('lakeSameMonthMeta').textContent=points.length?(lang==='ar'?`${QS.MONTHS.ar[lakeSameMonth-1]} · متاح ${available.length} من ${points.length} عامًا · ${first}–${last}`:`${QS.MONTHS.en[lakeSameMonth-1]} · ${available.length} of ${points.length} years available · ${first}–${last}`):'';
+  const missing=points.length-available.length;document.getElementById('lakeSameMonthNote').textContent=missing?(lang==='ar'?`${missing} سنة مفقودة تظل فجوات صريحة؛ لا تُستوفى القيم.`:`${missing} missing year(s) remain explicit gaps; values are not interpolated.`):'';
+  svg.setAttribute('aria-label',lang==='ar'?`${metric} للشهر نفسه عبر جميع الأعوام`:`${metric} for the same month across all years`);
+  if(!available.length){svg.insertAdjacentHTML('beforeend',`<text class="axis-text" x="${W/2}" y="${H/2}" text-anchor="middle">NO VALID OBSERVATIONS FOR THIS MONTH</text>`);return}
+  let low=Math.min(...available.map(point=>point.value)),high=Math.max(...available.map(point=>point.value)),padding=(high-low||Math.max(1,Math.abs(high)*.05))*.08;low-=padding;high+=padding;
+  const px=year=>pL+(year-first)/(last-first||1)*(W-pL-pR),py=value=>pT+(high-value)/(high-low||1)*(H-pT-pB);
+  for(let index=0;index<=4;index++){const value=low+(high-low)*index/4,y=py(value);svg.insertAdjacentHTML('beforeend',`<line class="axis" x1="${pL}" y1="${y}" x2="${W-pR}" y2="${y}"/><text class="axis-text" x="${pL-8}" y="${y+3}" text-anchor="end">${value.toFixed(Math.abs(high-low)>50?0:2)}</text>`)}
+  QS.yearAxisTicks(first,last).forEach(year=>{const x=px(year);svg.insertAdjacentHTML('beforeend',`<line class="axis" x1="${x}" y1="${pT}" x2="${x}" y2="${H-pB}"/><text class="axis-text" x="${x}" y="${H-15}" text-anchor="middle">${year}</text>`)});
+  QS.splitYearPoints(points).forEach(segment=>{const path=segment.map((point,index)=>`${index?'L':'M'}${px(point.year)} ${py(point.value)}`).join(' ');svg.insertAdjacentHTML('beforeend',`<path d="${path}" fill="none" stroke="#2dd4bf" stroke-width="2.2"/>`)});
+  available.forEach(point=>{const marker=document.createElementNS('http://www.w3.org/2000/svg','circle');marker.setAttribute('cx',px(point.year));marker.setAttribute('cy',py(point.value));marker.setAttribute('r',3);marker.setAttribute('fill','#5eead4');marker.setAttribute('class','same-month-point-marker');const hit=document.createElementNS('http://www.w3.org/2000/svg','circle');hit.setAttribute('cx',px(point.year));hit.setAttribute('cy',py(point.value));hit.setAttribute('r',9);hit.setAttribute('fill','transparent');hit.setAttribute('class','same-month-point');hit.addEventListener('mouseenter',event=>showLakeHistoryTooltip(event,data,point));hit.addEventListener('mousemove',moveLakeSeasonalTooltip);hit.addEventListener('mouseleave',hideLakeSeasonalTooltip);svg.appendChild(marker);svg.appendChild(hit)});
+}
+document.getElementById('lakeSameMonthSelect').onchange=event=>{lakeSameMonth=Number(event.target.value);drawLakeSameMonth(historyData)};
+function showLakeSeasonalTooltip(event,data,series,point){
+  const variable=data.variable||document.getElementById('seasonalMetric').value;
+  const unit={open_water_area_km2:'km²',aquatic_vegetation_candidate_area_km2:'km²',ndci:'index',wst_mean_c:'°C'}[variable]||'';
+  const metric=document.getElementById('seasonalMetric').selectedOptions[0]?.textContent||variable;
+  const date=String(point.observation_time||`${series.year}-${String(point.month).padStart(2,'0')}`).slice(0,10);
+  const value=Number(point.value).toLocaleString(lang==='ar'?'ar-EG':'en-US',{maximumFractionDigits:2});
+  const lines=lang==='ar'
+    ?[lakeName(),metric,`التاريخ: ${date}`,`القيمة: ${value} ${unit}`,`الجودة: ${point.quality_state||'—'}`]
+    :[lakeName(),metric,`Date: ${date}`,`Value: ${value} ${unit}`,`Quality: ${point.quality_state||'—'}`];
+  const tooltip=document.getElementById('seasonalTooltip');tooltip.textContent=lines.join('\n');tooltip.hidden=false;
+  moveLakeSeasonalTooltip(event);
+}
+function drawSeasonal(data){
+  const svg=document.getElementById('seasonal'),W=1100,H=300,pL=55,pR=15,pT=20,pB=38;
+  svg.innerHTML='';hideLakeSeasonalTooltip();
+  const px=month=>pL+(month-1)/11*(W-pL-pR);
+  for(let month=1;month<=12;month++){
+    const x=px(month);
+    svg.insertAdjacentHTML('beforeend',`<line class="axis" x1="${x}" y1="${pT}" x2="${x}" y2="${H-pB}"/><text class="axis-text" x="${x}" y="${H-14}" text-anchor="middle">${month}</text>`);
+  }
+  const values=data?.series?.flatMap(series=>series.values.filter(value=>value!=null))||[];
+  if(!values.length){
+    svg.insertAdjacentHTML('beforeend',`<text class="axis-text" x="${W/2}" y="${H/2}" text-anchor="middle">NO DATA · missing months remain gaps</text>`);
+    return;
+  }
+  const low=Math.min(...values),high=Math.max(...values),py=value=>pT+(high-value)/(high-low||1)*(H-pT-pB);
+  data.series.forEach(series=>{
+    let path='',started=false;
+    series.values.forEach((value,index)=>{
+      if(value==null){started=false;return}
+      path+=(started?'L':'M')+px(index+1)+' '+py(value)+' ';started=true;
+    });
+    const colour=series.is_latest_year?'#22d3ee':'#607b91';
+    svg.insertAdjacentHTML('beforeend',`<path d="${path}" fill="none" stroke="${colour}" stroke-width="${series.is_latest_year?3:1.3}"/>`);
+    (series.points||[]).filter(point=>point.value!=null).forEach(point=>{
+      const marker=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      marker.setAttribute('cx',px(point.month));marker.setAttribute('cy',py(point.value));
+      marker.setAttribute('r',series.is_latest_year?4.2:2.7);marker.setAttribute('fill',colour);marker.setAttribute('class','seasonal-point-marker');
+      const hit=document.createElementNS('http://www.w3.org/2000/svg','circle');
+      hit.setAttribute('cx',px(point.month));hit.setAttribute('cy',py(point.value));hit.setAttribute('r',9);
+      hit.setAttribute('fill','transparent');hit.setAttribute('class','seasonal-point');
+      hit.addEventListener('mouseenter',event=>showLakeSeasonalTooltip(event,data,series,point));
+      hit.addEventListener('mousemove',moveLakeSeasonalTooltip);hit.addEventListener('mouseleave',hideLakeSeasonalTooltip);
+      svg.appendChild(marker);svg.appendChild(hit);
+    });
+  });
+}
+async function fetchJson(url){const response=await fetch(url,{cache:'no-store',headers:{Accept:'application/json'}});if(!response.ok)throw new Error(`${response.status} ${response.statusText}`);return response.json()}
+function renderSummaryPayload(payload){summary=payload;document.getElementById('obsDate').textContent=`Observation: ${payload.latest_observation_date?.slice(0,10)||'—'}`;document.getElementById('processDate').textContent=`Processed: ${payload.last_processing_date?.slice(0,10)||'—'}`;document.getElementById('headerStatus').textContent=payload.daily_processing_status||payload.processing_status||payload.data_status||'AVAILABLE';const decisions=Array.isArray(payload.scientific_decisions_required)?payload.scientific_decisions_required:[];document.getElementById('decisions').innerHTML=decisions.map(item=>`<div class="decision">OPEN · ${String(item).replaceAll('_',' ')}</div>`).join('');renderGovernance();renderSummary()}
+async function loadLake(lakeId){
+  const generation=++loadGeneration,encodedLake=encodeURIComponent(lakeId),seasonalVariable=encodeURIComponent(document.getElementById('seasonalMetric').value);
+  summary=null;comparisonData=null;historyData=null;resetMapProducts();fitCurrentLake();setMapState('mapLoading');setLoadState('',translate('loadingObservations'));
+  document.getElementById('obsDate').textContent='Observation: —';document.getElementById('processDate').textContent='Processed: —';document.getElementById('headerStatus').textContent='LOADING';document.getElementById('decisions').innerHTML='';
+  renderSummary();renderComparisons(null);drawHistory(null);drawSeasonal(null);
+  let summaryError=null;
+  try{const payload=await fetchJson(`/api/v1/lakes/${encodedLake}/summary`);if(generation!==loadGeneration)return;renderSummaryPayload(payload)}catch(error){if(generation!==loadGeneration)return;summaryError=error;document.getElementById('headerStatus').textContent='API_UNAVAILABLE';setLoadState('error',`${translate('loadSummaryError')} ${error.message}`)}
+  const optional=[['comparisons',`/api/v1/lakes/${encodedLake}/comparisons`],['timeseries',`/api/v1/lakes/${encodedLake}/timeseries?variable=${seasonalVariable}`],['seasonal',`/api/v1/lakes/${encodedLake}/seasonal?variable=${seasonalVariable}`],['geometry',`/api/v1/lakes/${encodedLake}/geometry`],['rasters',`/api/v1/lakes/${encodedLake}/rasters/availability`]];
+  const results=await Promise.allSettled(optional.map(([,url])=>fetchJson(url)));if(generation!==loadGeneration)return;
+  const failed=[];results.forEach((result,index)=>{const name=optional[index][0];if(result.status==='rejected'){failed.push(`${name} (${result.reason.message})`);if(name==='rasters')setMapState('mapUnavailable');return}if(name==='comparisons')renderComparisons(result.value);if(name==='timeseries')drawHistory(result.value);if(name==='seasonal')drawSeasonal(result.value);if(name==='geometry')renderBoundary(result.value,generation);if(name==='rasters')renderRasterAvailability(result.value,lakeId,generation)});
+  if(!summaryError)setLoadState(failed.length?'warning':'',failed.length?`${translate('loadPartial')} ${failed.join(', ')}`:'');
+}
+function selectLake(lakeId){
+  const selected=lakes.find(lake=>lake.lake_id===lakeId);if(!selected)return;
+  currentLake=selected;currentLakeId=selected.lake_id;document.getElementById('lakeSelect').value=currentLakeId;
+  const url=new URL(location.href);url.searchParams.set('lake',currentLakeId);history.replaceState({},'',url);applyLang();loadLake(currentLakeId);
+}
+document.getElementById('lakeSelect').addEventListener('change',event=>selectLake(event.target.value));
+document.getElementById('seasonalMetric').onchange=async event=>{if(!currentLakeId)return;const generation=loadGeneration,variable=encodeURIComponent(event.target.value),lake=encodeURIComponent(currentLakeId);try{const [timeseries,seasonal]=await Promise.all([fetchJson(`/api/v1/lakes/${lake}/timeseries?variable=${variable}`),fetchJson(`/api/v1/lakes/${lake}/seasonal?variable=${variable}`)]);if(generation===loadGeneration){drawHistory(timeseries);drawSeasonal(seasonal)}}catch(error){if(generation!==loadGeneration)return;drawHistory(null);drawSeasonal(null);setLoadState('warning',`${translate('loadPartial')} history/seasonal (${error.message})`)}};
+async function initialize(){
+  applyLang();
+  try{lakes=await fetchJson('/api/v1/lakes')}catch(error){document.getElementById('lakeSelect').innerHTML='<option value="">Lake catalogue unavailable</option>';document.getElementById('lakeSelect').disabled=true;document.getElementById('headerStatus').textContent='API_UNAVAILABLE';setLoadState('error',`Lake catalogue could not be loaded. ${error.message}`);return}
+  if(!lakes.length){document.getElementById('lakeSelect').innerHTML='<option value="">No enabled lakes</option>';document.getElementById('lakeSelect').disabled=true;document.getElementById('headerStatus').textContent='NO_ENABLED_LAKES';setLoadState('warning','No enabled lakes are configured.');return}
+  renderLakeOptions();const requested=new URLSearchParams(location.search).get('lake');selectLake(lakes.some(lake=>lake.lake_id===requested)?requested:lakes[0].lake_id);
+}
+initialize();
+</script>
+<script src="/product-dates.js?v=1"></script>
+<script src="/platform-brand.js?v=1"></script>
+</body>
+</html>

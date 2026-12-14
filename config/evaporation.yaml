@@ -1,0 +1,92 @@
+# INWO evaporation configuration (INWO-M3-EVAP-BASELINE)
+#
+# Versioned parameters for the Penman open-water evaporation ENGINEERING
+# BASELINE. This is NOT the production scientific default: the production
+# default will be Penman WITH heat storage (needs WST + per-reservoir thermal
+# params, arriving in later packets). This baseline exists "to be completed
+# first for engineering verification" (Advisor decision SCI-M3-01) and is
+# flagged on every output row (method PENMAN_OPEN_WATER_NO_HEAT_STORAGE_V1,
+# heat_storage_status='unavailable', NO_HEAT_STORAGE_FALLBACK, WST_MISSING).
+#
+# Config-as-source-of-truth: core/analytics/evaporation.py and
+# scripts/build_evaporation.py read these values; do NOT hardcode coefficients
+# in code. Bumping a coefficient is a config + version edit, not a code edit.
+#
+# STATUS: v1, PENDING ADVISOR RATIFICATION of the wind-function coefficients and
+# reference height (a literature default is used for the baseline; the Advisor
+# flagged the wind-function coefficients as a param they will ratify).
+
+version: 1
+
+method:
+  id: "PENMAN_OPEN_WATER_NO_HEAT_STORAGE_V1"
+  # Penman (1948) combination equation for open water, in the McMahon et al.
+  # (2013, HESS, "Estimating actual, potential, reference crop and pan
+  # evaporation using standard meteorological data", Appendix S2 / Eq. S11.2)
+  # formulation. Heat storage flux G is FORCED to zero here (flagged); the full
+  # scientific default will add a mixed-layer / WST-driven heat-storage term.
+  heat_storage: false            # G = 0 (engineering baseline; flagged)
+  # Water-surface temperature is unavailable in this baseline, so the aerodynamic
+  # vapour-pressure deficit uses AIR temperature (Tw ~= Ta): e_s(Ta) - e_a.
+  wst_source: "air_temp_substitution"
+
+# Physical constants (SI-ish, documented units). Values are standard FAO-56 /
+# McMahon 2013 constants.
+constants:
+  # Latent heat of vaporisation. If lambda_temperature_dependent is true, lambda
+  # is computed per month as (2.501 - 2.361e-3 * Ta[degC]) MJ/kg (Harrison 1963,
+  # as in FAO-56 / McMahon 2013 Eq. S2.1). Otherwise the fixed value is used.
+  lambda_mj_per_kg: 2.45                  # ~20 degC reference (FAO-56 Box 6)
+  lambda_temperature_dependent: true
+  # Psychrometric constant gamma = c_p * P / (epsilon * lambda). c_p (specific
+  # heat of moist air) and epsilon (ratio molecular weight water/dry air) from
+  # FAO-56 Eq. 8. gamma [kPa/degC] = cp * P[kPa] / (epsilon * lambda[MJ/kg]).
+  cp_mj_per_kg_degc: 1.013e-3             # FAO-56 Eq. 8
+  epsilon: 0.622                          # MW_water / MW_dry_air
+  water_density_kg_per_m3: 1000.0         # for energy(MJ/m2) -> depth(mm)
+
+# Saturation vapour pressure e_s(T) [kPa], FAO-56 Eq. 11 (Tetens/Murray form):
+#   e_s(T) = 0.6108 * exp(17.27 * T / (T + 237.3))
+# Slope Delta = d e_s / dT [kPa/degC], FAO-56 Eq. 13:
+#   Delta = 4098 * e_s(T) / (T + 237.3)^2
+tetens:
+  a: 0.6108                               # kPa
+  b: 17.27
+  c: 237.3                                # degC
+  slope_num: 4098.0
+
+# Wind function f_u(u) [mm/day/kPa]: the aerodynamic mass-transfer coefficient of
+# the Penman combination. McMahon et al. (2013) open-water Penman uses the
+# Penman (1948) wind function f_u = a_wind + b_wind * u2, with u2 the 2 m wind
+# speed [m/s]. Ea [mm/day] = f_u(u2) * (e_s - e_a)[kPa].
+#   Penman (1948) original open-water coefficients (McMahon 2013 Eq. S11.4):
+#     a_wind = 1.313, b_wind = 1.381  (u in m/s, VPD in kPa, Ea in mm/day)
+# These are the literature default for the v1 baseline, PENDING ADVISOR RATIFY.
+wind_function:
+  formulation: "penman_1948_openwater_mcmahon2013"
+  a_wind: 1.313                           # mm/day/kPa
+  b_wind: 1.381                           # mm/day/kPa per (m/s)
+  reference_height_m: 2.0                 # f_u expects 2 m wind (u2)
+  status: "v1_pending_advisor_ratification"
+
+# ERA5-Land publishes 10 m wind; adjust to the wind-function reference height
+# (2 m) with the FAO-56 logarithmic wind profile (Eq. 47):
+#   u2 = u_z * 4.87 / ln(67.8 * z - 5.42),  z = measurement height [m] = 10
+# For z=10 this factor is 0.748.
+wind_profile:
+  method: "fao56_log_profile"
+  measurement_height_m: 10.0              # ERA5-Land wind reference height
+  # (factor is derived from measurement_height_m; documented here for clarity)
+  fao56_factor_at_10m: 0.748
+
+quality_flags:
+  # Applied to EVERY row of this baseline product (structural flags).
+  always:
+    - "PENMAN_OPEN_WATER_NO_HEAT_STORAGE_V1"
+    - "NO_HEAT_STORAGE_FALLBACK"
+    - "HEAT_STORAGE_UNAVAILABLE"
+    - "WST_MISSING"
+    - "MONTHLY_FORCING"
+  # Applied per row only when the dynamic water area is missing/interpolated:
+  # depth is still computed, VOLUME is NULL and this flag is set (never fabricated).
+  area_missing: "AREA_LOW_CONFIDENCE"

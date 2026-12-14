@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link href="/brand.css" rel="stylesheet"/>
+<title>Basin Kinematics &amp; Flow Routing — Hapi</title>
+<style>
+  :root{
+    --bg:#080c14; --panel:#0e1524; --panel2:#111a2e; --line:#1c2b45;
+    --cyan:#22d3ee; --teal:#2dd4bf; --ink:#cfe3f5; --muted:#6d829e;
+    --amber:#f5a623; --red:#ef4444; --green:#34d399;
+    --mono:'DejaVu Sans Mono',ui-monospace,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#0d1830,var(--bg));
+       color:var(--ink);font-family:var(--mono);font-size:13px}
+  header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);
+         background:linear-gradient(90deg,#0b1220,transparent)}
+  header h1{font-size:15px;letter-spacing:2px;margin:0;color:#eaf4ff;text-transform:uppercase;font-weight:600}
+  header h1 span{color:var(--cyan)}
+  a.hapi-home{display:inline-flex;align-items:center;gap:6px;font-size:13px;letter-spacing:1px;
+    padding:5px 12px;border:1px solid #164a55;border-radius:5px;color:#ffffff;text-decoration:none;
+    background:#08202b;font-weight:700}
+  a.hapi-home:hover{background:#0b2c3a;border-color:var(--cyan)}
+  a.hapi-home .g{font-size:15px;color:var(--cyan)}   /* waves blue, Hapi white */
+  nav{display:flex;gap:6px;margin-left:6px}
+  nav a{font-size:11px;letter-spacing:1px;padding:5px 11px;border:1px solid var(--line);border-radius:4px;
+        color:var(--muted);text-decoration:none;text-transform:uppercase}
+  nav a.on{color:#04121f;background:var(--cyan);border-color:var(--cyan);font-weight:700}
+  .tag{font-size:10px;letter-spacing:1px;padding:3px 8px;border:1px solid var(--line);border-radius:3px;color:var(--muted)}
+  .tag.live{color:var(--teal);border-color:#164a44}
+  .tag.warn{color:var(--amber);border-color:#5a4210}
+  .wrap{padding:18px 22px;display:grid;grid-template-columns:1fr;gap:16px;max-width:1180px;margin:0 auto}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+         border-radius:6px;padding:14px 16px}
+  .panel h2{font-size:11px;letter-spacing:2px;color:#aab8ca;margin:0 0 10px;text-transform:uppercase}
+  .honesty{font-size:11px;color:#aab8ca;line-height:1.5;border-left:2px solid var(--amber);
+           padding:6px 10px;margin-top:10px;background:#160f04}
+  svg{width:100%;height:auto;display:block}
+  .rname{font:600 12px var(--mono);fill:#eaf4ff;letter-spacing:1px}
+  .rsub{font:10px var(--mono);fill:#aab8ca}
+  .badge{font:700 15px var(--mono)}
+  .metric{font:11px var(--mono);fill:var(--ink)}
+  .metric.k{fill:#aab8ca}
+  .flow{stroke:var(--cyan);stroke-width:2.2;fill:none;stroke-dasharray:6 8;
+        animation:dash 1.6s linear infinite;filter:drop-shadow(0 0 3px #22d3ee66)}
+  .flow.filling{stroke:var(--green);filter:drop-shadow(0 0 3px #34d39966)}
+  .flow.drawdown{stroke:var(--amber);filter:drop-shadow(0 0 3px #f5a62366)}
+  .flow.unmodeled{stroke:#3a4a63;stroke-dasharray:2 7;animation:none;opacity:.5}
+  @keyframes dash{to{stroke-dashoffset:-14}}
+  .lagnode{cursor:help}
+  .chev{animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+  #tip{position:fixed;pointer-events:none;background:#05264d;border:1px solid var(--cyan);border-radius:4px;
+       padding:8px 10px;font-size:11px;max-width:280px;color:#dbeeff;opacity:0;transition:opacity .12s;z-index:9;
+       box-shadow:0 6px 24px #000a}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:11px;color:#aab8ca;margin-top:8px}
+  .legend b{color:var(--ink);font-weight:600}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  .fillscale{display:flex;flex-wrap:wrap;gap:2px;margin-top:10px}
+  .fillscale .band{flex:1 1 96px;min-width:88px}
+  .fillscale .bar{height:9px;border-radius:2px}
+  .fillscale .rng{font-size:10px;color:var(--ink);margin-top:3px}
+  .fillscale .nm{font-size:9.5px;color:#aab8ca;line-height:1.35}
+</style>
+</head>
+<body data-product-page="kinematics">
+<header>
+  <a class="hapi-home" id="hapiHome" href="/" title="Hapi — African Water Observatory (main page)"><span class="g">𓈗</span> Hapi</a>
+  <h1>Basin <span>Kinematics</span></h1>
+  <nav>
+    <a href="/" class="on">Basin Kinematics</a>
+    <a href="/quantity.html">Water Quantity</a>
+    <a href="/quality.html">Water Quality</a>
+    <a href="/alarms.html">Alarms</a>
+    <a href="/gis.html">GIS / Raster</a>
+    <a href="/basin_storage.html">Basin Storage</a>
+    <a href="/climate.html">Climate</a>
+    <a href="/northern_lakes.html">Northern Lakes</a>
+  </nav>
+  <span class="tag" id="src">loading…</span>
+  <span class="tag" id="health">update status…</span>
+  <span class="tag warn">V2 SHADOW · V1 READS UNCHANGED</span>
+  <span class="tag warn">month-resolution lag</span>
+  <span style="flex:1"></span>
+  <span class="tag" id="ts"></span>
+</header>
+
+<div class="wrap">
+  <div class="panel">
+    <h2>V1 compatibility view · Hydraulic Ladder / Flow Cascade + Propagation Lag</h2>
+    <svg id="ladder" viewBox="0 0 1140 600" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--cyan)"></span><b>Modeled route</b> — animation shows route direction only, not discharge rate</span>
+      <span><span class="dot" style="background:#3a4a63"></span><b>Unmodeled reach</b> — Sennar / Khartoum confluence (not a node)</span>
+      <span><span class="dot" style="background:var(--green)"></span>storage gain &nbsp; <span class="dot" style="background:var(--amber)"></span>storage decrease; upper cards = observed monthly volume change, not routed discharge</span>
+    </div>
+    <div class="fillscale" id="fillscale" title="Fluid fill colour = % of usable storage"></div>
+    <div class="honesty">
+      <b style="color:var(--amber)">Data integrity:</b> % Full, elevation, volume and <b>monthly storage change</b> are real (monthly satellite
+      altimetry × the reservoir's storage curve). The change is a volume difference, not a measured discharge; <b>inflow/outflow are shown as “—”</b>
+      because they cannot be separated without a measured gauge flow. The propagation-lag clock is <b>month-resolution
+      storage co-variation</b>, not the sub-daily hydraulic travel-time — the physical prior (e.g. 18 h) is shown
+      alongside. Hover a lag clock for the confidence.
+    </div>
+  </div>
+
+</div>
+
+<div id="tip"></div>
+
+<script>
+// ---- registry-driven geometry ----------------------------------------------
+// The DAG layout comes ENTIRELY from /api/v1/basin-flow `assets` (yaml
+// dag_slot / dag_label / dag_display + hypsometry display bands), so this page
+// renders whatever basin the deployment serves (Nile, Rufiji, ...). Assets
+// flagged source_card -- or lacking a usable masl band -- render as off-axis
+// cards; the rest form the elevation-true ladder.
+function buildLayout(assets){
+  const GEOM={},SLOTS={},SOURCES={},ORDER=[];
+  assets.slice().sort((a,b)=>(a.slot??0)-(b.slot??0)).forEach(a=>{
+    SLOTS[a.asset_id]=a.slot??0;
+    const band=a.fsl_m!=null&&a.dead_m!=null&&a.fsl_m>a.dead_m;
+    if(a.display==="source_card"||!band){
+      const masl=a.fsl_m!=null?` · ~${Math.round(a.fsl_m).toLocaleString("en-US")} masl`:"";
+      SOURCES[a.asset_id]={name:a.label,sub:`${a.river||""}${a.display==="source_card"?" source":""}${masl}`};
+    }else{
+      GEOM[a.asset_id]={name:a.label,sub:a.river||"",fsl:a.fsl_m,dead:a.dead_m,
+                        cap:a.gross_capacity_km3,order:ORDER.length};
+      ORDER.push(a.asset_id);
+    }
+  });
+  return {GEOM,ORDER,SLOTS,SOURCES};
+}
+const SVG="http://www.w3.org/2000/svg";
+const tip=document.getElementById("tip");
+function el(t,a){const e=document.createElementNS(SVG,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
+// Storage-level colour matrix — 9 bands from dead-storage (dark red) to spill risk (cyan)
+const FILL_SCALE=[
+  {max:5,   c:"#8B0000", label:"0–5%",    name:"Approaching dead storage", note:"Critical"},
+  {max:10,  c:"#B22222", label:"5–10%",   name:"Very low",                 note:"Severe alert"},
+  {max:25,  c:"#FF6666", label:"10–25%",  name:"Low",                      note:"Caution"},
+  {max:40,  c:"#FF7F50", label:"25–40%",  name:"Moderate low",             note:"Below normal"},
+  {max:60,  c:"#FFAA00", label:"40–60%",  name:"Moderate",                 note:"Normal"},
+  {max:70,  c:"#FFCC33", label:"60–70%",  name:"Moderate-high",            note:"Good / rising"},
+  {max:85,  c:"#90EE90", label:"70–85%",  name:"Healthy",                  note:"Healthy"},
+  {max:95,  c:"#32CD32", label:"85–95%",  name:"High",                     note:"High"},
+  {max:1e9, c:"#00E6E6", label:"95–100%", name:"Near full",                note:"Very high / spill risk"},
+];
+function pctColor(p){for(const b of FILL_SCALE)if(p<b.max)return b.c;return "#00E6E6";}
+function showTip(html,x,y){tip.innerHTML=html;tip.style.left=(x+14)+"px";tip.style.top=(y+12)+"px";tip.style.opacity=1;}
+function hideTip(){tip.style.opacity=0;}
+
+function render(data){
+  document.getElementById("ts").textContent="state @ "+data.timestamp.slice(0,10);
+  const s=document.getElementById("src");
+  s.textContent="live · per-reservoir records";s.className="tag live";
+  const byId={}; data.nodes.forEach(n=>byId[n.asset_id]=n);
+
+  const obsById={}; (data.observation_nodes||[]).forEach(n=>obsById[n.asset_id]=n);
+  const L=buildLayout(data.assets||[]);
+  const GEOM=L.GEOM, ORDER=L.ORDER, SLOTS=L.SLOTS, SOURCES=L.SOURCES;
+  if(!ORDER.length){renderUnavailable();return;}
+  const svg=document.getElementById("ladder"); svg.innerHTML="";
+  const W=1140,H=600,padT=120,padB=110;   // headroom: source cards sit ABOVE the beakers
+  // masl axis derived from the active basin's ladder bands
+  const maslMax=Math.max(...ORDER.map(k=>GEOM[k].fsl))+20;
+  const maslMin=Math.min(...ORDER.map(k=>GEOM[k].dead))-40;
+  const y=m=> padT + (maslMax-m)/(maslMax-maslMin)*(H-padT-padB);
+  const nSlots=Math.max(...Object.values(SLOTS))+1;
+  const spacing=nSlots>1?Math.min(310,(W-180)/(nSlots-1)):0;
+  const slotX=s=> 90+s*spacing;
+  const xs={}; ORDER.forEach(k=> xs[k]=slotX(SLOTS[k]));
+  const bw=Math.min(150,Math.max(96,spacing?spacing-26:150));
+
+  // masl axis ticks at a step suited to the basin's range
+  const range=maslMax-maslMin;
+  const step=[10,20,50,100,200].find(s=>range/s<=7)||200;
+  for(let m=Math.ceil(maslMin/step)*step;m<=maslMax;m+=step){
+    svg.appendChild(el("line",{x1:40,y1:y(m),x2:W-20,y2:y(m),stroke:"#122036","stroke-width":1}));
+    const t=el("text",{x:44,y:y(m)-4,class:"rsub"}); t.textContent=m+" masl"; svg.appendChild(t);
+  }
+
+  // One neutral status row: monthly storage tendency for every observed reservoir.
+  // These cards are deliberately separate from the routed arrows.
+  ORDER.forEach(k=>{
+    const n=byId[k]; if(!n)return;
+    const delta=n.monthly_storage_change_km3, known=delta!=null, decreasing=known&&delta<0;
+    const color=!known?"#aab8ca":(decreasing?"#f5a623":"#34d399");
+    const x=xs[k], cardY=21;
+    svg.appendChild(el("rect",{x:x-66,y:cardY-14,width:132,height:34,rx:4,fill:"#0b1220","fill-opacity":0.92,stroke:"#263a57","stroke-width":1}));
+    // A deliberately thick direction arrow belongs to the storage card only.
+    // Route arrows below remain geographic route direction, not storage trend.
+    if(known){
+      const arrowX=x-43;
+      const arrowPath=delta<0
+        ? `M ${arrowX} ${cardY-10} L ${arrowX} ${cardY+2} M ${arrowX-6} ${cardY-4} L ${arrowX} ${cardY+2} L ${arrowX+6} ${cardY-4}`
+        : delta>0
+          ? `M ${arrowX} ${cardY+3} L ${arrowX} ${cardY-9} M ${arrowX-6} ${cardY-3} L ${arrowX} ${cardY-9} L ${arrowX+6} ${cardY-3}`
+          : `M ${arrowX-6} ${cardY-3} L ${arrowX+6} ${cardY-3}`;
+      svg.appendChild(el("path",{d:arrowPath,fill:"none",stroke:color,"stroke-width":3.6,"stroke-linecap":"round","stroke-linejoin":"round"}));
+    }
+    const rate=el("text",{x:x+7,y:cardY-1,class:"metric","text-anchor":"middle",style:"fill:"+color+";font-weight:700"});
+    rate.textContent=known?`${Math.abs(delta).toFixed(2)} km³`:"storage Δ unavailable"; svg.appendChild(rate);
+    const desc=el("text",{x,y:cardY+12,class:"rsub","text-anchor":"middle"});
+    desc.textContent=known?(decreasing?"monthly storage decrease":"monthly storage gain"):"monthly storage Δ"; svg.appendChild(desc);
+  });
+
+  // Off-axis source-lake cards (Victoria ~1135 m, Tana ~1787 m are far above
+  // the masl axis). Drawn first so their dashed influence edges sit behind.
+  const srcPos={};
+  Object.entries(SOURCES).forEach(([k,S])=>{
+    // Each source card occupies its OWN upstream column slot, top row.
+    const cw=160,ch=48, cx=Math.max(6, slotX(SLOTS[k])-cw/2), cy=52;
+    srcPos[k]={x:cx+cw/2,y:cy+ch};
+    svg.appendChild(el("rect",{x:cx,y:cy,width:cw,height:ch,rx:6,fill:"#0b1220",
+      "fill-opacity":0.92,stroke:"#274063","stroke-width":1.2,"stroke-dasharray":"5 3"}));
+    const nm=el("text",{x:cx+cw/2,y:cy+15,class:"rname","text-anchor":"middle"}); nm.textContent=S.name; svg.appendChild(nm);
+    const sb=el("text",{x:cx+cw/2,y:cy+27,class:"rsub","text-anchor":"middle"}); sb.textContent=S.sub; svg.appendChild(sb);
+    const kn=byId[k], o=obsById[k];
+    const st=el("text",{x:cx+cw/2,y:cy+41,class:"rsub","text-anchor":"middle",fill:"#aab8ca"});
+    st.textContent= kn
+      ? kn.elevation_masl.toFixed(2)+" m · "+kn.percent_filled.toFixed(0)+"% live · "+(kn.timestamp||"").slice(0,7)
+      : (o&&o.latest_level_m!=null)
+        ? o.latest_level_m.toFixed(2)+" m · "+(o.latest_observation||"").slice(0,7)+" · altimetry"
+        : "altimetry pending";
+    svg.appendChild(st);
+  });
+
+  // flow connectors first (behind beakers)
+  // A link that SKIPS an intermediate column (e.g. Sennar -> Merowe passing
+  // the Jebel Aulia column) is routed to sag BELOW every skipped beaker
+  // instead of cutting across it.
+  function flowPath(srcId,tgtId,x1,y1,x2,y2){
+    const o1=GEOM[srcId].order, o2=GEOM[tgtId].order;
+    const skipped=ORDER.filter(k=>GEOM[k].order>Math.min(o1,o2)&&GEOM[k].order<Math.max(o1,o2));
+    const mx=(x1+x2)/2;
+    if(!skipped.length) return `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+    const ylow=Math.max(y2, ...skipped.map(k=>y(GEOM[k].dead)+42));
+    return `M ${x1} ${y1} C ${x1+60} ${ylow}, ${x2-60} ${ylow}, ${x2} ${y2}`;
+  }
+  const edges = data.links.slice();
+  edges.forEach(L=>{
+    const a=GEOM[L.source_asset_id],b=GEOM[L.target_asset_id]; if(!a||!b)return;
+    const na=byId[L.source_asset_id],nb=byId[L.target_asset_id];
+    const x1=xs[L.source_asset_id]+bw/2, y1= na? y(na.elevation_masl): y(a.dead);
+    const x2=xs[L.target_asset_id]-bw/2, y2= nb? y(nb.elevation_masl): y(b.fsl);
+    const path=flowPath(L.source_asset_id,L.target_asset_id,x1,y1,x2,y2);
+    const net=na&&na.net_flow_cms;
+    const draining=net!=null&&net<0;
+    const trendClass=net==null?"":" "+(draining?"drawdown":"filling");
+    const trendColor=net==null?"#aab8ca":(draining?"#f5a623":"#34d399");
+    const fp=el("path",{d:path,class:"flow"+trendClass});
+    svg.appendChild(fp);
+    // Direction arrowhead at the downstream end.
+    const ah=el("path",{d:`M ${x2-9} ${y2-5} L ${x2} ${y2} L ${x2-9} ${y2+5}`,
+      fill:"none",stroke:trendColor,"stroke-width":2});
+    svg.appendChild(ah);
+  });
+
+  // Influence edges (no computed lag): dashed. Sources may be off-axis cards.
+  (data.influence_links||[]).forEach(L=>{
+    const tgt=GEOM[L.target_asset_id]; if(!tgt)return;
+    const s=srcPos[L.source_asset_id], nb=byId[L.target_asset_id];
+    let x1,y1,x2,y2,path;
+    if(s){
+      x1=s.x; y1=s.y; x2=xs[L.target_asset_id]; y2=y(tgt.fsl)-2;
+      path=`M ${x1} ${y1} C ${x1} ${(y1+y2)/2}, ${x2} ${(y1+y2)/2}, ${x2} ${y2}`;
+    }else if(GEOM[L.source_asset_id]){
+      const na=byId[L.source_asset_id];
+      x1=xs[L.source_asset_id]+bw/2; y1= na? y(na.elevation_masl): y(GEOM[L.source_asset_id].dead);
+      x2=xs[L.target_asset_id]-bw/2; y2= nb? y(nb.elevation_masl): y(tgt.fsl);
+      path=flowPath(L.source_asset_id,L.target_asset_id,x1,y1,x2,y2);
+    }else return;
+    svg.appendChild(el("path",{d:path,class:"flow unmodeled"}));
+    if(L.modeled_route){
+      svg.appendChild(el("path",{d:`M ${x2-9} ${y2-5} L ${x2} ${y2} L ${x2-9} ${y2+5}`,
+        fill:"none",stroke:"#aab8ca","stroke-width":2}));
+    }
+    const t=el("text",{x:(x1+x2)/2,y:(y1+y2)/2-6,class:"rsub","text-anchor":"middle"});
+    t.textContent=L.modeled_route?"route · lag pending":"influence · unrouted";
+    svg.appendChild(t);
+  });
+
+  // Reservoir storage ladders
+  ORDER.forEach(k=>{
+    const G=GEOM[k], n=byId[k];
+    const x=xs[k], top=y(G.fsl), bot=y(G.dead), h=bot-top;
+    // container (drawn for every registry asset, kinematic or not)
+    svg.appendChild(el("rect",{x:x-bw/2,y:top,width:bw,height:h,rx:8,fill:"#0a1526",
+       "fill-opacity":0.25,stroke:"#274063","stroke-width":1.4}));
+    if(!n){
+      // Observation-only asset: real altimetry level, no storage claim yet.
+      const nm0=el("text",{x:x,y:top-30,class:"rname","text-anchor":"middle"}); nm0.textContent=G.name; svg.appendChild(nm0);
+      const sb0=el("text",{x:x,y:top-19,class:"rsub","text-anchor":"middle"}); sb0.textContent=G.sub; svg.appendChild(sb0);
+      const o=obsById[k];
+      if(o&&o.latest_level_m!=null){
+        const ly=Math.max(top,Math.min(bot,y(o.latest_level_m)));
+        svg.appendChild(el("line",{x1:x-bw/2+2,y1:ly,x2:x+bw/2-2,y2:ly,
+          stroke:"#aab8ca","stroke-width":2,"stroke-dasharray":"5 3"}));
+        const pr0=el("text",{x:x,y:top-8,class:"rsub","text-anchor":"middle",fill:"#aab8ca"});
+        pr0.textContent="as of "+(o.latest_observation||"").slice(0,7)+" · observed level"; svg.appendChild(pr0);
+        const r10=el("text",{x:x,y:bot+16,class:"metric","text-anchor":"middle"});
+        r10.textContent=o.latest_level_m.toFixed(1)+" masl · altimetry"; svg.appendChild(r10);
+      }
+      const r20=el("text",{x:x,y:bot+30,class:"rsub","text-anchor":"middle"});
+      r20.textContent="storage curve pending"; svg.appendChild(r20);
+      return;
+    }
+    const lvlY=Math.max(top,Math.min(bot, y(n.elevation_masl)));
+    // fluid
+    const col=pctColor(n.percent_filled);
+    const fl=el("rect",{x:x-bw/2+2,y:lvlY,width:bw-4,height:bot-lvlY,rx:6,fill:col,"fill-opacity":0.20});
+    svg.appendChild(fl);
+    svg.appendChild(el("line",{x1:x-bw/2+2,y1:lvlY,x2:x+bw/2-2,y2:lvlY,stroke:col,"stroke-width":2}));
+    // name + sub
+    const nm=el("text",{x:x,y:top-30,class:"rname","text-anchor":"middle"}); nm.textContent=G.name; svg.appendChild(nm);
+    const sb=el("text",{x:x,y:top-19,class:"rsub","text-anchor":"middle"}); sb.textContent=G.sub; svg.appendChild(sb);
+    // temporal provenance (Sprint 2): observation date + source
+    const pr=el("text",{x:x,y:top-8,class:"rsub","text-anchor":"middle",fill:"#aab8ca"});
+    pr.textContent="as of "+(n.timestamp||"").slice(0,7)+" · Altimetry"; svg.appendChild(pr);
+    // % badge
+    const badge=el("text",{x:x,y:(lvlY+bot)/2+6,class:"badge","text-anchor":"middle",fill:col});
+    badge.textContent=n.percent_filled.toFixed(0)+"%"; svg.appendChild(badge);
+    const cap=el("text",{x:x,y:(lvlY+bot)/2+22,class:"rsub","text-anchor":"middle"});
+    cap.textContent="Full"; svg.appendChild(cap);
+    // elevation + volume readouts
+    const r1=el("text",{x:x,y:bot+16,class:"metric","text-anchor":"middle"});
+    r1.textContent=n.elevation_masl.toFixed(1)+" masl"; svg.appendChild(r1);
+    const r2=el("text",{x:x,y:bot+30,class:"metric k","text-anchor":"middle"});
+    r2.textContent=n.volume_km3.toFixed(1)+" / "+G.cap+" km³"; svg.appendChild(r2);
+  });
+}
+
+// storage-level colour legend
+document.getElementById("fillscale").innerHTML=FILL_SCALE.map(b=>
+  `<div class="band"><div class="bar" style="background:${b.c}"></div>`+
+  `<div class="rng">${b.label}</div><div class="nm">${b.name} · ${b.note}</div></div>`).join("");
+
+function renderUnavailable(){
+  const source=document.getElementById("src");source.textContent="live reservoir data unavailable";source.className="tag warn";
+  document.getElementById("ts").textContent="";
+  const svg=document.getElementById("ladder");svg.innerHTML="";
+  const message=el("text",{x:570,y:300,class:"metric","text-anchor":"middle",fill:"#f5a623"});
+  message.textContent="Per-reservoir observations unavailable — live API data are required";svg.appendChild(message);
+}
+
+// Always use live, reservoir-specific rows. Never substitute a fixed historical snapshot.
+function draw(d){render(d);}
+fetch("/api/v1/basin-flow").then(r=>{if(!r.ok)throw 0;return r.json();})
+  .then(d=>draw(d)).catch(renderUnavailable);
+fetch("/api/v1/system/data-health",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json();})
+  .then(h=>{const e=document.getElementById("health");e.textContent=`basin daily · ${h.overall_status} · ${String(h.generated_at||h.database_update_time||"").slice(0,10)}`;e.className=h.overall_status==="HEALTHY"?"tag live":"tag warn";})
+  .catch(()=>{const e=document.getElementById("health");e.textContent="daily status unavailable";e.className="tag warn";});
+
+// Hapi is the platform main page. This basin dashboard is reached FROM Hapi;
+// the header link and the institutional brand below both return to it. The
+// portal runs on :8000 of the same host (override with ?hapi= if relocated).
+const HAPI_URL=new URLSearchParams(location.search).get("hapi")
+  || `${location.protocol}//${location.hostname}:8000/`;
+document.getElementById("hapiHome").href=HAPI_URL;
+// Brand this shared dashboard for whichever basin is active (Nile -> INWO,
+// Rufiji -> Rufiji; NEVER show "Nile/INWO" on another basin).
+fetch("/api/v1/system/basin-context").then(r=>r.json()).then(c=>{
+  document.title=`Basin Kinematics — ${c.basin_label} · Hapi`;
+  const abbr=c.is_nile?"INWO":c.basin_label.split(" ")[0];
+  const full=c.is_nile?"African Water Observatory"
+                      :`${c.basin_label} · a Hapi basin`;
+  document.getElementById("brandAbbr").textContent=abbr;
+  document.getElementById("brandFull").textContent=full;
+}).catch(()=>{});
+</script>
+<a class="inwo-brand" href="#" id="brandHome" aria-label="Return to the Hapi main page — NRIAG and ADMiR" style="text-decoration:none">
+  <div class="inwo-brand__project"><div class="inwo-brand__abbr" id="brandAbbr">Hapi</div><div class="inwo-brand__full" id="brandFull">African Water Observatory</div></div>
+  <div class="inwo-brand__kicker">Developed and operated by</div>
+  <div class="inwo-brand__lockup"><img class="inwo-brand__nriag" src="/assets/NRIAG_header.png" alt="NRIAG"/><span class="inwo-brand__divider" aria-hidden="true"></span><img class="inwo-brand__admir" src="/assets/ADMiR_header.png" alt="ADMiR"/></div>
+  <div class="inwo-brand__label">NRIAG | ADMiR</div>
+</a>
+<script>document.getElementById("brandHome").href=HAPI_URL;</script>
+<script src="/product-dates.js?v=1"></script>
+<script src="/platform-brand.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "version": "gerd_hypsometry_dem_v1",
+  "method": "GERD DEM-hypsometric (SRTM (2000, EGM96) area-elevation) + optical/SAR minimum fusion + hypsometric inversion",
+  "built_utc": "2026-11-10T14:41:12.104695+00:00",
+  "git_commit": "f8a09d3",
+  "fsl_m": 640.0,
+  "gross_capacity_km3": 74.0,
+  "geometric_dem_volume_at_fsl_km3": 44.27,
+  "observed_fsl_area_km2": 1545.2,
+  "area_axis_scale": 1.5121,
+  "dem_diagnostics": {
+    "dem": "srtm"
+  },
+  "sar_footprint_period": [
+    "2025-04-01",
+    "2025-07-01"
+  ],
+  "scale_m": 120,
+  "caveat": "SRTM (2000) images the pre-dam water surface, not bathymetry, so the geometric volume under-reads; volume is FSL-anchored to the design gross capacity. Level comes from area->elevation inversion (no altimetry)."
+}

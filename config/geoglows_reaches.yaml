@@ -1,0 +1,155 @@
+# GEOGloWS v2 (TDX-Hydro) reach ids per registry asset -- MODEL discharge proxies.
+#
+# RESOLUTION PROVENANCE (2026-11-10): each reach was resolved by a mini-grid
+# sweep (9x9 points, 0.03-deg step) around a known river town/gauge, snapping
+# via /getriverid and FINGERPRINTING every unique reach by its retrospective
+# mean annual volume (/annualaverages); the mainstem is the largest-mean reach
+# (dry gullies read ~0 -- verified). `verified_mean_km3_yr` is the MODEL mean;
+# `literature_mean_km3_yr` is the approximate observed long-term mean from the
+# hydrological literature (recorded for the bias ratio, not as a precise truth).
+#
+# BIAS EVIDENCE (binding context for ANY use of these series):
+#   - Blue Nile & Ethiopian reaches: model runs ~2.3-3.8x WET (GERD 111 vs ~49;
+#     El Deim 183 vs ~49; Tana outlet 14.9 vs ~4).
+#   - White Nile / Main Nile: ORDER-OF-MAGNITUDE wrong (Jebel Aulia 409 vs ~28;
+#     Nasser 665 vs ~73) -- the model has NO Sudd wetland losses: it GAINS
+#     volume across the Sudd (236 in -> 393 out) where reality LOSES ~half.
+#   - Rufiji mainstem: ~0.8x (the research scan's southern-Tanzania dry bias).
+# Therefore: SEASONALITY/timing is the usable signal (the scan's r>0.9 on the
+# Blue Nile is a correlation claim, not a volume claim); QUANTITATIVE use (the
+# inflow/outflow separation in km3) is BLOCKED -- enforced by `use_caveat`.
+#
+# BIAS CORRECTION ANALYSIS DONE 2026-11-12 (scripts/analyze_geoglows_bias.py,
+# docs/reports/geoglows_bias_correction_2026-11.md): a per-reach seasonal factor
+# = literature/model (the model's seasonal shape is good, so magnitude-only;
+# `correction_factor_to_literature` per reach below) makes the series usable for
+# ANOMALY/SEASONALITY context. The quantitative km3 separation is now CONFIRMED
+# INFEASIBLE (not merely pending): GERD outflow is 60-100% of inflow (dam passes
+# most of the flood), and the empirical fill-month model/obs factor scatters
+# 1.7x-28.5x -- so outflow cannot be recovered as the residual corrected_inflow
+# minus dV/dt. It needs a gauge or reach-observed discharge (SWOT L4 SoS), not a
+# better correction. No corrected km3 series is persisted (misuse prevention).
+#
+# `naturalization`: near_natural = no major upstream regulation (the reach can
+# ever serve as a natural-inflow proxy); operation_contaminated = an upstream
+# dam/weir shapes the flow (context only, regardless of bias).
+reaches:
+  - asset: GERD
+    role: inflow_proxy
+    reach_id: 160757572
+    grid_center: [35.95, 10.08]          # Blue Nile nr the Didessa confluence
+    verified_mean_km3_yr: 111.1
+    literature_mean_km3_yr: 49           # Blue Nile at the Sudan border (natural)
+    bias_ratio: 2.3
+    naturalization: near_natural         # no major dam upstream of GERD (Chara
+                                         # Chara weir at Tana regulates ~7%)
+    use_caveat: seasonality_only_quantified   # factor done 2026-11-12; quantitative separation infeasible
+  - asset: ROSEIRES
+    role: inflow_proxy
+    reach_id: 160681612
+    grid_center: [34.967, 11.233]        # El Deim gauge reach
+    verified_mean_km3_yr: 182.6
+    literature_mean_km3_yr: 49
+    bias_ratio: 3.7
+    naturalization: operation_contaminated   # GERD regulates since 2020
+    use_caveat: seasonality_only_quantified   # factor done 2026-11-12; quantitative separation infeasible
+  - asset: SENNAR
+    role: inflow_proxy
+    reach_id: 160708410
+    grid_center: [33.93, 13.15]          # Singa
+    verified_mean_km3_yr: 183.9
+    literature_mean_km3_yr: 48
+    bias_ratio: 3.8
+    naturalization: operation_contaminated   # GERD + Roseires upstream
+    use_caveat: seasonality_only_quantified   # factor done 2026-11-12; quantitative separation infeasible
+  - asset: JEBEL_AULIA
+    role: inflow_proxy
+    reach_id: 160731747
+    grid_center: [32.31, 13.99]          # Ed Dueim
+    verified_mean_km3_yr: 409.3
+    literature_mean_km3_yr: 28
+    bias_ratio: 14.6
+    naturalization: operation_contaminated   # Victoria releases; Sudd upstream
+    use_caveat: diagnostic_only_model_lacks_sudd_losses
+  - asset: MEROWE
+    role: inflow_proxy
+    reach_id: 160423271
+    grid_center: [33.99, 17.70]          # Nile at Atbara city
+    verified_mean_km3_yr: 664.5
+    literature_mean_km3_yr: 70
+    bias_ratio: 9.5
+    naturalization: operation_contaminated
+    use_caveat: diagnostic_only_model_lacks_sudd_losses
+  - asset: NASSER_NUBIA
+    role: inflow_proxy
+    reach_id: 160434905
+    grid_center: [30.48, 19.17]          # Dongola
+    verified_mean_km3_yr: 664.8
+    literature_mean_km3_yr: 73
+    bias_ratio: 9.1
+    naturalization: operation_contaminated
+    use_caveat: diagnostic_only_model_lacks_sudd_losses
+  - asset: SUDD
+    role: inflow_proxy
+    reach_id: 160306894
+    grid_center: [31.615, 4.852]         # Bahr el Jebel nr Juba/Mongalla
+    verified_mean_km3_yr: 236.4
+    literature_mean_km3_yr: 33
+    bias_ratio: 7.2
+    naturalization: operation_contaminated   # Victoria outflow regulation
+    use_caveat: seasonality_only_quantified   # factor done 2026-11-12; quantitative separation infeasible
+  - asset: SUDD
+    role: outflow_proxy
+    reach_id: 160777442
+    grid_center: [31.661, 9.537]         # White Nile at Malakal
+    verified_mean_km3_yr: 393.4
+    literature_mean_km3_yr: 30
+    bias_ratio: 13.1
+    naturalization: operation_contaminated
+    use_caveat: diagnostic_only_model_lacks_sudd_losses
+  - asset: VICTORIA
+    role: outflow_proxy
+    reach_id: 160289518
+    grid_center: [33.20, 0.43]           # Victoria Nile at Jinja
+    verified_mean_km3_yr: 88.5
+    literature_mean_km3_yr: 40           # post-2020 release regime (~33 long-term)
+    bias_ratio: 2.2
+    naturalization: operation_contaminated   # agreed-curve dam releases
+    use_caveat: seasonality_only_quantified   # factor done 2026-11-12; quantitative separation infeasible
+  - asset: TANA
+    role: outflow_proxy
+    reach_id: 160683938
+    grid_center: [37.388, 11.560]        # Abay at Bahir Dar
+    verified_mean_km3_yr: 14.9
+    literature_mean_km3_yr: 4
+    bias_ratio: 3.7
+    naturalization: operation_contaminated   # Chara Chara weir at the outlet
+    use_caveat: seasonality_only_quantified   # factor done 2026-11-12; quantitative separation infeasible
+  - asset: MTERA
+    role: inflow_proxy
+    reach_id: 110563863
+    grid_center: [35.40, -7.30]          # Great Ruaha above the Mtera pool
+    verified_mean_km3_yr: 12.9
+    literature_mean_km3_yr: 3.5
+    bias_ratio: 3.7
+    naturalization: near_natural         # no upstream dam (Usangu irrigation
+                                         # abstractions noted; not dam-regulated)
+    use_caveat: seasonality_only_quantified   # factor done 2026-11-12; quantitative separation infeasible
+  - asset: KIDATU
+    role: inflow_proxy
+    reach_id: 110478592
+    grid_center: [36.75, -7.55]          # Great Ruaha between Mtera and Kidatu
+    verified_mean_km3_yr: 20.4
+    literature_mean_km3_yr: 5
+    bias_ratio: 4.1
+    naturalization: operation_contaminated   # Mtera regulates
+    use_caveat: seasonality_only_quantified   # factor done 2026-11-12; quantitative separation infeasible
+  - asset: JULIUS_NYERERE
+    role: inflow_proxy
+    reach_id: 110521910
+    grid_center: [37.40, -8.55]          # Rufiji above the JNR pool
+    verified_mean_km3_yr: 20.6
+    literature_mean_km3_yr: 26           # Rufiji at Stiegler's Gorge
+    bias_ratio: 0.8
+    naturalization: near_natural         # Kilombero/Luwegu unregulated
+    use_caveat: seasonality_only_quantified   # factor done 2026-11-12; quantitative separation infeasible

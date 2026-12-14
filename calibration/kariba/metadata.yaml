@@ -1,0 +1,16 @@
+{
+  "version": "kariba_hypsometry_v1",
+  "built_utc": "2026-08-31T19:07:24.253350+00:00",
+  "git_commit": "a03a8ee",
+  "area_source": "jrc",
+  "method": "JRC area x DAHITI altimetry; robust weighted quadratic A(H); FSL-anchored volume",
+  "n_paired_months": 170,
+  "n_level_bins": 21,
+  "level_range_m": [
+    476.3473333333334,
+    487.052
+  ],
+  "fsl_m": 487.19,
+  "gross_capacity_km3": 180.6,
+  "fit_A_of_H_r2": 0.6841
+}

@@ -1,0 +1,73 @@
+# Global Dam Watch v1.0 cross-reference ids per registry asset (roadmap P2).
+#
+# RESOLUTION PROVENANCE (2026-11-10): GDW_BARRIERS_V1_0 (GEE community asset
+# projects/sat-io/open-datasets/GDW/GDW_BARRIERS_V1_0, 41,145 barriers,
+# CC-BY-4.0, figshare DOI 10.6084/m9.figshare.25988293) filtered by each
+# asset's registry bbox; the asset's dam picked by name/size among the hits.
+#
+# BINDING CAVEAT: GDW attributes are a CROSS-REFERENCE, NEVER capacity truth —
+# the observatory's own calibrated/DEM curves win (verified wrong-vintage
+# capacities below). `cap_mcm_gdw` is recorded verbatim for traceability only.
+gdw:
+  GERD:
+    gdw_id: 40398
+    dam_name: "Grand Ethiopian Renaissance Dam"
+    cap_mcm_gdw: 74000
+    year_dam: 2020
+  NASSER_NUBIA:
+    gdw_id: 59
+    dam_name: "High Aswan Dam"
+    cap_mcm_gdw: 162000
+    year_dam: 1970
+    notes: "bbox also contains Old Aswan Dam (GDW 4985, 200 MCM, 1933)"
+  ROSEIRES:
+    gdw_id: 368
+    dam_name: "Roseires"
+    cap_mcm_gdw: 3000
+    year_dam: 1966
+    notes: "PRE-HEIGHTENING capacity (2013 raise absent from GDW v1.0)"
+  SENNAR:
+    gdw_id: 1935
+    dam_name: "Sennar"
+    cap_mcm_gdw: 930
+    year_dam: 1925
+  MEROWE:
+    gdw_id: 7070
+    dam_name: "Merowe"
+    cap_mcm_gdw: 1930
+    year_dam: 2009
+    notes: "WRONG-VINTAGE capacity (design gross ~12,500 MCM) -- cross-ref only"
+  VICTORIA:
+    gdw_id: 4
+    dam_name: "Owen Falls (Nalubaale)"
+    cap_mcm_gdw: 204800
+    year_dam: 1954
+    notes: "outlet-control dam of the natural lake; bbox also holds 4 minor barriers"
+  JEBEL_AULIA:
+    gdw_id: 357
+    dam_name: "Jebel Aulia"
+    cap_mcm_gdw: 3500
+    year_dam: 1937
+  TANA:
+    gdw_id: null
+    notes: >-
+      ABSENT from GDW v1.0 within the registry bbox (the Chara Chara outlet
+      weir is not catalogued there) -- natural lake; documented absence.
+  SUDD:
+    gdw_id: null
+    notes: "wetland, no barrier -- documented absence"
+  MTERA:
+    gdw_id: 392
+    dam_name: "Mtera"
+    cap_mcm_gdw: 3200
+    year_dam: 1980
+  KIDATU:
+    gdw_id: 5246
+    dam_name: "Kidatu"
+    cap_mcm_gdw: 165
+    year_dam: 1975
+  JULIUS_NYERERE:
+    gdw_id: null
+    notes: >-
+      ABSENT from GDW v1.0 (verified in-bbox query 2026-11-10; the dam
+      completed 2022-24, after the GDW compilation) -- re-check on GDW v2.

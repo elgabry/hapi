@@ -1,0 +1,16 @@
+{
+  "version": "mangbeto_hypsometry_v1",
+  "built_utc": "2026-08-31T19:14:33.938445+00:00",
+  "git_commit": "a03a8ee",
+  "area_source": "jrc",
+  "method": "JRC area x DAHITI altimetry; robust weighted quadratic A(H); FSL-anchored volume",
+  "n_paired_months": 37,
+  "n_level_bins": 6,
+  "level_range_m": [
+    131.867,
+    143.573
+  ],
+  "fsl_m": 143.57,
+  "gross_capacity_km3": 1.71,
+  "fit_A_of_H_r2": 0.9953
+}

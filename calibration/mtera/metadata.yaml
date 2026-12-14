@@ -1,0 +1,16 @@
+{
+  "version": "mtera_hypsometry_v1",
+  "built_utc": "2026-08-30T19:58:17.348042+00:00",
+  "git_commit": "ab57e60",
+  "area_source": "jrc",
+  "method": "JRC area x DAHITI altimetry; robust weighted quadratic A(H); FSL-anchored volume",
+  "n_paired_months": 64,
+  "n_level_bins": 14,
+  "level_range_m": [
+    693.617,
+    701.707
+  ],
+  "fsl_m": 701.9,
+  "gross_capacity_km3": 3.2,
+  "fit_A_of_H_r2": 0.9542
+}

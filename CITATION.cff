@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use HAPI, please cite the Data Descriptor below."
+title: "HAPI: open satellite water quantity, quality and storage data for 60 waterbodies in 11 African basins"
+abstract: "An open-source, open-data water observatory for 60 waterbodies across 11 African river basins, deriving water quantity, quality, surface temperature and total water storage from open satellite and reanalysis data."
+authors:
+  - family-names: Elgabry
+    given-names: M. N.
+    affiliation: "National Research Institute of Astronomy and Geophysics (NRIAG), Egypt"
+# TODO: add co-authors and ORCIDs before release.
+repository-code: "https://github.com/elgabry/hapi"
+url: "https://hapi.africa-admir.org"
+license: MIT
+version: "1.0.0"
+date-released: 2026-12-01
+preferred-citation:
+  type: article
+  title: "HAPI: open satellite water quantity, quality and storage data for 60 waterbodies in 11 African basins"
+  journal: "Scientific Data"
+  year: 2026
+  doi: "10.0000/INSERT-ZENODO-OR-ARTICLE-DOI"   # TODO: replace on acceptance
+  authors:
+    - family-names: Elgabry
+      given-names: M. N.

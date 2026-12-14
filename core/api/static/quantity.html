@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link href="/brand.css" rel="stylesheet"/>
+<title>Water Quantity Dashboard — Hapi</title>
+<style>
+  :root{--bg:#080c14;--panel:#0e1524;--panel2:#111a2e;--line:#1c2b45;--cyan:#22d3ee;--teal:#2dd4bf;
+        --ink:#cfe3f5;--muted:#8194ab;--amber:#f5a623;--red:#ef6673;--green:#34d399;--purple:#a78bfa;
+        --blue:#60a5fa;--mono:'DejaVu Sans Mono',ui-monospace,Menlo,Consolas,monospace;
+        --sans:'Noto Sans Arabic','DejaVu Sans',system-ui,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#0d1830,var(--bg));color:var(--ink);
+       font-family:var(--mono);font-size:13px}
+  html[dir="rtl"] body{font-family:var(--sans)}
+  button,select{font:inherit}
+  header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);
+         background:linear-gradient(90deg,#0b1220,transparent);flex-wrap:wrap}
+  header h1{font-size:15px;letter-spacing:2px;margin:0;color:#eaf4ff;text-transform:uppercase;font-weight:600}
+  header h1 span{color:var(--cyan)}
+  nav{display:flex;gap:6px;margin-inline-start:10px;flex-wrap:wrap}
+  nav a{font-size:11px;letter-spacing:1px;padding:5px 11px;border:1px solid var(--line);border-radius:4px;
+        color:var(--muted);text-decoration:none;text-transform:uppercase}
+  nav a.on{color:#04121f;background:var(--cyan);border-color:var(--cyan);font-weight:700}
+  .tag{font-size:10px;letter-spacing:1px;padding:3px 8px;border:1px solid var(--line);border-radius:3px;
+       color:var(--muted);background:transparent}
+  button.tag{cursor:pointer}
+  .tag.live{color:var(--teal);border-color:#164a44}
+  .spacer{flex:1}
+  .wrap{padding:16px 22px;max-width:1220px;margin:0 auto}
+  .sel{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .sel button,.toggle button,.chart-controls button{font-size:12px;letter-spacing:.5px;padding:8px 14px;border-radius:5px;
+              border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+  .sel button.on,.toggle button.on,.chart-controls button.on{border-color:var(--cyan);color:var(--cyan);
+              box-shadow:0 0 0 1px #22d3ee44 inset}
+  .chart-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:-4px 0 14px;padding:9px 11px;
+                  border:1px solid var(--line);border-radius:6px;background:#0b1220}
+  .chart-controls label,.chart-controls .ctl-label{font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .chart-controls select{font-size:11px;padding:5px 8px;border:1px solid var(--line);border-radius:4px;
+                         background:var(--panel);color:var(--ink);cursor:pointer}
+  .range-label{font-size:10px;color:var(--muted);margin-inline-start:auto}
+  .chart-panel,.seasonal-panel{position:relative}
+  .chart-panel[hidden]{display:none}
+  .month-history-select{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .month-history-select label{font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .month-history-select select{font-size:11px;padding:6px 9px;border:1px solid var(--line);border-radius:4px;
+                               background:var(--panel);color:var(--ink);cursor:pointer}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+  .card,.comparison-card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+        border-radius:7px;padding:12px 14px}
+  .card .k,.comparison-card .k{font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .card .v{font-size:26px;font-weight:700;margin-top:4px}
+  .trend-arrow{display:inline-block;font-size:1.25em;font-weight:900;line-height:.7;vertical-align:-.05em}
+  .card .u{font-size:11px;color:var(--muted)}
+  .asof{font-size:9.5px;color:#60738e;margin-top:6px;letter-spacing:.3px}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+         border-radius:7px;padding:14px 16px;margin-bottom:14px}
+  .panel h2{font-size:11px;letter-spacing:2px;color:var(--muted);margin:0 0 8px;text-transform:uppercase}
+  .panel-head{display:flex;align-items:flex-start;gap:16px;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+  .panel-head h2{margin:0;color:#dcecff;font-size:13px}
+  .panel-sub{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.45}
+  .toggle{display:flex;gap:6px;flex-wrap:wrap}
+  .toggle button{padding:6px 10px;font-size:10px}
+  .comparison-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .comparison-card{min-height:206px;border-top:3px solid var(--compare-accent,var(--cyan))}
+  .comparison-card .current{font-size:11px;color:var(--muted);margin-top:13px}
+  .comparison-card .reference{font-size:12px;margin-top:8px}
+  .comparison-card .change{font-size:24px;font-weight:700;margin:10px 0 4px;color:#eef7ff}
+  .comparison-card .direction{font-size:11px;color:var(--blue)}
+  .comparison-card .detail{font-size:10px;color:var(--muted);line-height:1.55;margin-top:8px}
+  .status{display:inline-block;margin-top:9px;padding:3px 7px;border-radius:4px;border:1px solid #34506a;
+          color:#b7c9d8;font-size:9px;letter-spacing:.3px}
+  .status.warn{border-color:#74551d;color:#f4bd54;background:#1a1408}
+  .status.error{border-color:#76333c;color:#ff8792;background:#1c0d11}
+  .notice{padding:8px 10px;border-inline-start:2px solid var(--amber);background:#160f04;color:#e7c98d;
+          font-size:11px;line-height:1.5;margin-bottom:12px}
+  .notice[hidden]{display:none}
+  .seasonal-legend{display:flex;gap:6px;flex-wrap:wrap;margin:7px 0 2px}
+  .legend-item{display:inline-flex;align-items:center;gap:6px;padding:4px 7px;background:#0a1321;color:var(--ink);
+               border:1px solid var(--line);border-radius:4px;font-size:10px;cursor:pointer}
+  .legend-item[aria-pressed="false"]{opacity:.38;text-decoration:line-through}
+  .legend-swatch{width:18px;height:3px;border-radius:2px;background:var(--swatch)}
+  .legend-item.latest{border-color:var(--cyan);font-weight:700}
+  .chart-meta{font-size:10px;color:var(--muted);margin:2px 0 7px}
+  .curve-point-hit{cursor:crosshair}.curve-point-marker{pointer-events:none}
+  .curve-tooltip{position:fixed;z-index:60;pointer-events:none;max-width:310px;padding:9px 11px;
+                 border:1px solid var(--cyan);border-radius:5px;background:#061827f2;color:var(--ink);
+                 box-shadow:0 8px 28px #000b;font:10px/1.55 var(--mono);white-space:pre-line}
+  .curve-tooltip[hidden]{display:none}
+  svg{width:100%;height:auto;display:block}
+  .ax{stroke:#182941;stroke-width:1}
+  .axt{font:10px var(--mono);fill:var(--muted)}
+  html[dir="rtl"] .axt{font-family:var(--sans)}
+  .honesty{font-size:11px;color:var(--muted);line-height:1.55;border-inline-start:2px solid var(--amber);
+           padding:7px 10px;background:#160f04}
+  @media(max-width:850px){.comparison-grid{grid-template-columns:1fr}.wrap{padding:12px}
+                          nav{order:3;width:100%}.panel-head{display:block}.toggle{margin-top:9px}}
+</style>
+</head>
+<body data-product-page="quantity">
+<header>
+  <h1 data-i18n="pageTitle">Water <span>Quantity</span></h1>
+  <nav>
+    <a href="/" data-i18n="navKinematics">Basin Kinematics</a>
+    <a href="/quantity.html" class="on" data-i18n="navQuantity">Water Quantity</a>
+    <a href="/quality.html" data-i18n="navQuality">Water Quality</a>
+    <a href="/alarms.html" data-i18n="navAlarms">Alarms</a>
+    <a href="/gis.html">GIS / Raster</a>
+    <a href="/basin_storage.html">Basin Storage</a>
+    <a href="/climate.html" data-i18n="navClimate">Climate</a>
+    <a href="/northern_lakes.html">Northern Lakes</a>
+  </nav>
+  <span class="spacer"></span>
+  <button class="tag" id="languageToggle" type="button" aria-label="Switch language">العربية</button>
+  <span class="tag live" id="src">real · altimetry × curve</span>
+  <span class="tag" id="meta"></span>
+</header>
+
+<main class="wrap">
+  <div class="sel" id="sel" aria-label="Reservoir selector"></div>
+  <div class="chart-controls" aria-label="Chart view controls">
+    <label for="metricSelect" data-i18n="show">Show</label>
+    <select id="metricSelect">
+      <option value="all" data-i18n="allMetrics">All metrics</option>
+      <option value="level" data-i18n="waterLevel">Water level</option>
+      <option value="volume" data-i18n="storageVolume">Storage volume</option>
+      <option value="area" data-i18n="surfaceArea">Surface area</option>
+    </select>
+    <span class="ctl-label" data-i18n="range">Range</span>
+    <button data-range="0" class="on" data-i18n="all">All</button>
+    <button data-range="60">5y</button><button data-range="24">2y</button><button data-range="12">1y</button>
+    <button id="zoomOut" title="Show a longer period">−</button><button id="zoomIn" title="Show a shorter period">+</button>
+    <span class="range-label" id="rangeLabel">All history</span>
+    <span class="ctl-label" id="resolutionLabel" hidden style="margin-left:auto">Resolution</span>
+    <div class="toggle" id="resolutionToggle" hidden aria-label="Chart time resolution">
+      <button class="on" data-resolution="monthly" title="Monthly roll-up (calendar-month values)">Monthly</button>
+      <button data-resolution="observations" title="Per satellite pass — real altimetry acquisition dates, no monthly averaging">Observations</button>
+    </div>
+  </div>
+  <section class="cards" id="cards" aria-live="polite"></section>
+
+  <section class="panel" id="comparisonPanel">
+    <div class="panel-head">
+      <div>
+        <h2 data-i18n="comparisonHeading">Reference-month comparisons</h2>
+        <div class="panel-sub" data-i18n="comparisonSub">Exact calendar references; missing observations are never substituted.</div>
+      </div>
+      <div class="toggle" aria-label="Comparison metric">
+        <button class="on" data-comparison-metric="storage" data-i18n="storage">Storage</button>
+        <button data-comparison-metric="level" data-i18n="level">Level</button>
+      </div>
+    </div>
+    <div class="notice" id="comparisonNotice" hidden></div>
+    <div class="comparison-grid" id="comparisonCards" aria-live="polite"></div>
+  </section>
+
+  <section class="panel seasonal-panel" id="monthHistoryPanel">
+    <div class="panel-head">
+      <div>
+        <h2 id="monthHistoryTitle" data-i18n="monthHistoryHeading">Same-month water level across all years</h2>
+        <div class="panel-sub" data-i18n="monthHistorySub">Choose one calendar month to compare its observed level in every available year.</div>
+      </div>
+      <div class="month-history-select">
+        <label for="monthHistorySelect" data-i18n="selectMonth">Month</label>
+        <select id="monthHistorySelect" aria-label="Month for all-year level comparison"></select>
+      </div>
+    </div>
+    <div class="chart-meta" id="monthHistoryMeta"></div>
+    <div class="notice" id="monthHistoryNotice" hidden></div>
+    <svg id="monthHistoryChart" viewBox="0 0 1100 340" preserveAspectRatio="none" role="img"></svg>
+  </section>
+
+  <section class="panel chart-panel" data-metric="level">
+    <h2 id="ht">Water level (m a.s.l.) — hydrograph</h2>
+    <svg id="levelChart" viewBox="0 0 1100 300" preserveAspectRatio="none" role="img"></svg>
+  </section>
+  <section class="panel chart-panel" data-metric="volume">
+    <h2 data-i18n="storageHistory">Storage volume (km³) &amp; % filled</h2>
+    <svg id="volChart" viewBox="0 0 1100 260" preserveAspectRatio="none" role="img"></svg>
+  </section>
+  <section class="panel chart-panel" data-metric="area">
+    <h2 data-i18n="areaHistory">Surface area (km²) — Sentinel-2</h2>
+    <svg id="areaChart" viewBox="0 0 1100 240" preserveAspectRatio="none" role="img"></svg>
+    <div id="areaLegend" style="font-size:11px;color:var(--muted,#7f93a5);margin-top:4px"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2 data-i18n="seasonalHeading">Seasonal comparison by year</h2>
+        <div class="panel-sub" data-i18n="seasonalSub">Observed monthly values only; gaps break the line and future months stay empty.</div>
+      </div>
+      <div class="toggle" aria-label="Seasonal year visibility">
+        <button data-seasonal-mode="3" data-i18n="latest3">Latest 3 years</button>
+        <button data-seasonal-mode="6" class="on" data-i18n="latest6">Latest 6 years</button>
+        <button data-seasonal-mode="all" data-i18n="allYears">All available years</button>
+      </div>
+    </div>
+    <div class="notice" id="seasonalNotice" hidden></div>
+  </section>
+
+  <section class="panel seasonal-panel">
+    <h2 data-i18n="storageSeasonalTitle">Monthly Storage by Year</h2>
+    <div class="chart-meta" id="storageSeasonalMeta"></div>
+    <svg id="storageSeasonalChart" viewBox="0 0 1100 340" preserveAspectRatio="none" role="img"></svg>
+    <div class="seasonal-legend" id="storageSeasonalLegend" aria-label="Storage chart legend"></div>
+  </section>
+
+  <section class="panel seasonal-panel">
+    <h2 data-i18n="levelSeasonalTitle">Monthly Water Level by Year</h2>
+    <div class="chart-meta" id="levelSeasonalMeta"></div>
+    <svg id="levelSeasonalChart" viewBox="0 0 1100 340" preserveAspectRatio="none" role="img"></svg>
+    <div class="seasonal-legend" id="levelSeasonalLegend" aria-label="Water-level chart legend"></div>
+  </section>
+
+  <div class="curve-tooltip" id="curveTooltip" role="status" hidden></div>
+
+  <div class="honesty" id="honest"></div>
+</main>
+
+<script src="/quantity-seasonal.js?v=interactive-curves-v3"></script>
+<script>
+"use strict";
+const SVG="http://www.w3.org/2000/svg";
+const QS=window.QuantitySeasonal;
+const I18N={
+  en:{pageTitle:"Water Quantity",navKinematics:"Basin Kinematics",navQuantity:"Water Quantity",navQuality:"Water Quality",
+      navAlarms:"Alarms",navClimate:"Climate",show:"Show",allMetrics:"All metrics",waterLevel:"Water level",
+      storageVolume:"Storage volume",surfaceArea:"Surface area",range:"Range",all:"All",storage:"Storage",level:"Level",
+      comparisonHeading:"Reference-month comparisons",comparisonSub:"Exact calendar references; missing observations are never substituted.",
+      monthHistoryHeading:"Same-month water level across all years",
+      monthHistorySub:"Choose one calendar month to compare its observed level in every available year.",selectMonth:"Month",
+      availableYears:"available years",missingYears:"Missing years",rejectedYears:"Quality-rejected years",
+      seasonalHeading:"Seasonal comparison by year",seasonalSub:"Observed monthly values only; gaps break the line and future months stay empty.",
+      latest3:"Latest 3 years",latest6:"Latest 6 years",allYears:"All available years",
+      storageSeasonalTitle:"Monthly Storage by Year",levelSeasonalTitle:"Monthly Water Level by Year",
+      storageHistory:"Storage volume (km³) & % filled",areaHistory:"Surface area (km²) — Sentinel-2",
+      current:"Current",reference:"Reference",absoluteChange:"Absolute change",currentYear:"Current year",
+      partialYear:"partial year",noData:"No data",datum:"Level datum",quality:"Quality",source:"Source",date:"Date",value:"Value",
+      scientificDecision:"GERD reference is disabled until the Scientific Advisor approves the completion-of-filling date.",
+      gerdHelper:"The GERD comparison represents the average observed value for the same calendar month during the post-filling period. The current year is excluded.",
+      eventDateLabel:"Filling milestone",analyticalStartLabel:"Analytical start",
+      referencePending:"Scientific decision required",allHistory:"All history",observations:"observations",
+      unavailable:"Unavailable",integrity:"Data integrity",directAltimetry:"Direct altimetry",
+      calibratedArea:"Preliminary calibrated optical/SAR estimate",uncertainty:"uncertainty"},
+  ar:{pageTitle:"كمية المياه",navKinematics:"حركية الحوض",navQuantity:"كمية المياه",navQuality:"جودة المياه",
+      navAlarms:"الإنذارات",navClimate:"المناخ",show:"إظهار",allMetrics:"جميع المؤشرات",waterLevel:"منسوب المياه",
+      storageVolume:"حجم التخزين",surfaceArea:"مساحة المياه",range:"الفترة",all:"الكل",storage:"التخزين",level:"المنسوب",
+      comparisonHeading:"مقارنات الشهر المرجعي",comparisonSub:"مراجع تقويمية دقيقة؛ لا تُستبدل المشاهدات المفقودة.",
+      monthHistoryHeading:"منسوب الشهر نفسه عبر جميع الأعوام",
+      monthHistorySub:"اختر شهراً تقويمياً لمقارنة المنسوب المرصود له في كل الأعوام المتاحة.",selectMonth:"الشهر",
+      availableYears:"أعوام متاحة",missingYears:"الأعوام الناقصة",rejectedYears:"أعوام مرفوضة وفق الجودة",
+      seasonalHeading:"المقارنة الموسمية حسب السنة",seasonalSub:"قيم شهرية مرصودة فقط؛ الفجوات تقطع الخط وتظل الأشهر المستقبلية فارغة.",
+      latest3:"أحدث 3 أعوام",latest6:"أحدث 6 أعوام",allYears:"كل الأعوام المتاحة",
+      storageSeasonalTitle:"التغير الشهري في التخزين حسب السنة",levelSeasonalTitle:"التغير الشهري في منسوب المياه حسب السنة",
+      storageHistory:"حجم التخزين (كم³) ونسبة الامتلاء",areaHistory:"مساحة المياه (كم²) — Sentinel-2",
+      current:"الحالي",reference:"المرجع",absoluteChange:"التغير المطلق",currentYear:"العام الحالي",
+      partialYear:"عام جزئي",noData:"لا توجد بيانات",datum:"مرجع المنسوب",quality:"الجودة",source:"المصدر",date:"التاريخ",value:"القيمة",
+      scientificDecision:"مرجع GERD معطّل حتى يعتمد المستشار العلمي تاريخ اكتمال الملء.",
+      gerdHelper:"تمثل مقارنة سد النهضة متوسط القيمة المرصودة للشهر نفسه خلال فترة ما بعد اكتمال الملء الرابع والأخير، مع استبعاد العام الحالي.",
+      eventDateLabel:"تاريخ اكتمال الملء الرابع والأخير",analyticalStartLabel:"بداية الفترة التحليلية",
+      referencePending:"قرار علمي مطلوب",allHistory:"كل السجل",observations:"مشاهدات",
+      unavailable:"غير متاح",integrity:"نزاهة البيانات",directAltimetry:"قياس ارتفاع مباشر",
+      calibratedArea:"تقدير أولي مُعاير من البيانات البصرية والرادارية",uncertainty:"عدم اليقين"}
+};
+let LANG=new URLSearchParams(location.search).get("lang")==="ar"?"ar":"en";
+let RES=[],CURRENT=null,CURRENT_ID=null,rangeMonths=0,comparisonMetric="storage",seasonalMode="6";
+// Historical-chart resolution: "monthly" roll-up (default) or per-pass
+// "observations" (real altimetry acquisition dates). OBS caches the observation
+// payload so the toggle does not re-fetch on every flip.
+let resolutionMode="monthly",OBS=null;
+// Sentinel-1 SAR water-area overlay for the area chart: the cloud-independent
+// cross-check of the optical area (disagreement is signal, never averaged
+// away). SAR = monthly composite series; SAROBS = per-pass observations.
+let SAR=null,SAROBS=null;
+let selectedMonth=new Date().getUTCMonth()+1,monthHistoryCache={};
+let comparisonCache={},seasonalCache={storage:null,level:null};
+const hiddenYears={storage:new Set(),level:new Set()};
+const palette=["#60a5fa","#a78bfa","#f59e0b","#2dd4bf","#f472b6","#94a3b8","#fb7185","#84cc16"];
+
+function tr(key){return I18N[LANG][key]||I18N.en[key]||key;}
+function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
+function el(type,attrs){const node=document.createElementNS(SVG,type);Object.entries(attrs||{}).forEach(([k,v])=>node.setAttribute(k,v));return node;}
+function fmt(value,digits=2){return value==null?"—":new Intl.NumberFormat(LANG==="ar"?"ar-EG":"en-US",{maximumFractionDigits:digits,minimumFractionDigits:digits}).format(value);}
+function unitLabel(unit){return {km3:LANG==="ar"?"كم³":"km³",m:LANG==="ar"?"م":"m",percent:"%",km2:LANG==="ar"?"كم²":"km²"}[unit]||unit;}
+function signed(value,digits=2){if(value==null)return"—";return `${value>0?"+":""}${fmt(value,digits)}`;}
+function monthLabel(month){return QS.MONTHS[LANG][month-1];}
+
+function applyLanguage(){
+  document.documentElement.lang=LANG;document.documentElement.dir=LANG==="ar"?"rtl":"ltr";
+  document.getElementById("languageToggle").textContent=LANG==="ar"?"English":"العربية";
+  document.querySelectorAll("[data-i18n]").forEach(node=>{
+    const value=tr(node.dataset.i18n);
+    if(node.tagName==="OPTION")node.textContent=value;else node.textContent=value;
+  });
+  renderMonthOptions();
+  if(CURRENT?.latest){renderCurrentCards();renderQuantityCharts();renderComparisons();renderSeasonal();renderMonthHistory();}
+}
+document.getElementById("languageToggle").onclick=()=>{LANG=LANG==="en"?"ar":"en";applyLanguage();};
+
+function pctColor(percent){
+  if(percent<5)return"#8B0000";if(percent<10)return"#B22222";if(percent<25)return"#FF7777";
+  if(percent<40)return"#FF8B65";if(percent<60)return"#FFB52D";if(percent<70)return"#FFE066";
+  if(percent<85)return"#9FE5A9";if(percent<95)return"#47D67B";return"#22d3ee";
+}
+
+function moveCurveTooltip(event){
+  const tooltip=document.getElementById("curveTooltip"),margin=12;
+  let left=event.clientX+14,top=event.clientY+14;
+  const width=tooltip.offsetWidth,height=tooltip.offsetHeight;
+  if(left+width+margin>window.innerWidth)left=Math.max(margin,event.clientX-width-14);
+  if(top+height+margin>window.innerHeight)top=Math.max(margin,event.clientY-height-14);
+  tooltip.style.left=`${left}px`;tooltip.style.top=`${top}px`;
+}
+function showCurveTooltip(event,text){
+  const tooltip=document.getElementById("curveTooltip");tooltip.textContent=text;tooltip.hidden=false;moveCurveTooltip(event);
+}
+function hideCurveTooltip(){document.getElementById("curveTooltip").hidden=true;}
+function historicalTooltip(point,yKey,value,unit){
+  const metric={level_m:tr("waterLevel"),volume_km3:tr("storageVolume"),area_km2:tr("surfaceArea")}[yKey]||yKey;
+  const digits=yKey==="area_km2"?1:yKey==="volume_km3"?3:2;
+  return `${CURRENT?.name||"—"}\n${metric}\n${tr("date")}: ${point.observation_date||point.date}\n`+
+         `${tr("value")}: ${fmt(value,digits)} ${unitLabel(unit)}`;
+}
+function appendHoverPoint(svg,x,y,text,color,radius=2.8,withMarker=true){
+  // withMarker=false attaches only the invisible hit area + tooltip: overlay
+  // points draw their OWN marker (hollow = partial footprint), which this
+  // function's solid disc would otherwise paint over.
+  if(withMarker){
+    svg.appendChild(el("circle",{cx:x,cy:y,r:radius,fill:color,stroke:"#dffaff","stroke-width":.7,class:"curve-point-marker"}));
+  }
+  const hit=el("circle",{cx:x,cy:y,r:9,fill:"transparent",class:"curve-point-hit","aria-label":text});
+  const title=el("title",{});title.textContent=text;hit.appendChild(title);
+  hit.addEventListener("mouseenter",event=>showCurveTooltip(event,text));
+  hit.addEventListener("mousemove",moveCurveTooltip);hit.addEventListener("mouseleave",hideCurveTooltip);
+  svg.appendChild(hit);
+}
+
+function renderMonthOptions(){
+  const select=document.getElementById("monthHistorySelect");
+  if(!select)return;
+  select.innerHTML=QS.MONTHS[LANG].map((label,index)=>`<option value="${index+1}">${esc(label)}</option>`).join("");
+  select.value=String(selectedMonth);
+}
+
+function monthHistoryTooltip(data,point){
+  const uncertainty=point.uncertainty==null?"":` ±${fmt(point.uncertainty,2)} ${unitLabel(data.unit)}`;
+  return `${CURRENT?.name||data.reservoir_id}\n${monthLabel(data.month)} ${point.year}\n`+
+         `${tr("value")}: ${fmt(point.value,2)} ${unitLabel(data.unit)}${uncertainty}\n`+
+         `${tr("date")}: ${point.observation_date||"—"}\n${tr("quality")}: ${point.quality_status||point.status}\n`+
+         `${tr("source")}: ${point.source||"—"}`;
+}
+
+function renderMonthHistory(){
+  const data=monthHistoryCache[selectedMonth],svg=document.getElementById("monthHistoryChart");
+  const meta=document.getElementById("monthHistoryMeta"),notice=document.getElementById("monthHistoryNotice");
+  document.getElementById("monthHistorySelect").value=String(selectedMonth);svg.innerHTML="";hideCurveTooltip();
+  document.getElementById("monthHistoryTitle").textContent=LANG==="ar"?
+    `منسوب ${monthLabel(selectedMonth)} عبر جميع الأعوام — ${CURRENT?.name||""}`:
+    `${monthLabel(selectedMonth)} water level across all years — ${CURRENT?.name||""}`;
+  if(!data){meta.textContent=tr("noData");notice.hidden=true;return;}
+  const datum=data.level_datum||tr("unavailable");
+  meta.textContent=`${data.observed_year_count} ${tr("availableYears")} · ${data.first_year??"—"}–${data.last_year??"—"} · ${tr("datum")}: ${datum}`;
+  const gapParts=[];
+  if(data.missing_years.length)gapParts.push(`${tr("missingYears")}: ${data.missing_years.join(", ")}`);
+  if(data.quality_rejected_years.length)gapParts.push(`${tr("rejectedYears")}: ${data.quality_rejected_years.join(", ")}`);
+  notice.hidden=!gapParts.length;notice.textContent=gapParts.join(" · ");
+  const values=data.points.map(point=>point.value).filter(value=>value!=null);
+  const W=1100,H=340,pL=70,pR=22,pT=22,pB=48;
+  if(!values.length){const text=el("text",{x:W/2,y:H/2,class:"axt","text-anchor":"middle"});text.textContent=tr("noData");svg.appendChild(text);return;}
+  const refs=[CURRENT?.fsl_m,CURRENT?.dead_m].filter(value=>Number.isFinite(value));
+  let ymin=Math.min(...values,...refs),ymax=Math.max(...values,...refs),pad=(ymax-ymin)*.09||1;ymin-=pad;ymax+=pad;
+  const first=data.first_year,last=data.last_year;
+  const px=year=>first===last?(pL+W-pR)/2:pL+(year-first)/(last-first)*(W-pL-pR);
+  const py=value=>pT+(ymax-value)/(ymax-ymin)*(H-pT-pB);
+  for(let i=0;i<=4;i++){const value=ymin+(ymax-ymin)*i/4,y=py(value);svg.appendChild(el("line",{x1:pL,y1:y,x2:W-pR,y2:y,class:"ax"}));
+    const text=el("text",{x:pL-7,y:y+3,class:"axt","text-anchor":"end"});text.textContent=fmt(value,1);svg.appendChild(text);}
+  QS.yearAxisTicks(first,last).forEach(year=>{const x=px(year);svg.appendChild(el("line",{x1:x,y1:pT,x2:x,y2:H-pB,class:"ax"}));
+    const text=el("text",{x,y:H-20,class:"axt","text-anchor":"middle"});text.textContent=year;svg.appendChild(text);});
+  if(Number.isFinite(CURRENT?.fsl_m)){const y=py(CURRENT.fsl_m);svg.appendChild(el("line",{x1:pL,y1:y,x2:W-pR,y2:y,stroke:"#2dd4bf","stroke-dasharray":"4 4","stroke-width":1}));
+    const text=el("text",{x:W-pR,y:y-4,class:"axt","text-anchor":"end",fill:"#2dd4bf"});text.textContent=`FSL ${CURRENT.fsl_m}`;svg.appendChild(text);}
+  QS.splitYearPoints(data.points).forEach(segment=>{const d=segment.map((point,index)=>(index?"L":"M")+px(point.year)+" "+py(point.value)).join(" ");
+    svg.appendChild(el("path",{d,fill:"none",stroke:"#22d3ee","stroke-width":2.2,"stroke-linecap":"round","stroke-linejoin":"round"}));});
+  data.points.filter(point=>point.value!=null).forEach(point=>appendHoverPoint(svg,px(point.year),py(point.value),monthHistoryTooltip(data,point),"#22d3ee",4));
+}
+
+function lineChart(svgId,points,yKey,{color="#22d3ee",refs=[],unit="",fill=false,overlay=null}={}){
+  const svg=document.getElementById(svgId);svg.innerHTML="";hideCurveTooltip();
+  const W=1100,H=svg.viewBox.baseVal.height,pL=64,pR=16,pT=14,pB=26;
+  const ovPts=overlay&&overlay.points?overlay.points.filter(p=>p[overlay.key]!=null):[];
+  const xs=points.map(p=>+new Date(p.date)).concat(ovPts.map(p=>+new Date(p.date)));
+  const ys=points.map(p=>p[yKey]).filter(v=>v!=null).concat(ovPts.map(p=>p[overlay.key]));
+  if(!ys.length){const text=el("text",{x:W/2,y:H/2,class:"axt","text-anchor":"middle"});text.textContent=tr("noData");svg.appendChild(text);return;}
+  let ymin=Math.min(...ys,...refs.map(r=>r.v)),ymax=Math.max(...ys,...refs.map(r=>r.v));
+  const pad=(ymax-ymin)*.08||1;ymin-=pad;ymax+=pad;
+  const xmin=Math.min(...xs),xmax=Math.max(...xs),px=x=>pL+(x-xmin)/(xmax-xmin||1)*(W-pL-pR);
+  const py=y=>pT+(ymax-y)/(ymax-ymin||1)*(H-pT-pB);
+  for(let i=0;i<=4;i++){const value=ymin+(ymax-ymin)*i/4,y=py(value);
+    svg.appendChild(el("line",{x1:pL,y1:y,x2:W-pR,y2:y,class:"ax"}));
+    const text=el("text",{x:pL-6,y:y+3,class:"axt","text-anchor":"end"});text.textContent=value.toFixed(unit==="%"?0:(ymax-ymin>50?0:1));svg.appendChild(text);}
+  QS.timeAxisTicks(xmin,xmax,LANG).forEach(tick=>{const x=px(tick.value);if(x<pL||x>W-pR)return;
+    svg.appendChild(el("line",{x1:x,y1:pT,x2:x,y2:H-pB,class:"ax"}));
+    const text=el("text",{x:x,y:H-8,class:"axt","text-anchor":"middle"});text.textContent=tick.label;svg.appendChild(text);});
+  refs.forEach(ref=>{const y=py(ref.v);svg.appendChild(el("line",{x1:pL,y1:y,x2:W-pR,y2:y,stroke:ref.c||"#5a4210","stroke-dasharray":"4 4","stroke-width":1}));
+    const text=el("text",{x:W-pR,y:y-3,class:"axt","text-anchor":"end",fill:ref.c||"#8a7"});text.textContent=ref.label;svg.appendChild(text);});
+  let d="",started=false;
+  points.forEach(point=>{const value=point[yKey];if(value==null){started=false;return;}const X=px(+new Date(point.date)),Y=py(value);d+=(started?"L":"M")+X+" "+Y+" ";started=true;});
+  if(fill&&points.length&&points.every(point=>point[yKey]!=null)){const df=d+`L ${px(xmax)} ${py(ymin)} L ${px(xmin)} ${py(ymin)} Z`;svg.appendChild(el("path",{d:df,fill:color,"fill-opacity":.12}));}
+  svg.appendChild(el("path",{d,fill:"none",stroke:color,"stroke-width":1.8}));
+  points.forEach(point=>{const value=point[yKey];if(value==null)return;appendHoverPoint(svg,px(+new Date(point.date)),py(value),historicalTooltip(point,yKey,value,unit),color);});
+  if(ovPts.length){
+    // Cross-check overlay: monthly mode draws a line; per-pass mode draws
+    // individual markers at real acquisition instants, hollow when the pass
+    // observed only part of the reservoir (its area is NOT whole-reservoir).
+    if(overlay.markers){
+      ovPts.forEach(p=>{const X=px(+new Date(p.date)),Y=py(p[overlay.key]);
+        svg.appendChild(el("circle",{cx:X,cy:Y,r:2.6,fill:p.partial?"none":overlay.color,
+          stroke:overlay.color,"stroke-width":1.2}));
+        appendHoverPoint(svg,X,Y,(overlay.tooltip?overlay.tooltip(p):`${p[overlay.key]} ${unit}`),overlay.color,2.8,false);});
+    }else{
+      let od="",started2=false;
+      ovPts.forEach(p=>{const X=px(+new Date(p.date)),Y=py(p[overlay.key]);od+=(started2?"L":"M")+X+" "+Y+" ";started2=true;});
+      svg.appendChild(el("path",{d:od,fill:"none",stroke:overlay.color,"stroke-width":1.4,"stroke-dasharray":"5 3"}));
+      ovPts.forEach(p=>appendHoverPoint(svg,px(+new Date(p.date)),py(p[overlay.key]),(overlay.tooltip?overlay.tooltip(p):`${p[overlay.key]} ${unit}`),overlay.color));
+    }
+  }
+}
+
+function visibleHistory(series){
+  if(!rangeMonths||!series.length)return series;
+  const end=new Date(series.at(-1).date),start=new Date(end);start.setMonth(start.getMonth()-rangeMonths);
+  return series.filter(point=>+new Date(point.date)>=+start);
+}
+function syncMetric(){const metric=document.getElementById("metricSelect").value;
+  document.querySelectorAll(".chart-panel").forEach(panel=>panel.hidden=metric!=="all"&&panel.dataset.metric!==metric);}
+function syncRange(points){
+  document.querySelectorAll("[data-range]").forEach(button=>button.classList.toggle("on",+button.dataset.range===rangeMonths));
+  document.getElementById("rangeLabel").textContent=!rangeMonths?tr("allHistory"):(points.length?points[0].date.slice(0,7)+" – "+points.at(-1).date.slice(0,7):tr("noData"));
+}
+// The series currently driving the level/volume/area charts: the per-pass
+// observation overlay when selected and available, else the monthly roll-up.
+function activeSeries(){return resolutionMode==="observations"&&OBS?OBS.series:(CURRENT?CURRENT.series:[]);}
+function setupResolutionToggle(available){
+  const label=document.getElementById("resolutionLabel"),toggle=document.getElementById("resolutionToggle");
+  label.hidden=!available;toggle.hidden=!available;
+  toggle.querySelectorAll("[data-resolution]").forEach(button=>button.classList.toggle("on",button.dataset.resolution===resolutionMode));
+}
+function setRange(months){
+  const series=activeSeries();if(!series.length)return;const total=Math.max(1,Math.round((+new Date(series.at(-1).date)-+new Date(series[0].date))/(30.44*864e5)));
+  rangeMonths=months<=0||months>=total?0:months;renderQuantityCharts();
+}
+function renderQuantityCharts(){
+  if(!CURRENT)return;const q=CURRENT,points=visibleHistory(activeSeries());syncRange(points);
+  document.getElementById("ht").textContent=LANG==="ar"?`منسوب المياه (م فوق سطح البحر) — ${q.name}`:`Water level (m a.s.l.) — ${q.name}`;
+  lineChart("levelChart",points,"level_m",{color:"#22d3ee",fill:true,unit:"m",
+    refs:[{v:q.fsl_m,label:"FSL "+q.fsl_m,c:"#2dd4bf"}].concat(q.dead_m?[{v:q.dead_m,label:"dead "+q.dead_m,c:"#806222"}]:[])});
+  lineChart("volChart",points,"volume_km3",{color:"#a78bfa",fill:true,unit:"km3",
+    refs:[{v:q.gross_capacity_km3,label:"capacity "+q.gross_capacity_km3,c:"#8a7"}]});
+  const sarActive=(resolutionMode==="observations"&&SAROBS)?SAROBS.series:(SAR?SAR.series:[]);
+  const sarAll=(sarActive||[]).map(p=>({date:p.date,sar_km2:p.water_km2,
+    partial:!!p.partial_coverage,coverage:p.coverage_fraction,scene:p.scene_id,orbit:p.orbit_pass,n:p.n_scenes}));
+  // Window the SAR overlay against the SAME range anchor as the optical series
+  // (each series' own last date would misalign zoomed views).
+  const sarPts=(rangeMonths&&points.length)
+    ?sarAll.filter(p=>+new Date(p.date)>=+new Date(points[0].date)):sarAll;
+  lineChart("areaChart",points,"area_km2",{color:"#34d399",fill:false,unit:"km2",
+    overlay:sarPts.length?{points:sarPts,key:"sar_km2",color:"#60a5fa",
+      markers:resolutionMode==="observations"&&!!SAROBS,
+      tooltip:p=>`Sentinel-1 SAR\n${p.date.slice(0,16).replace("T"," ")}\n${p.sar_km2} km²`+
+        (p.coverage!=null?`\ncoverage ${(p.coverage*100).toFixed(0)}%${p.partial?" (PARTIAL — not whole-reservoir)":""}`:``)+
+        (p.orbit?`\n${p.orbit}`:``)+(p.scene?`\n${p.scene}`:``)}:null});
+  const legend=document.getElementById("areaLegend");
+  if(legend)legend.innerHTML=sarPts.length?
+    `<span style="color:#34d399">● Sentinel-2 optical</span> &nbsp; <span style="color:#60a5fa">`+
+    (resolutionMode==="observations"&&SAROBS?`● S1 SAR per pass (hollow = partial footprint)`:`┅ S1 SAR monthly`)+
+    `</span> — independent sensors; disagreement is signal, not error`:``;
+}
+
+function renderCurrentCards(){
+  const q=CURRENT,L=q.latest,color=pctColor(L.percent_filled),delta=L.monthly_storage_change_km3;
+  const direction=QS.directionText(delta,LANG),trend=delta==null?"—":`<span class="trend-arrow">${direction.arrow}</span> ${fmt(Math.abs(delta),3)}`;
+  const direct=L.estimate_method==="DIRECT_ALTIMETRY",method=direct?tr("directAltimetry"):tr("calibratedArea");
+  const observed=L.observation_date||L.date,uncertainty=L.level_uncertainty_m==null?"":` · ±${fmt(L.level_uncertainty_m,2)} m`;
+  const alt=LANG==="ar"?`حتى ${observed} · ${method}${uncertainty}`:`as of ${observed} · ${method}${uncertainty}`;
+  const areaSource=L.area_source||"Sentinel-2";
+  const s2=LANG==="ar"?`حتى ${L.area_date||"—"} · ${areaSource}`:`as of ${L.area_date||"—"} · ${areaSource}`;
+  document.getElementById("src").textContent=direct?"real · direct altimetry × curve":"preliminary · calibrated optical/SAR × curve";
+  const labels=LANG==="ar"?["منسوب المياه","نسبة الامتلاء","الحجم","مساحة المياه","التغير الشهري في التخزين"]:
+                             ["Water level","% Filled","Volume","Surface area","Monthly storage change"];
+  document.getElementById("cards").innerHTML=[
+    [labels[0],fmt(L.level_m,2),LANG==="ar"?"م فوق سطح البحر":"m a.s.l.",alt],
+    [labels[1],`<span style="color:${color}">${fmt(L.percent_filled,1)}%</span>`,LANG==="ar"?"من السعة القابلة للاستخدام":"of usable capacity",alt],
+    [labels[2],fmt(L.volume_km3,3),`/ ${q.gross_capacity_km3} ${unitLabel("km3")}`,alt],
+    [labels[3],L.area_km2!=null?fmt(L.area_km2,1):"—",L.area_km2!=null?unitLabel("km2"):(LANG==="ar"?"لا توجد بيانات S2":"no S2"),s2],
+    [labels[4],`<span style="color:#a78bfa">${trend}</span>`,delta==null?tr("unavailable"):`${unitLabel("km3")} · ${direction.text}`,alt],
+  ].map(card=>`<div class="card"><div class="k">${card[0]}</div><div class="v">${card[1]}</div><div class="u">${card[2]}</div><div class="asof">${card[3]}</div></div>`).join("");
+}
+
+function statusText(status){
+  const map={
+    AVAILABLE:{en:"Available",ar:"متاح"},PARTIAL_REFERENCE_PERIOD:{en:"Partial reference period",ar:"فترة مرجعية جزئية"},
+    INSUFFICIENT_REFERENCE_HISTORY:{en:"Insufficient reference history",ar:"سجل مرجعي غير كافٍ"},
+    REFERENCE_VALUE_UNAVAILABLE:{en:"Reference unavailable",ar:"المرجع غير متاح"},
+    CURRENT_VALUE_UNAVAILABLE:{en:"Current value unavailable",ar:"القيمة الحالية غير متاحة"},
+    QUALITY_REJECTED:{en:"Quality rejected",ar:"مرفوض وفق الجودة"},ZERO_REFERENCE:{en:"Zero reference",ar:"المرجع يساوي صفرًا"}
+  };return (map[status]||{en:status,ar:status})[LANG];
+}
+function renderComparisons(){
+  const data=comparisonCache[comparisonMetric],container=document.getElementById("comparisonCards"),notice=document.getElementById("comparisonNotice");
+  document.querySelectorAll("[data-comparison-metric]").forEach(button=>button.classList.toggle("on",button.dataset.comparisonMetric===comparisonMetric));
+  if(!data){container.innerHTML=`<div class="comparison-card">${tr("noData")}</div>`;return;}
+  const average=data.comparisons.same_month_reference_average;
+  if(average.configuration_status==="SCIENTIFIC_DECISION_REQUIRED"){notice.hidden=false;notice.textContent=tr("scientificDecision");}
+  else if(average.reference_method==="same_month_since_reference_date"){
+    const helper=average.reference_helper_text?.[LANG]||tr("gerdHelper");
+    notice.hidden=false;
+    notice.textContent=`${helper} ${tr("eventDateLabel")}: ${average.event_date||"—"} · ${tr("analyticalStartLabel")}: ${average.reference_start_date||"—"}`;
+  }else notice.hidden=true;
+  const accents={previous_month:"#22d3ee",same_month_last_year:"#a78bfa",same_month_reference_average:"#f5a623"};
+  const current=data.current.value,unit=unitLabel(data.unit);
+  container.innerHTML=["previous_month","same_month_last_year","same_month_reference_average"].map(key=>{
+    const item=data.comparisons[key],direction=QS.directionText(item.absolute_change,LANG);
+    const label=QS.comparisonLabel(key,item.reference_method,LANG);
+    const availability=QS.availabilityText(item.observation_count,item.expected_observation_count,LANG);
+    const years=item.contributing_years.length?(LANG==="ar"?"الأعوام: ":"Years: ")+item.contributing_years.join("، "):"";
+    const missing=item.missing_years.length?(LANG==="ar"?"الناقصة: ":"Missing: ")+item.missing_years.join("، "):"";
+    const percent=item.percentage_change==null?"":` · ${signed(item.percentage_change,2)}%`;
+    const reference=item.reference_value==null?"—":`${fmt(item.reference_value,comparisonMetric==="level"?2:3)} ${unit}`;
+    const change=item.absolute_change==null?"—":`${direction.arrow} ${signed(item.absolute_change,comparisonMetric==="level"?2:3)} ${unit}`;
+    const statusClass=item.status==="PARTIAL_REFERENCE_PERIOD"||item.status==="INSUFFICIENT_REFERENCE_HISTORY"?"warn":
+                      item.status==="QUALITY_REJECTED"?"error":"";
+    return `<article class="comparison-card" style="--compare-accent:${accents[key]}">
+      <div class="k">${esc(label)}</div>
+      <div class="current">${tr("current")}: <b>${current==null?"—":fmt(current,comparisonMetric==="level"?2:3)+" "+unit}</b></div>
+      <div class="reference">${tr("reference")}: <b>${reference}</b></div>
+      <div class="change">${change}${percent}</div>
+      <div class="direction">${direction.text}</div>
+      <div class="detail">${esc(item.reference_period||"")} ${esc(availability)}<br/>${esc(years)}${years&&missing?" · ":""}${esc(missing)}</div>
+      <span class="status ${statusClass}">${esc(item.configuration_status==="SCIENTIFIC_DECISION_REQUIRED"?tr("referencePending"):statusText(item.status))}</span>
+    </article>`;
+  }).join("");
+}
+
+async function fetchJson(url){const response=await fetch(url);if(!response.ok)throw new Error(`${response.status} ${await response.text()}`);return response.json();}
+// Every loader captures the reservoir it was started for and drops its result
+// if the selection changed mid-flight: a slow response for reservoir A must
+// never populate the caches (and screen) of reservoir B.
+async function loadComparison(metric){
+  const id=CURRENT_ID;
+  const data=await fetchJson(`/api/v1/reservoir/${id}/quantity/comparisons?metric=${metric}`);
+  if(id===CURRENT_ID)comparisonCache[metric]=data;
+}
+async function loadSeasonalMetric(metric,all=false){
+  const id=CURRENT_ID;
+  let url=`/api/v1/reservoir/${id}/quantity/seasonal?metric=${metric}`;
+  const existing=seasonalCache[metric];
+  if(all&&existing&&existing.available_years.length){url+=`&from_year=${Math.min(...existing.available_years)}&to_year=${Math.max(...existing.available_years)}`;}
+  const data=await fetchJson(url);
+  if(id===CURRENT_ID)seasonalCache[metric]=data;
+}
+async function loadMonthHistory(month){
+  const id=CURRENT_ID;
+  const data=await fetchJson(`/api/v1/reservoir/${id}/quantity/month-history?month=${month}`);
+  if(id===CURRENT_ID)monthHistoryCache[month]=data;
+}
+
+function seasonalTooltip(data,series,point){
+  return `${CURRENT.name}\n${series.year} · ${monthLabel(point.month)}\n${fmt(point.value,data.metric==="level"?2:3)} ${unitLabel(data.unit)}\n`+
+         `${tr("quality")}: ${point.quality_status||point.status}\n${tr("source")}: ${point.source||"—"}\n${point.observation_date||"—"}`;
+}
+function seasonalChart(svgId,legendId,data,metric){
+  const svg=document.getElementById(svgId),legend=document.getElementById(legendId);svg.innerHTML="";legend.innerHTML="";hideCurveTooltip();
+  const visible=QS.visibleSeries(data.series,seasonalMode,hiddenYears[metric]),W=1100,H=340,pL=70,pR=20,pT=22,pB=48;
+  const values=visible.flatMap(series=>series.values.filter(value=>value!=null));
+  if(!values.length){const text=el("text",{x:W/2,y:H/2,class:"axt","text-anchor":"middle"});text.textContent=tr("noData");svg.appendChild(text);return;}
+  let ymin=Math.min(...values),ymax=Math.max(...values),pad=(ymax-ymin)*.09||1;ymin-=pad;ymax+=pad;
+  const px=month=>pL+(month-1)/11*(W-pL-pR),py=value=>pT+(ymax-value)/(ymax-ymin)*(H-pT-pB);
+  for(let i=0;i<=4;i++){const value=ymin+(ymax-ymin)*i/4,y=py(value);svg.appendChild(el("line",{x1:pL,y1:y,x2:W-pR,y2:y,class:"ax"}));
+    const text=el("text",{x:pL-7,y:y+3,class:"axt","text-anchor":"end"});text.textContent=fmt(value,metric==="level"?1:2);svg.appendChild(text);}
+  for(let month=1;month<=12;month++){const x=px(month);svg.appendChild(el("line",{x1:x,y1:pT,x2:x,y2:H-pB,class:"ax"}));
+    const text=el("text",{x,y:H-20,class:"axt","text-anchor":"middle"});text.textContent=monthLabel(month);svg.appendChild(text);}
+  const drawing=QS.orderedForDrawing(visible);
+  const colorByYear={};
+  drawing.forEach((series,index)=>{
+    const latest=series.is_latest_year,color=latest?"#22d3ee":palette[index%palette.length],width=latest?3:1.35,opacity=latest?1:.58;
+    colorByYear[series.year]=color;
+    QS.splitAtMissing(series.values).forEach(segment=>{
+      const d=segment.map((point,i)=>(i?"L":"M")+px(point.month)+" "+py(point.value)).join(" ");
+      svg.appendChild(el("path",{d,fill:"none",stroke:color,"stroke-width":width,"stroke-opacity":opacity,
+        "stroke-linecap":"round","stroke-linejoin":"round","data-year":series.year,"data-latest":latest}));
+    });
+    series.points.filter(point=>point.value!=null).forEach(point=>{
+      const circle=el("circle",{cx:px(point.month),cy:py(point.value),r:latest?4.5:2.8,fill:color,
+        "fill-opacity":opacity,stroke:latest?"#dffaff":"none","stroke-width":latest?1:0,"data-year":series.year,class:"curve-point-marker"});
+      const tooltipText=seasonalTooltip(data,series,point);
+      const hit=el("circle",{cx:px(point.month),cy:py(point.value),r:9,fill:"transparent",class:"curve-point-hit",
+        "data-year":series.year,"aria-label":tooltipText});
+      const title=el("title",{});title.textContent=tooltipText;hit.appendChild(title);
+      hit.addEventListener("mouseenter",event=>showCurveTooltip(event,tooltipText));
+      hit.addEventListener("mousemove",moveCurveTooltip);hit.addEventListener("mouseleave",hideCurveTooltip);
+      svg.appendChild(circle);svg.appendChild(hit);
+    });
+  });
+  QS.orderedForLegend(QS.visibleSeries(data.series,seasonalMode,new Set())).forEach(series=>{
+    // Look the colour up from the drawing pass so legend and curve can never
+    // desynchronize; hidden years have no curve and get a neutral swatch.
+    const latest=series.is_latest_year,hidden=hiddenYears[metric].has(series.year);
+    const color=latest?"#22d3ee":(colorByYear[series.year]??"#475569");
+    const button=document.createElement("button");button.type="button";button.className=`legend-item${latest?" latest":""}`;
+    button.setAttribute("aria-pressed",String(!hidden));button.dataset.year=series.year;
+    button.innerHTML=`<span class="legend-swatch" style="--swatch:${color}"></span><span>${series.year}</span>`+
+      (latest?`<span>· ${tr("currentYear")}</span>`:"")+(series.is_partial_year?`<span>· ${tr("partialYear")}</span>`:"");
+    button.onclick=()=>{hidden?hiddenYears[metric].delete(series.year):hiddenYears[metric].add(series.year);renderSeasonal();};
+    legend.appendChild(button);
+  });
+}
+function renderSeasonal(){
+  const storage=seasonalCache.storage,level=seasonalCache.level,notice=document.getElementById("seasonalNotice");
+  document.querySelectorAll("[data-seasonal-mode]").forEach(button=>button.classList.toggle("on",button.dataset.seasonalMode===seasonalMode));
+  if(storage){
+    document.getElementById("storageSeasonalMeta").textContent=`${storage.latest_available_date||"—"} · ${storage.source_class} · ${storage.processing_method}`;
+    seasonalChart("storageSeasonalChart","storageSeasonalLegend",storage,"storage");
+  }
+  if(level){
+    const datum=level.level_datum||tr("unavailable");
+    document.getElementById("levelSeasonalMeta").textContent=`${tr("datum")}: ${datum} · ${level.datum_status} · ${level.latest_available_date||"—"}`;
+    seasonalChart("levelSeasonalChart","levelSeasonalLegend",level,"level");
+  }
+  const pending=[storage,level].some(data=>data&&data.reference_configuration_status==="SCIENTIFIC_DECISION_REQUIRED");
+  notice.hidden=!pending;notice.textContent=pending?tr("scientificDecision"):"";
+}
+
+async function load(id){
+  CURRENT_ID=id;comparisonCache={};seasonalCache={storage:null,level:null};monthHistoryCache={};hiddenYears.storage.clear();hiddenYears.level.clear();
+  resolutionMode="monthly";OBS=null;SAR=null;SAROBS=null;
+  const selected=RES.find(item=>item.asset_id===id);
+  document.querySelectorAll(".sel button").forEach(button=>button.classList.toggle("on",button.dataset.id===id));
+  try{
+    const quantity=await fetchJson(`/api/v1/reservoir/${id}/quantity`);
+    if(id!==CURRENT_ID)return;
+    CURRENT=quantity;
+    selectedMonth=Number((quantity.latest.observation_date||quantity.latest.date).slice(5,7));renderMonthOptions();
+    document.getElementById("meta").textContent=`${quantity.n} months · ${quantity.curve_version}`;
+    renderCurrentCards();renderQuantityCharts();setupResolutionToggle(quantity.observations_available);
+    // SAR area overlay (independent cross-check); failure is non-fatal.
+    fetchJson(`/api/v1/reservoir/${id}/sar-area`).then(sar=>{
+      if(id!==CURRENT_ID)return;SAR=sar;renderQuantityCharts();
+    }).catch(()=>{});
+    document.getElementById("honest").innerHTML=`<b style="color:#f5a623">${tr("integrity")}:</b> `+
+      (LANG==="ar"?`تستخدم السلسلة قياسات الارتفاع المباشرة حيثما توفرت، وتقديرًا أوليًا مُعايرًا من مساحة المياه البصرية/الرادارية عبر <b>${esc(quantity.curve_version)}</b> عند غيابها. `+
+      `لا يوجد استيفاء زمني أو استقراء خارج نطاق المعايرة، ويحل القياس المباشر محل التقدير فور وصوله.`:
+      `the series uses direct altimetry where available and a preliminary calibrated optical/SAR water-area estimate through <b>${esc(quantity.curve_version)}</b> otherwise. `+
+      `There is no temporal infill or extrapolation beyond the calibration range; direct altimetry supersedes the estimate when it arrives.`);
+  }catch(error){
+    if(id!==CURRENT_ID)return;
+    CURRENT={name:selected?.name||id,series:[]};
+    document.getElementById("meta").textContent=LANG==="ar"?"لا توجد سلسلة كمية":"no quantity series";
+    document.getElementById("cards").innerHTML=`<div class="card"><div class="k">${tr("noData")}</div><div class="u">${esc(error.message)}</div></div>`;
+    ["levelChart","volChart","areaChart"].forEach(chart=>{document.getElementById(chart).innerHTML="";});
+    setupResolutionToggle(false);
+    document.getElementById("honest").innerHTML=`<b style="color:#f5a623">${tr("integrity")}:</b> ${tr("noData")}`;
+  }
+  try{
+    await Promise.all([loadComparison("storage"),loadComparison("level"),loadSeasonalMetric("storage"),loadSeasonalMetric("level")]);
+    if(id!==CURRENT_ID)return;
+    renderComparisons();renderSeasonal();
+  }catch(error){
+    if(id!==CURRENT_ID)return;
+    document.getElementById("comparisonCards").innerHTML=`<div class="comparison-card status error">${esc(error.message)}</div>`;
+  }
+  try{await loadMonthHistory(selectedMonth);if(id!==CURRENT_ID)return;renderMonthHistory();}
+  catch(error){if(id!==CURRENT_ID)return;document.getElementById("monthHistoryMeta").textContent=error.message;document.getElementById("monthHistoryChart").innerHTML="";}
+}
+
+document.getElementById("metricSelect").onchange=syncMetric;
+document.querySelectorAll("[data-resolution]").forEach(button=>button.onclick=async()=>{
+  const mode=button.dataset.resolution;if(mode===resolutionMode)return;
+  const requestedId=CURRENT_ID;
+  if(mode==="observations"&&!OBS){
+    let data;
+    try{data=await fetchJson(`/api/v1/reservoir/${requestedId}/quantity?resolution=observations`);}
+    catch(error){return;}
+    if(requestedId!==CURRENT_ID)return;   // reservoir switched mid-fetch; drop stale result
+    OBS=data;
+  }
+  if(mode==="observations"&&!SAROBS&&SAR&&SAR.observations_available){
+    try{
+      const sar=await fetchJson(`/api/v1/reservoir/${requestedId}/sar-area?resolution=observations`);
+      if(requestedId===CURRENT_ID)SAROBS=sar;
+    }catch(error){/* per-pass SAR overlay is optional; monthly stays */}
+    if(requestedId!==CURRENT_ID)return;   // reservoir switched mid-fetch
+  }
+  resolutionMode=mode;
+  document.querySelectorAll("[data-resolution]").forEach(other=>other.classList.toggle("on",other.dataset.resolution===mode));
+  renderQuantityCharts();
+});
+document.querySelectorAll("[data-range]").forEach(button=>button.onclick=()=>setRange(+button.dataset.range));
+document.getElementById("zoomIn").onclick=()=>setRange(rangeMonths?Math.max(6,Math.floor(rangeMonths/2)):24);
+document.getElementById("zoomOut").onclick=()=>setRange(rangeMonths?rangeMonths*2:0);
+document.querySelectorAll("[data-comparison-metric]").forEach(button=>button.onclick=()=>{comparisonMetric=button.dataset.comparisonMetric;renderComparisons();});
+document.querySelectorAll("[data-seasonal-mode]").forEach(button=>button.onclick=async()=>{
+  seasonalMode=button.dataset.seasonalMode;
+  if(seasonalMode==="all"){await Promise.all([loadSeasonalMetric("storage",true),loadSeasonalMetric("level",true)]);}
+  renderSeasonal();
+});
+document.getElementById("monthHistorySelect").onchange=async event=>{
+  selectedMonth=Number(event.target.value);document.getElementById("monthHistoryMeta").textContent="…";
+  try{if(!monthHistoryCache[selectedMonth])await loadMonthHistory(selectedMonth);renderMonthHistory();}
+  catch(error){document.getElementById("monthHistoryMeta").textContent=error.message;}
+};
+
+applyLanguage();
+fetch("/api/v1/reservoirs").then(response=>response.json()).then(list=>{
+  RES=list;document.getElementById("sel").innerHTML=list.map(item=>
+    `<button data-id="${esc(item.asset_id)}">${esc(item.name)} · ${item.gross_capacity_km3??"—"} km³</button>`).join("");
+  document.querySelectorAll(".sel button").forEach(button=>button.onclick=()=>load(button.dataset.id));
+  const requested=new URLSearchParams(location.search).get("reservoir");
+  load(list.some(item=>item.asset_id===requested)?requested:list[0].asset_id);
+}).catch(()=>{document.getElementById("sel").innerHTML='<span class="tag" style="color:#f5a623">API offline — start: uvicorn core.api.app:app</span>';});
+</script>
+<div class="inwo-brand" aria-label="Hapi — African Water Observatory. Developed and operated by NRIAG and ADMiR">
+  <div class="inwo-brand__project"><div class="inwo-brand__abbr">Hapi</div><div class="inwo-brand__full">African Water Observatory</div></div>
+  <div class="inwo-brand__kicker">Developed and operated by</div>
+  <div class="inwo-brand__lockup"><img class="inwo-brand__nriag" src="/assets/NRIAG_header.png" alt="NRIAG"/><span class="inwo-brand__divider" aria-hidden="true"></span><img class="inwo-brand__admir" src="/assets/ADMiR_header.png" alt="ADMiR"/></div>
+  <div class="inwo-brand__label">NRIAG | ADMiR</div>
+</div>
+<script src="/product-dates.js?v=1"></script>
+<script src="/platform-brand.js?v=1"></script>
+</body>
+</html>

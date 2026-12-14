@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venvs/
+# Data / artifacts (distributed via the Zenodo deposit, not vendored here)
+data/
+*.sqlite
+*.sqlite-*
+*.pkl
+docs/paper/build/
+# Local / ops
+config/inwo-production.env
+*.log
+.DS_Store

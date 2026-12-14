@@ -1,0 +1,216 @@
+# Declarative scope for the INWO river-recession analysis package.
+# Geographic envelopes are planning extents only; they must not be used for
+# measurements before HydroRIVERS and water-mask review.
+
+study:
+  study_id: river_recession_sudan
+  title_ar: "حزمة تحليل انحسار مياه النيل"
+  title_en: "Nile River Recession Analysis Data Package"
+  run_mode: snapshot_pinned_preflight
+  analysis_input:
+    policy: PINNED_SNAPSHOT_ONLY
+    snapshot_id: RR_SNAPSHOT_20260718_A
+    path: outputs/river_recession/snapshots/inwo_production_20260718T170346Z_89a189bf.sqlite
+    sha256: 00e048e881f209de50816a7363ad2e4a5132c70ce6e84fe769df60388d41889f
+    schema_hash: f0c47b4a6a5f85f928132fd02a36ac92e768927589e8a59dbea7f6d7ac412085
+    created_at_utc: "2026-07-18T17:03:54Z"
+    source_production_sha256: 89a189bf5b99c1aae8e0e15ba67fb423fd340a2dd57900af19b47c3cf2eec072
+    source_git_head: f9050e40fdec37884af50aef93fbb5848eecc383
+    manifest: outputs/river_recession/manifest/inwo_snapshot_manifest.yaml
+    integrity_status: VERIFIED
+  live_production_database:
+    read_only_uri: "file:data/inwo_observatory.sqlite?mode=ro"
+    role: INFORMATIONAL_ONLY
+    prohibited_as_analysis_input: true
+    mutation_allowed: false
+  analysis_root: outputs/river_recession
+  analysis_database: outputs/river_recession/database/river_recession_analysis.sqlite
+  geometry_status: PENDING_HYDRORIVERS_AND_WATER_MASK_REVIEW
+  no_causal_inference: true
+
+crs:
+  display: EPSG:4326
+  area_policy: LOCAL_PROJECTED_CRS_PER_AOI
+  basin_scale_area_method: SCIENTIFIC_DECISION_REQUIRED
+  distance: "UTM zone selected per reach after centerline confirmation"
+
+aoi_generation:
+  planning_envelopes_are_not_download_aoi: true
+  final_rule: "Generate each download AOI as the reviewed centerline buffered by the smallest documented corridor that retains the historical water envelope and cross-section length."
+  preliminary_download_prohibited: true
+  bounded_area_only_pilot_exception:
+    status: APPROVED_FOR_KHARTOUM_CONFLUENCE_ONLY
+    reach_id: khartoum_confluence
+    geometry: planning_bbox_wgs84
+    allowed_metrics: [water_surface_area_km2, valid_area_km2, valid_fraction, water_fraction, extent_comparison]
+    area_method: EE_PIXEL_AREA_SUM
+    area_crs: EPSG:32636
+    area_crs_scope: KHARTOUM_PILOT_ONLY
+    sensor_area_scales_m:
+      Sentinel-1: 10
+      Sentinel-2: 20
+      JRC-GSW: 30
+    comparison_scales_m:
+      S1_S2: 20
+      WITH_JRC: 30
+    prohibited_metrics: [river_width, chainage, bank_position, cross_section_metric]
+    note: >-
+      This fixed envelope is permitted only for the bounded mask-and-area Pilot.
+      It is not an authoritative river corridor, centerline, or cross section.
+
+source_requirements:
+  initial_hydrography:
+    dataset_id: hydrorivers_v10_af
+    provider: HydroSHEDS
+    product_name: HydroRIVERS
+    product_version: "1.0"
+    required_before_cross_sections: true
+    documented_download: "https://data.hydrosheds.org/file/HydroRIVERS/HydroRIVERS_v10_af_shp.zip"
+  upstream_basins:
+    dataset_id: hydrobasins_v1
+    provider: HydroSHEDS
+    product_name: HydroBASINS
+    product_version: "1c / version to be verified at download"
+  water_mask_review:
+    required_before_measurement: true
+    rule: "HydroRIVERS centerline revisions require a source record and a review against retained sensor-specific water masks."
+
+time:
+  long_term:
+    sensor: Landsat_Collection_2_Level_2
+    first_candidate_year: 1984
+    end_rule: latest_completed_observation_with_acceptable_coverage
+  recent:
+    sensors: [Sentinel_1_GRD, Sentinel_2_L2A]
+    sentinel_2_first_candidate_year: 2015
+    temporal_levels: [scene, monthly, seasonal, annual]
+  target_period_rule: latest_completed_month_with_acceptable_coverage
+  seasonal_comparison_rule: same_calendar_month_across_years
+
+water_processing:
+  retain_sensor_specific_masks: [water_mask_s1, water_mask_s2, water_mask_landsat]
+  consensus_mask:
+    enabled_only_after_documented_validation: true
+    require_sensor_agreement_record: true
+  no_temporal_interpolation: true
+  landsat_product: Collection_2_Level_2
+  sentinel_1:
+    polarization_candidates: [VV, VH]
+    thresholding: Otsu_or_documented_validated_method
+    record: [orbit_pass, incidence_angle, coverage, threshold, quality_flags]
+  sentinel_2:
+    indices: [MNDWI, AWEI]
+    record: [scene_cloud_fraction, valid_pixel_fraction, threshold, quality_flags]
+  landsat:
+    record: [sensor, QA_PIXEL_mask, valid_pixel_fraction, threshold, quality_flags]
+
+cross_sections:
+  geometry_status: PENDING_HYDRORIVERS_AND_WATER_MASK_REVIEW
+  perpendicularity_rule: "approximately perpendicular to the locally reviewed centerline"
+  chainage_origin_rule: "defined only after connected downstream topology is imported"
+  length_rule: "extend beyond current channel, nearby floodplain, and historical water envelope"
+  required_attributes:
+    - cross_section_id
+    - reach_id
+    - chainage_km
+    - geometry
+    - azimuth
+    - creation_method
+    - centerline_version
+    - length_m
+    - active_status
+    - quality_flag
+  default_lengths_m:
+    urban_or_confluence: 3000
+    braided_or_island: 5000
+    other: 4000
+
+reaches:
+  - reach_id: white_nile_jebel_aulia_to_khartoum
+    name_ar: "النيل الأبيض من جبل أولياء إلى الخرطوم"
+    name_en: "White Nile: Jebel Aulia to Khartoum"
+    planning_bbox_wgs84: [32.42, 15.10, 32.62, 15.68]
+    cross_section_spacing_km: [2, 5]
+    class: urban_or_confluence
+  - reach_id: blue_nile_upstream_khartoum
+    name_ar: "النيل الأزرق أعلى الخرطوم"
+    name_en: "Blue Nile upstream of Khartoum"
+    planning_bbox_wgs84: [32.42, 14.25, 33.72, 15.68]
+    cross_section_spacing_km: [3, 7]
+    class: urban_or_confluence
+  - reach_id: khartoum_confluence
+    name_ar: "مقرن النيلين في الخرطوم"
+    name_en: "Khartoum confluence"
+    planning_bbox_wgs84: [32.44, 15.54, 32.66, 15.73]
+    cross_section_spacing_km: [2, 3]
+    class: urban_or_confluence
+  - reach_id: main_nile_khartoum_to_shendi
+    name_ar: "النيل الرئيس من الخرطوم إلى شندي"
+    name_en: "Main Nile: Khartoum to Shendi"
+    planning_bbox_wgs84: [32.48, 15.55, 33.62, 16.92]
+    cross_section_spacing_km: [5, 10]
+    class: braided_or_island
+  - reach_id: shendi_to_atbara
+    name_ar: "شندي إلى عطبرة"
+    name_en: "Shendi to Atbara"
+    planning_bbox_wgs84: [33.20, 16.55, 34.02, 17.92]
+    cross_section_spacing_km: [5, 10]
+    class: braided_or_island
+  - reach_id: atbara_confluence
+    name_ar: "التقاء نهر عطبرة بالنيل"
+    name_en: "Atbara River confluence"
+    planning_bbox_wgs84: [33.76, 17.50, 34.12, 17.96]
+    cross_section_spacing_km: [2, 5]
+    class: braided_or_island
+  - reach_id: atbara_to_abu_hamad
+    name_ar: "عطبرة إلى أبو حمد"
+    name_en: "Atbara to Abu Hamad"
+    planning_bbox_wgs84: [32.85, 17.52, 34.18, 19.42]
+    cross_section_spacing_km: [10, 20]
+    class: other
+  - reach_id: abu_hamad_to_merowe
+    name_ar: "أبو حمد إلى مروي"
+    name_en: "Abu Hamad to Merowe"
+    planning_bbox_wgs84: [31.65, 18.92, 33.40, 20.18]
+    cross_section_spacing_km: [10, 20]
+    class: other
+  - reach_id: merowe_to_dongola
+    name_ar: "مروي إلى دنقلا"
+    name_en: "Merowe to Dongola"
+    planning_bbox_wgs84: [30.10, 18.72, 32.20, 20.10]
+    cross_section_spacing_km: [5, 15]
+    class: braided_or_island
+  - reach_id: dongola_to_wadi_halfa
+    name_ar: "دنقلا إلى وادي حلفا"
+    name_en: "Dongola to Wadi Halfa"
+    planning_bbox_wgs84: [30.10, 19.00, 31.80, 22.65]
+    cross_section_spacing_km: [10, 20]
+    class: other
+
+contributing_basins:
+  - basin_id: blue_nile_upstream_basin
+    source_region_id: blue_nile
+    status: available_coarse_dissolved_hydrobasins_geometry
+  - basin_id: white_nile_upstream_basin
+    source_region_id: white_nile
+    status: available_coarse_dissolved_hydrobasins_geometry
+  - basin_id: atbara_upstream_basin
+    source_region_id: atbara
+    status: available_coarse_dissolved_hydrobasins_geometry
+  - basin_id: main_nile_local_contributing_area
+    source_region_id: main_nile
+    status: requires_reach_specific_delineation_after_hydrorivers_hydrobasins_import
+
+scientific_decisions_required:
+  - decision_id: SCD-001
+    subject: consensus_water_mask_rule
+    status: SCIENTIFIC_DECISION_REQUIRED
+    trigger: "Only if a consensus product is proposed after sensor-specific validation."
+  - decision_id: SCD-002
+    subject: rating_curve_use
+    status: SCIENTIFIC_DECISION_REQUIRED
+    trigger: "Only if a documented site- and period-valid width/level/discharge rating curve becomes available."
+  - decision_id: SCD-003
+    subject: reference_period_for_anomaly_statistics
+    status: SCIENTIFIC_DECISION_REQUIRED
+    trigger: "Choose only after actual scene coverage and valid-observation counts are known."

@@ -1,0 +1,192 @@
+# Hapi -- Orange Basin: the orange deployment of the INWO observatory
+# engine. Selected via INWO_RESERVOIRS; database via INWO_DB=data/inwo_orange.sqlite.
+# bbox = [lon_min, lat_min, lon_max, lat_max] (EPSG:4326).
+#
+# Every asset here ships at status 'observed': the DAHITI satellite water
+# level is real and ingested, fsl_m is the OBSERVED altimetry ceiling (DAHITI
+# frame; design FSL / datum audit pending), and gross_capacity_km3 is a
+# documented design value or null. Storage curves, water quality and SAR area
+# for these basins are documented follow-ups (no fabricated data).
+
+quantity_comparisons:
+  minimum_valid_years_for_five_year_average: 3
+  default_seasonal_year_count: 6
+
+reservoirs:
+
+  VAALKOP:
+    dag_label: Vaalkop
+    display_name: Vaalkop Dam (Vaalkop Reservoir, Elands / Hex River)
+    country: South Africa
+    river: Elands River (Hex confluence)
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [27.35, -25.42, 27.62, -25.24]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 982.11                              # OBSERVED altimetry ceiling 2016-06-20..2026-08-06 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 0.054                 # design gross (Vaalkop Dam, ~53.5 Mm3)
+      dead_storage_km3: null
+      curve_version: vaalkop_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 38421, role: assimilation}   # 130 pts 2016-06-20..2026-08-06; level 976.66..982.11 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Small water-supply dam on the Elands/Hex River, hydrologically in the Crocodile-West/Limpopo basin (not the Orange system) so it has no downstream member here; altimetry level only.
+
+  LOSKOP:
+    dag_label: Loskop
+    display_name: Loskop Dam (Loskop Reservoir, Olifants River)
+    country: South Africa
+    river: Olifants River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [29.2, -25.55, 29.5, -25.32]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 1001.96                              # OBSERVED altimetry ceiling 2016-06-01..2026-08-14 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 0.36                 # design gross (Loskop Dam, ~361.5 Mm3)
+      dead_storage_km3: null
+      curve_version: loskop_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 22531, role: assimilation}   # 127 pts 2016-06-01..2026-08-14; level 990.02..1001.96 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Irrigation dam on the Olifants River, hydrologically in the Limpopo basin (not the Orange system) so it has no downstream member here; carried with this DAHITI set, altimetry level only.
+
+  STERKFONTEIN_DAM:
+    dag_label: Sterkfontein
+    display_name: Sterkfontein Dam (Sterkfontein Reservoir, Nuwejaarspruit / Tugela-Vaal transfer)
+    country: South Africa
+    river: Nuwejaarspruit (Wilge headwaters)
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [28.85, -28.52, 29.15, -28.3]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 1702.99                              # OBSERVED altimetry ceiling 2018-12-20..2026-08-28 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 2.66                 # design gross (Sterkfontein Dam, ~2,656 Mm3)
+      dead_storage_km3: null
+      curve_version: sterkfontein_dam_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: VAAL
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 11393, role: assimilation}   # 96 pts 2018-12-20..2026-08-28; level 1698.39..1702.99 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Off-channel emergency storage for the Vaal system, filled by pumping from the Tugela-Vaal transfer scheme, so the edge to Vaal Dam is a managed transfer not a routed river reach; altimetry level only.
+
+  VAAL:
+    dag_label: Vaal
+    display_name: Vaal Dam (Vaal Reservoir, Vaal River)
+    country: South Africa
+    river: Vaal River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [28.05, -27.15, 28.55, -26.85]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 1486.08                              # OBSERVED altimetry ceiling 2002-07-03..2026-08-25 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 2.56                 # design gross (Vaal Dam, ~2,561 Mm3)
+      dead_storage_km3: null
+      curve_version: vaal_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: BLOEMHOF
+      nominal_lag_hours: 72                   # rough physical prior; refine
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 13700, role: assimilation}   # 196 pts 2002-07-03..2026-08-25; level 1477.16..1486.08 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Key Gauteng water-supply dam on the Vaal River (Orange's main tributary); altimetry level only, no storage curve yet.
+
+  BLOEMHOF:
+    dag_label: Bloemhof
+    display_name: Bloemhof Dam (Bloemhof Reservoir, Vaal River)
+    country: South Africa
+    river: Vaal River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [25.45, -27.8, 25.95, -27.55]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 1229.25                              # OBSERVED altimetry ceiling 2016-05-31..2026-08-13 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 1.27                 # design gross (Bloemhof Dam, ~1,269 Mm3)
+      dead_storage_km3: null
+      curve_version: bloemhof_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 38424, role: assimilation}   # 123 pts 2016-05-31..2026-08-13; level 1222.6..1229.25 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Lower Vaal River reservoir below Vaal Dam; terminal within this list (Vaal-Orange confluence downstream is not a listed member), altimetry level only.
+
+  GARIEP:
+    dag_label: Gariep
+    display_name: Gariep Dam (Gariep Reservoir, Orange River)
+    country: South Africa
+    river: Orange River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [25.45, -30.8, 25.95, -30.55]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 1260.04                              # OBSERVED altimetry ceiling 2016-06-23..2026-08-16 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 5.34                 # design gross (Gariep Dam, ~5,340 Mm3)
+      dead_storage_km3: null
+      curve_version: gariep_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: VANDERKLOOF
+      nominal_lag_hours: 36                   # rough physical prior; refine
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 38572, role: assimilation}   # 215 pts 2016-06-23..2026-08-16; level 1246.55..1260.04 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Largest South African reservoir, on the Orange River; altimetry level record only, no calibrated storage curve yet.
+
+  VANDERKLOOF:
+    dag_label: Vanderkloof
+    display_name: Vanderkloof Dam (Vanderkloof Reservoir, Orange River)
+    country: South Africa
+    river: Orange River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [24.65, -30.2, 25.05, -29.95]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 1172.43                              # OBSERVED altimetry ceiling 2018-12-04..2026-08-12 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 3.19                 # design gross (Vanderkloof Dam, ~3,187 Mm3)
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 16476, role: assimilation}   # 100 pts 2018-12-04..2026-08-12; level 1159.34..1172.43 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Second reservoir on the Orange main stem ~130 km below Gariep; terminal within this list (Orange continues to the Atlantic with no further member), altimetry level only.
+

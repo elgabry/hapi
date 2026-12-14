@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link href="/brand.css" rel="stylesheet"/>
+<title>Basin Storage (GRACE TWSA) — Hapi</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"/>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  :root{--bg:#080c14;--panel:#0e1524;--panel2:#111a2e;--line:#1c2b45;--cyan:#22d3ee;--teal:#2dd4bf;
+        --ink:#cfe3f5;--muted:#6d829e;--amber:#f5a623;--red:#ef4444;--green:#34d399;
+        --mono:'DejaVu Sans Mono',ui-monospace,Menlo,Consolas,monospace;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#0d1830,var(--bg));color:var(--ink);
+       font-family:var(--mono);font-size:13px}
+  header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);
+         background:linear-gradient(90deg,#0b1220,transparent)}
+  header h1{font-size:15px;letter-spacing:2px;margin:0;color:#eaf4ff;text-transform:uppercase;font-weight:600}
+  header h1 span{color:var(--cyan)}
+  nav{display:flex;gap:6px;margin-left:10px}
+  nav a{font-size:11px;letter-spacing:1px;padding:5px 11px;border:1px solid var(--line);border-radius:4px;
+        color:var(--muted);text-decoration:none;text-transform:uppercase}
+  nav a.on{color:#04121f;background:var(--cyan);border-color:var(--cyan);font-weight:700}
+  .tag{font-size:10px;letter-spacing:1px;padding:3px 8px;border:1px solid var(--line);border-radius:3px;color:var(--muted)}
+  .tag.live{color:var(--teal);border-color:#164a44}
+  .tag.warn{color:var(--amber);border-color:#5a4210}
+  .tag.err{color:var(--red);border-color:#5a1414}
+  .wrap{padding:16px 22px;max-width:1180px;margin:0 auto}
+  .banner{font-size:11px;color:var(--ink);line-height:1.55;border-left:3px solid var(--amber);
+          padding:9px 12px;background:#160f04;margin-bottom:14px;border-radius:4px}
+  .banner b{color:var(--amber)}
+  .prodbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .prodbar .grp{font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .prodbar button{font-family:var(--mono);font-size:11px;letter-spacing:1px;padding:6px 12px;border-radius:5px;
+              border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+  .prodbar button.on{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 0 1px #22d3ee44 inset}
+  .prodinfo{font-size:10px;color:var(--muted);line-height:1.5;margin-bottom:12px;border-left:2px solid #164a44;
+            padding:6px 10px;background:#04140f;border-radius:4px}
+  .prodinfo b{color:var(--teal)}
+  .stdwarn{font-size:11px;color:var(--ink);line-height:1.5;border-left:3px solid var(--red);
+           padding:8px 11px;background:#180808;margin-bottom:12px;border-radius:4px;display:none}
+  .stdwarn b{color:var(--red)}
+  .sel{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+  .sel button{font-family:var(--mono);font-size:12px;letter-spacing:1px;padding:8px 14px;border-radius:5px;
+              border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+  .sel button.on{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 0 1px #22d3ee44 inset}
+  .sel button.nodata{opacity:.55}
+  .sel .grp{font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;align-self:center;margin-right:2px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+        border-radius:6px;padding:12px 14px}
+  .card .k{font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .card .v{font-size:24px;font-weight:700;margin-top:4px}
+  .card .u{font-size:11px;color:var(--muted)}
+  .card .sc{font-size:9px;letter-spacing:1px;color:#4a5d78;margin-top:6px;text-transform:uppercase}
+  .card .sc b{color:var(--teal)}
+  .asof{font-size:9.5px;color:#4a5d78;margin-top:2px;letter-spacing:.3px}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+         border-radius:6px;padding:14px 16px;margin-bottom:14px}
+  .panel h2{font-size:11px;letter-spacing:2px;color:var(--muted);margin:0 0 8px;text-transform:uppercase}
+  .panel h2 .meta{color:#4a5d78;font-size:10px;letter-spacing:1px;margin-left:8px}
+  .panel h2 .sc{color:var(--teal);font-size:10px;letter-spacing:1px;margin-left:8px}
+  .panel h2 .curlbl{color:var(--cyan);font-size:10px;letter-spacing:1px;margin-left:8px}
+  svg{width:100%;height:auto;display:block}
+  .ax{stroke:#122036;stroke-width:1}
+  .axt{font:10px var(--mono);fill:var(--muted)}
+  .gaplbl{font:9px var(--mono);fill:#7d6a3a}
+  .map{height:460px;position:relative;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+  #map{position:absolute;inset:0}
+  .maplibregl-popup-content{background:#05233f;color:#dbeeff;border:1px solid var(--cyan);font-family:var(--mono);font-size:12px;border-radius:5px}
+  .maplibregl-popup-content b{color:#eaf4ff}
+  .maplibregl-popup-tip{border-top-color:#05233f}
+  .mlegend{position:absolute;left:10px;bottom:10px;z-index:5;background:#0b1220e6;border:1px solid var(--line);
+           border-radius:6px;padding:8px 10px;font-size:10px;color:var(--muted);backdrop-filter:blur(4px)}
+  .mlegend .bar{height:9px;width:200px;border-radius:2px;margin:5px 0 3px;
+       background:linear-gradient(90deg,#053061,#4393c3 25%,#f7f7f7 50%,#d6604d 75%,#67001f)}
+  .mlegend .ends{display:flex;justify-content:space-between;color:var(--ink)}
+  /* time bar (mirrors gis.html) */
+  .timebar{position:absolute;left:12px;right:12px;bottom:56px;z-index:5;display:flex;align-items:center;gap:10px;
+           background:#0b1220e6;border:1px solid var(--line);border-radius:6px;padding:8px 12px;backdrop-filter:blur(4px)}
+  .timebar button{font-family:var(--mono);font-size:13px;width:30px;height:26px;border-radius:4px;border:1px solid var(--line);
+                  background:var(--panel);color:var(--ink);cursor:pointer}
+  .timebar button:hover{border-color:var(--cyan);color:var(--cyan)}
+  .timebar input[type=range]{flex:1;accent-color:var(--cyan)}
+  .timebar .wlab{font-size:12px;color:var(--cyan);min-width:74px;text-align:center;letter-spacing:1px}
+  .timebar .st{font-size:10px;min-width:96px;text-align:center}
+  .timebar .st.obs{color:var(--green)}
+  .timebar .st.miss{color:var(--amber)}
+  /* map-state overlay (missing month / no-COG / offline) */
+  .mstate{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:6;display:none;
+          background:#160f04ee;border:1px solid var(--amber);color:var(--amber);border-radius:6px;
+          padding:8px 14px;font-size:12px;letter-spacing:.5px;text-align:center;max-width:70%}
+  .mstate.no-cog{background:#180808ee;border-color:var(--red);color:#ffb4b4}
+  .mstate.loading{background:#04140fee;border-color:#164a44;color:var(--teal)}
+  /* identify panel */
+  .idpanel{position:absolute;right:12px;top:12px;z-index:6;width:340px;background:#0b1220f2;border:1px solid var(--cyan);
+           border-radius:6px;padding:10px 12px;display:none;max-height:calc(100% - 24px);overflow:auto}
+  .idpanel h3{margin:0 0 2px;font-size:11px;letter-spacing:1px;color:#eaf4ff;text-transform:uppercase}
+  .idpanel .sub{font-size:10px;color:var(--muted);margin-bottom:6px;line-height:1.5}
+  .idpanel .val{font-size:12px;color:var(--ink);margin-bottom:4px}
+  .idpanel .val b{font-size:18px;color:var(--cyan)}
+  .idpanel .x{position:absolute;right:8px;top:6px;cursor:pointer;color:var(--muted);font-size:14px}
+  .idpanel .caveat{font-size:10px;color:var(--amber);line-height:1.45;margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
+  .idpanel svg{width:100%;height:110px;display:block;margin-top:4px}
+  .idpanel .curbtn{font-family:var(--mono);font-size:10px;letter-spacing:.5px;padding:4px 8px;border-radius:4px;
+                   border:1px solid var(--line);background:var(--panel);color:var(--cyan);cursor:pointer;margin-top:6px}
+  .state{padding:26px 18px;text-align:center;color:var(--muted);line-height:1.6}
+  .state.err{border-left:3px solid var(--red);background:#180808;text-align:left;padding:14px 16px}
+  .state.err b{color:var(--red)}
+  .state code{color:var(--cyan);background:#04121f;padding:1px 5px;border-radius:3px}
+  .prov{font-size:10px;color:#4a5d78;line-height:1.5;margin-top:8px;letter-spacing:.3px}
+  .prov b{color:var(--muted)}
+  .dlbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .dlbar a,.dlbar button{font-family:var(--mono);font-size:10px;letter-spacing:.5px;padding:5px 10px;border-radius:4px;
+       border:1px solid var(--line);background:var(--panel);color:var(--cyan);cursor:pointer;text-decoration:none}
+  .dlbar a:hover,.dlbar button:hover{border-color:var(--cyan)}
+</style>
+</head>
+<body data-product-page="basin_storage">
+<header>
+  <h1>Basin <span>Storage</span></h1>
+  <nav>
+    <a href="/">Basin Kinematics</a>
+    <a href="/quantity.html">Water Quantity</a>
+    <a href="/quality.html">Water Quality</a>
+    <a href="/alarms.html">Alarms</a>
+    <a href="/gis.html">GIS / Raster</a>
+    <a href="/basin_storage.html" class="on">Basin Storage</a>
+    <a href="/climate.html">Climate</a>
+    <a href="/northern_lakes.html">Northern Lakes</a>
+  </nav>
+  <span style="flex:1"></span>
+  <span class="tag" id="srcTag">GRACE · TWSA · CRI</span>
+  <span class="tag" id="clsTag"></span>
+</header>
+
+<div class="wrap">
+  <!-- Effective-support warning banner: ALWAYS visible -->
+  <div class="banner" id="banner">
+    <b>Effective support — read first:</b> The plotted quantity is
+    <b>Total Water Storage Anomaly (TWSA)</b> — the sum of surface water, soil moisture, snow/ice and
+    groundwater — it is <b>NOT groundwater and NOT reservoir storage</b>. Series are a
+    <b>SATELLITE_RETRIEVAL</b>. GRACE/GRACE-FO mascons <b>do NOT resolve individual reservoirs</b>:
+    displayed on a <b>0.5° grid</b>, but the effective independent support is only
+    <b>~3° mascons</b>. A map click returns the value of the <b>0.5° display cell under the cursor
+    (it matches the map)</b> plus the <b>~3° mascon spatial mean</b> as context — under CRI the cells
+    within a mascon are redistributed and differ, so the two can disagree; it is <b>still not an
+    independent point measurement</b>. Missing months (e.g. the 2017–18 GRACE/GRACE-FO gap) are shown as an explicit
+    <b>no-observation</b> state — never infilled, interpolated or bled from a neighbouring month.
+  </div>
+
+  <!-- PRODUCT SELECTOR (CRI default / standard expert) -->
+  <div class="prodbar">
+    <span class="grp">Product</span>
+    <button id="p_cri" class="on" data-product="cri">CRI (default)</button>
+    <button id="p_std" data-product="standard">Standard (expert)</button>
+    <span class="tag" id="prodTag"></span>
+  </div>
+  <div class="prodinfo" id="prodinfo">
+    <b>JPL GRACE/GRACE-FO RL06.3Mv04 — CRI-filtered.</b>
+    Total Water Storage Anomaly with JPL Coastline Resolution Improvement applied.
+    Displayed on a 0.5° grid; effective independent support is approximately 3° mascons.
+    <span id="crinote">CRI reduces leakage between land and ocean signals in coastal mascons.
+    It does not increase GRACE's native spatial resolution.</span>
+  </div>
+  <div class="stdwarn" id="stdwarn">
+    <b>Unfiltered expert product.</b> Coastal mascons may contain mixed land and ocean mass signals.
+  </div>
+
+  <!-- SPATIAL MONTHLY TWSA MAP -->
+  <div class="panel">
+    <h2>Monthly TWSA raster <span class="sc">SATELLITE_RETRIEVAL</span>
+      <span class="meta" id="mapmeta">fixed zero-centred diverging scale</span></h2>
+    <div class="map">
+      <div id="map"></div>
+      <div class="mstate" id="mstate"></div>
+      <div class="idpanel" id="idpanel">
+        <span class="x" id="id_close">✕</span>
+        <h3 id="id_title">Mascon identify</h3>
+        <div class="sub" id="id_sub"></div>
+        <div class="val" id="id_val"></div>
+        <div id="id_meta" class="sub"></div>
+        <button class="curbtn" id="id_showcurve">Show this mascon's time series ↓</button>
+        <div id="id_chartlbl" class="sub" style="display:none;font-size:10px;color:#6d829e">
+          mascon-level (~3°) monthly series — NOT the 0.5° cell value above</div>
+        <svg id="id_chart" viewBox="0 0 320 110" preserveAspectRatio="none"></svg>
+        <div class="caveat" id="id_caveat"></div>
+      </div>
+      <div class="timebar" id="timebar">
+        <button id="tb_prev" title="Previous month">◀</button>
+        <button id="tb_play" title="Play / pause">▶</button>
+        <button id="tb_next" title="Next month">▶▶</button>
+        <input type="range" id="tb_slider" min="0" max="0" value="0"/>
+        <span class="wlab" id="tb_lab">—</span>
+        <span class="st" id="tb_status"></span>
+      </div>
+      <div class="mlegend">
+        <div>TWSA (cm EWH) — fixed diverging, zero-centred</div>
+        <div class="bar"></div>
+        <div class="ends"><span id="lg_lo">−40 (drier)</span><span>0</span><span id="lg_hi">+40 (wetter)</span></div>
+        <div style="margin-top:5px;color:#8aa">Africa GRACE clip · outside-continent &amp; missing months are transparent</div>
+      </div>
+    </div>
+    <div class="prov">The colour scale is <b>fixed across all months and symmetric about zero</b> (no
+      per-frame autoscale), so a colour means the same anomaly in every month. Sampling is nearest-neighbour
+      on a 0.5° grid; CRI is a coastal <b>leakage correction, not downscaling</b>. Click the map to read the
+      <b>0.5° cell value (matches the map)</b> and its supporting ~3° mascon. <span id="raster_dl"></span></div>
+  </div>
+
+  <!-- REGION SELECTOR + regional/mascon curves -->
+  <div class="sel" id="sel"><span class="grp">loading regions…</span></div>
+  <div id="content"></div>
+</div>
+
+<script>
+const SVG="http://www.w3.org/2000/svg";
+function el(t,a){const e=document.createElementNS(SVG,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
+function esc(s){return String(s==null?"":s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+
+// ---- global product state (drives EVERY map/chart/identify/download call) ----
+let PRODUCT="cri";                 // 'cri' (default) | 'standard'
+function pq(sep){return (sep||"?")+"product="+encodeURIComponent(PRODUCT);}
+
+// Fixed diverging TWSA colour (matches config/grace_tiles.yaml control points).
+// dry (-) deep blue -> white (0) -> wet (+) deep red. Legend limit from API metadata.
+let LEGEND_LIMIT=40;               // cm; overwritten from /rasters/{month}.legend (never per-frame)
+function lerp(a,b,t){return Math.round(a+(b-a)*t);}
+function hex(r,g,b){return "#"+[r,g,b].map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,"0")).join("");}
+const RAMP=[[-1,[5,48,97]],[-0.5,[67,147,195]],[0,[247,247,247]],[0.5,[214,96,77]],[1,[103,0,31]]];
+function twsaColor(v){
+  if(v==null||isNaN(v))return "#2a3345";                      // no data -> neutral slate (never on the scale)
+  let t=Math.max(-1,Math.min(1,v/LEGEND_LIMIT));
+  for(let i=0;i<RAMP.length-1;i++){const a=RAMP[i],b=RAMP[i+1];
+    if(t>=a[0]&&t<=b[0]){const k=(t-a[0])/(b[0]-a[0]||1);
+      return hex(lerp(a[1][0],b[1][0],k),lerp(a[1][1],b[1][1],k),lerp(a[1][2],b[1][2],k));}}
+  return "#f7f7f7";
+}
+
+// =========================================================================== //
+// SPATIAL MAP (MapLibre): raster tiles per month + product, boundaries, slider
+// =========================================================================== //
+let MAP=null, MAP_READY=false;
+let AVAIL=[], AVAIL_BY={}, curIdx=0, playTimer=null;
+const RASTER_LAYER_ID="grace-twsa", RASTER_SRC_ID="grace-twsa-src";
+
+function mstate(kind,msg){
+  const e=document.getElementById("mstate");
+  e.className="mstate"+(kind?(" "+kind):"");
+  if(!kind){e.style.display="none";return;}
+  e.style.display="block";e.innerHTML=msg;
+}
+
+// The tile template we drive the raster source with (self-built, product-aware).
+function tileTemplate(month){
+  return location.origin+`/api/v1/tiles/grace/twsa/${month}/{z}/{x}/{y}.png`+pq("?");
+}
+
+// Probe whether a COG actually exists on THIS node for an observed month.
+// The tile endpoint returns 200 (a real/empty PNG) for observed+present or a
+// missing month, but 404 when the month is observed yet the COG binary is absent
+// (fresh node, gitignored COGs) -- distinct from "missing month".
+async function probeTile(month){
+  try{
+    const r=await fetch(location.origin+`/api/v1/tiles/grace/twsa/${month}/0/0/0.png`+pq("?"),
+      {method:"GET",cache:"no-store"});
+    if(r.status===404)return "no_cog";
+    if(!r.ok)return "error";
+    return "ok";
+  }catch(e){return "offline";}
+}
+
+function removeRaster(){
+  if(MAP&&MAP.getLayer(RASTER_LAYER_ID))MAP.removeLayer(RASTER_LAYER_ID);
+  if(MAP&&MAP.getSource(RASTER_SRC_ID))MAP.removeSource(RASTER_SRC_ID);
+}
+function setRaster(month){
+  if(!MAP||!MAP_READY)return;
+  removeRaster();
+  MAP.addSource(RASTER_SRC_ID,{type:"raster",tiles:[tileTemplate(month)],tileSize:256});
+  // insert BELOW the vector boundary lines so basin/subbasin outlines stay visible
+  const before=MAP.getLayer("basin-line")?"basin-line":undefined;
+  MAP.addLayer({id:RASTER_LAYER_ID,type:"raster",source:RASTER_SRC_ID,
+    paint:{"raster-opacity":0.85,"raster-resampling":"nearest"}},before);
+}
+
+// Show the raster/no-data state for the month at slider index i (never bleed).
+async function showMonth(i){
+  if(!AVAIL.length)return;
+  i=Math.max(0,Math.min(AVAIL.length-1,i));curIdx=i;
+  const a=AVAIL[i], month=a.month;
+  document.getElementById("tb_lab").textContent=month;
+  document.getElementById("tb_slider").value=i;
+  const st=document.getElementById("tb_status");
+  document.getElementById("mapmeta").textContent=`month ${month} · fixed ±${LEGEND_LIMIT} cm scale`;
+  refreshRasterDl();
+  if(!a.observed){
+    // MISSING month: remove the raster, show explicit no-observation state.
+    removeRaster();
+    st.className="st miss";st.textContent="● no observation";
+    mstate("","");
+    const e=document.getElementById("mstate");e.className="mstate";e.style.display="block";
+    e.innerHTML="No GRACE observation for this month<br><span style='font-size:10px;color:#c9a24a'>"+
+      esc(a.quality_flags&&a.quality_flags.reason?a.quality_flags.reason:"month absent from the GRACE/GRACE-FO record")+
+      " — not infilled, not interpolated</span>";
+    return;
+  }
+  st.className="st obs";st.textContent="● observed";
+  // observed: probe the COG, then either draw tiles or degrade honestly.
+  mstate("loading","loading raster…");
+  const probe=await probeTile(month);
+  if(AVAIL[curIdx].month!==month)return;   // slider moved on: abandon stale result
+  if(probe==="no_cog"){
+    removeRaster();
+    mstate("no-cog","Raster not available on this node for "+esc(month)+
+      "<br><span style='font-size:10px'>COGs are durable/gitignored — run build_grace_podaac.py. "+
+      "This is distinct from a missing observation.</span>");
+    return;
+  }
+  if(probe==="offline"){removeRaster();
+    mstate("no-cog","Tile endpoint unreachable — GRACE API offline.");return;}
+  if(probe==="error"){removeRaster();
+    mstate("no-cog","Tile endpoint error for "+esc(month)+".");return;}
+  mstate("","");
+  setRaster(month);
+}
+
+function stopPlay(){if(playTimer){clearInterval(playTimer);playTimer=null;
+  document.getElementById("tb_play").textContent="▶";}}
+function togglePlay(){
+  if(playTimer){stopPlay();return;}
+  document.getElementById("tb_play").textContent="⏸";
+  playTimer=setInterval(()=>{let n=curIdx+1;if(n>AVAIL.length-1)n=0;showMonth(n);},1600);
+}
+
+const HALAIB_DISPUTED_NAMES=["مصر-مثلثحلايب","السودان-مثلثحلايب"];
+function suppressHalaibTriangle(m){
+  for(const id of ["boundary_country_outline","boundary_country_inner"]){
+    const layer=m.getLayer(id);
+    if(layer){m.setFilter(id,["all",layer.filter,["!in","disputed_name",...HALAIB_DISPUTED_NAMES]]);}
+  }
+}
+function addEgyptianPositionBoundary(m){
+  suppressHalaibTriangle(m);
+  m.addSource("egypt-sudan-22n",{type:"geojson",data:"/gis/egypt_sudan_boundary_22n.geojson"});
+  m.addLayer({id:"egypt-sudan-22n",type:"line",source:"egypt-sudan-22n",
+    paint:{"line-color":"#606060","line-width":["interpolate",["linear"],["zoom"],3,1,6,1.5]}});
+}
+function initMap(){
+  MAP=new maplibregl.Map({container:"map",
+    style:"https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+    center:[20,2],zoom:2.5,attributionControl:true});  // continental Africa (GRACE raster covers all Africa)
+  MAP.addControl(new maplibregl.NavigationControl(),"top-right");
+  MAP.on("load",async()=>{
+    addEgyptianPositionBoundary(MAP);
+    // Nile basin + subbasin boundary overlays (optional; skip gracefully).
+    try{
+      const [basin,sub]=await Promise.all([
+        fetch("/gis/nile_basin.geojson").then(r=>r.ok?r.json():Promise.reject()),
+        fetch("/gis/nile_subbasins.geojson").then(r=>r.ok?r.json():Promise.reject()),
+      ]);
+      MAP.addSource("basin",{type:"geojson",data:basin});
+      MAP.addSource("sub",{type:"geojson",data:sub});
+      MAP.addLayer({id:"sub-line",type:"line",source:"sub",
+        paint:{"line-color":"#274063","line-width":1}});
+      MAP.addLayer({id:"basin-line",type:"line",source:"basin",
+        paint:{"line-color":"#3a5a80","line-width":1.4}});
+    }catch(e){/* boundaries optional */}
+    // OPTIONAL mascon-boundary overlay: no list-geometry endpoint is exposed by the
+    // API, so we skip a full-grid overlay and instead draw the identified mascon's
+    // support box on click (mascon-highlight source below). Skips gracefully.
+    MAP.addSource("mascon-hl",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+    MAP.addLayer({id:"mascon-hl-fill",type:"fill",source:"mascon-hl",
+      paint:{"fill-color":"#22d3ee","fill-opacity":0.08}});
+    MAP.addLayer({id:"mascon-hl-line",type:"line",source:"mascon-hl",
+      paint:{"line-color":"#22d3ee","line-width":2,"line-dasharray":[2,1]}});
+    MAP_READY=true;
+    MAP.on("click",onMapClick);
+    MAP.getCanvas().style.cursor="crosshair";
+    if(AVAIL.length)showMonth(curIdx);
+  });
+}
+
+// ---- availability drives slider bounds + missing months + legend limit ----
+async function loadAvailability(){
+  stopPlay();
+  let r;
+  try{r=await fetch("/api/v1/grace/rasters/availability"+pq("?"));}
+  catch(e){mapAvailError("GRACE API offline (availability).");return false;}
+  if(r.status===503){mapAvailError(await detail(r));return false;}
+  if(!r.ok){mapAvailError("availability endpoint returned HTTP "+r.status+".");return false;}
+  const j=await r.json();
+  AVAIL=j.availability||[];AVAIL_BY={};AVAIL.forEach(a=>AVAIL_BY[a.month]=a);
+  document.getElementById("prodTag").textContent=
+    (j.product&&j.product.product_version?("v"+j.product.product_version+" · "):"")+
+    (j.record_start||"?")+"→"+(j.record_end||"?");
+  document.getElementById("prodTag").className="tag live";
+  const sl=document.getElementById("tb_slider");
+  sl.min=0;sl.max=Math.max(0,AVAIL.length-1);
+  // default to the latest observed month
+  let idx=AVAIL.length-1;for(let k=AVAIL.length-1;k>=0;k--){if(AVAIL[k].observed){idx=k;break;}}
+  curIdx=idx;sl.value=idx;
+  // fetch the FIXED legend limit from an observed month's metadata (never per-frame)
+  await loadLegendLimit(idx);
+  if(MAP_READY)showMonth(idx);
+  return true;
+}
+function mapAvailError(msg){
+  AVAIL=[];mstate("no-cog",esc(msg));
+  document.getElementById("tb_status").textContent="";
+  document.getElementById("prodTag").className="tag err";
+  document.getElementById("prodTag").textContent="unavailable";
+}
+async function loadLegendLimit(idx){
+  // Use the raster-metadata legend range (config-owned); DO NOT autoscale per frame.
+  const obs=AVAIL.filter(a=>a.observed);
+  const m=(AVAIL[idx]&&AVAIL[idx].observed)?AVAIL[idx].month:(obs.length?obs[obs.length-1].month:null);
+  if(!m)return;
+  try{
+    const meta=await fetch(`/api/v1/grace/rasters/${m}`+pq("?")).then(r=>r.ok?r.json():null);
+    if(meta&&meta.legend&&meta.legend.symmetric_limit_cm){
+      LEGEND_LIMIT=+meta.legend.symmetric_limit_cm;
+      document.getElementById("lg_lo").textContent="−"+LEGEND_LIMIT+" (drier)";
+      document.getElementById("lg_hi").textContent="+"+LEGEND_LIMIT+" (wetter)";
+    }
+  }catch(e){/* keep default 40 */}
+}
+
+// ---- map click -> /identify (mascon-supported, NEVER a point measurement) ----
+let ID_MASCON=null;                 // last identified mascon_id (for the curve)
+async function onMapClick(e){
+  if(!AVAIL.length)return;
+  const {lng,lat}=e.lngLat;const month=AVAIL[curIdx].month;
+  const panel=document.getElementById("idpanel");panel.style.display="block";
+  document.getElementById("id_title").textContent="Mascon identify";
+  document.getElementById("id_sub").textContent=`${lat.toFixed(3)}°N, ${lng.toFixed(3)}°E · ${month} · querying…`;
+  document.getElementById("id_val").textContent="";
+  document.getElementById("id_meta").textContent="";
+  document.getElementById("id_chart").innerHTML="";
+  document.getElementById("id_chartlbl").style.display="none";
+  document.getElementById("id_caveat").textContent="";
+  document.getElementById("id_showcurve").style.display="none";
+  let j;
+  try{j=await fetch(`/api/v1/grace/identify?month=${month}&lon=${lng.toFixed(5)}&lat=${lat.toFixed(5)}`+pq("&"))
+        .then(r=>r.ok?r.json():Promise.reject(r));}
+  catch(err){document.getElementById("id_sub").textContent="identify failed (API offline / error).";return;}
+  if(!j.in_basin){
+    document.getElementById("id_sub").textContent=`${lat.toFixed(3)}°N, ${lng.toFixed(3)}°E · ${month}`;
+    document.getElementById("id_val").innerHTML=`<span style="color:#f5a623">Outside the Africa GRACE clip</span>`;
+    document.getElementById("id_meta").textContent=j.reason||"no mascon coverage";
+    clearMasconHighlight();ID_MASCON=null;return;
+  }
+  ID_MASCON=j.mascon_id;
+  const isCRI=(j.product&&j.product.coastline_resolution_improvement);
+  document.getElementById("id_sub").innerHTML=
+    `mascon <b style="color:#22d3ee">#${esc(j.mascon_id)}</b> · ${esc(month)} · `+
+    `<span style="color:#8aa">${isCRI?"CRI":"standard"}</span>`;
+  // PRIMARY = the clicked 0.5° DISPLAY CELL (matches the tile under the cursor).
+  const cell=(j.twsa==null)?null:j.twsa;
+  const mmean=(j.mascon_mean_twsa==null)?null:j.mascon_mean_twsa;
+  const unc=(j.uncertainty==null||j.uncertainty==="unavailable")?null:j.uncertainty;
+  if(!j.observed||cell==null){
+    const why=(j.cell_value_status==="cog_unavailable_on_node")
+      ?"cell raster not present on this node":(j.reason||"month not observed");
+    document.getElementById("id_val").innerHTML=
+      `<span style="color:#f5a623">Cell value unavailable</span> `+
+      `<span style="color:#6d829e;font-size:11px">(${esc(why)})</span>`+
+      (mmean!=null?`<br><span style="color:#6d829e;font-size:11px">mascon mean (~3°): `+
+        `${mmean>0?"+":""}${(+mmean).toFixed(2)} cm</span>`:"");
+  }else{
+    // cell value (matches the map) + the mascon spatial mean as labelled context.
+    let html=`<span style="color:#6d829e;font-size:11px">cell (matches map)</span> `+
+      `TWSA <b style="color:${twsaColor(cell)}">${cell>0?"+":""}${(+cell).toFixed(2)}</b> cm`;
+    if(mmean!=null){
+      const div=Math.abs(cell-mmean);
+      html+=`<br><span style="color:#6d829e;font-size:11px">mascon mean (~3° context): `+
+        `${mmean>0?"+":""}${(+mmean).toFixed(2)} cm`+
+        (unc!=null?` ± ${(+unc).toFixed(2)}`:"")+
+        (isCRI&&div>1?` · CRI redistributes ${div.toFixed(1)} cm within this mascon`:"")+
+        `</span>`;
+    }
+    document.getElementById("id_val").innerHTML=html;
+  }
+  const regs=(j.intersecting_regions&&j.intersecting_regions.length)?j.intersecting_regions.join(", "):"—";
+  document.getElementById("id_meta").innerHTML=
+    `0.5° display cell · effective support ~${esc(j.effective_support_degrees)}° mascon · `+
+    `baseline ${esc(j.baseline_period||"—")}<br>intersecting regions: ${esc(regs)}`;
+  document.getElementById("id_caveat").textContent=
+    j.caveat||(`CRI-redistributed 0.5° display cell within mascon ${j.mascon_id}; effective `+
+    "independent support is ~3° mascons; NOT an independent point observation. "+
+    "TWSA is total water storage, not groundwater; CRI is a coastal leakage correction, not downscaling.");
+  document.getElementById("id_showcurve").style.display="inline-block";
+  document.getElementById("id_showcurve").textContent=`Show mascon #${j.mascon_id} (~3°) time series ↓`;
+  // draw the mascon support from its bbox (via the mascon timeseries endpoint)
+  await highlightMascon(j.mascon_id);
+}
+
+// Highlight the mascon's support box; the ONLY mascon geometry the API exposes is
+// the bbox on /mascons/{id}/timeseries (no list-geometry endpoint). Skip if absent.
+async function highlightMascon(mid){
+  try{
+    const j=await fetch(`/api/v1/grace/mascons/${mid}/timeseries`+pq("?")).then(r=>r.ok?r.json():null);
+    if(!j||!j.bbox){clearMasconHighlight();return;}
+    const [x0,y0,x1,y1]=j.bbox;
+    const poly={type:"FeatureCollection",features:[{type:"Feature",properties:{mascon_id:mid},
+      geometry:{type:"Polygon",coordinates:[[[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]]]}}]};
+    if(MAP.getSource("mascon-hl"))MAP.getSource("mascon-hl").setData(poly);
+  }catch(e){clearMasconHighlight();}
+}
+function clearMasconHighlight(){
+  if(MAP&&MAP.getSource("mascon-hl"))
+    MAP.getSource("mascon-hl").setData({type:"FeatureCollection",features:[]});
+}
+document.getElementById("id_close").onclick=()=>{
+  document.getElementById("idpanel").style.display="none";clearMasconHighlight();};
+
+// mascon time-series mini chart (inside identify panel)
+function miniMasconChart(series){
+  const svg=document.getElementById("id_chart");svg.innerHTML="";
+  const pts=series.filter(p=>p.status==="ok"&&p.twsa_cm!=null)
+                  .map(p=>({t:+new Date(p.month+"-01"),v:+p.twsa_cm}));
+  if(!pts.length){svg.appendChild(el("text",{x:160,y:55,class:"axt","text-anchor":"middle"}))
+                     .textContent="no observed months";return;}
+  const W=320,H=110,pL=30,pR=6,pT=8,pB=16;
+  const m=Math.max(...pts.map(p=>Math.abs(p.v)))*1.1||1;
+  const xs=pts.map(p=>p.t),xmin=Math.min(...xs),xmax=Math.max(...xs);
+  const px=x=>pL+(x-xmin)/(xmax-xmin||1)*(W-pL-pR),py=v=>pT+(m-v)/(2*m||1)*(H-pT-pB);
+  [-m,0,m].forEach(v=>{const y=py(v);const z=Math.abs(v)<1e-9;
+    svg.appendChild(el("line",{x1:pL,y1:y,x2:W-pR,y2:y,stroke:z?"#2a4a6a":"#122036","stroke-width":z?1.2:1}));
+    const t=el("text",{x:pL-3,y:y+3,class:"axt","text-anchor":"end"});t.textContent=(v>0?"+":"")+v.toFixed(0);svg.appendChild(t);});
+  let d="";pts.forEach((p,i)=>{d+=(i?"L":"M")+px(p.t)+" "+py(p.v)+" ";});
+  svg.appendChild(el("path",{d,fill:"none",stroke:"#22d3ee","stroke-width":1.6}));
+  pts.forEach(p=>svg.appendChild(el("circle",{cx:px(p.t),cy:py(p.v),r:1.4,fill:"#22d3ee"})));
+}
+document.getElementById("id_showcurve").onclick=async()=>{
+  if(ID_MASCON==null)return;
+  await loadMasconSeriesInPanel(ID_MASCON);           // main-panel mascon curve
+  const j=await fetch(`/api/v1/grace/mascons/${ID_MASCON}/timeseries`+pq("?")).then(r=>r.ok?r.json():null);
+  if(j){document.getElementById("id_chartlbl").style.display="block";miniMasconChart(j.series||[]);}
+};
+
+// =========================================================================== //
+// REGIONAL / MASCON CURVES (kept + connected). CUR_KIND labels which is shown.
+// =========================================================================== //
+function twsaChart(svgId,series,gaps){
+  const svg=document.getElementById(svgId);if(!svg)return;svg.innerHTML="";
+  const W=1100,H=svg.viewBox.baseVal.height,pL=58,pR=16,pT=14,pB=26;
+  const pts=series.map(p=>({t:+new Date(p.date),v:(p.status==="ok"&&p.twsa_cm!=null)?p.twsa_cm:null,
+                            u:p.uncertainty,ok:p.status==="ok"}));
+  const vals=pts.map(p=>p.v).filter(v=>v!=null);
+  if(!vals.length){svg.appendChild(el("text",{x:W/2,y:H/2,class:"axt","text-anchor":"middle"})).textContent="no observed months";return;}
+  const uMax=Math.max(...series.map(p=>p.uncertainty||0),0);
+  let m=Math.max(...vals.map(Math.abs))+uMax; m=m*1.12||1;
+  const ymin=-m,ymax=m;
+  const xs=pts.map(p=>p.t),xmin=Math.min(...xs),xmax=Math.max(...xs);
+  const px=x=>pL+(x-xmin)/(xmax-xmin||1)*(W-pL-pR);
+  const py=y=>pT+(ymax-y)/(ymax-ymin||1)*(H-pT-pB);
+  (gaps||[]).forEach(g=>{
+    const gs=+new Date(g.period_start+"-01"), ge=+new Date(g.period_end+"-01");
+    const x1=px(Math.max(xmin,gs)),x2=px(Math.min(xmax,ge));
+    if(x2<=x1)return;
+    svg.appendChild(el("rect",{x:x1,y:pT,width:Math.max(2,x2-x1),height:H-pT-pB,
+      fill:"#f5a623","fill-opacity":0.07,stroke:"#5a4210","stroke-dasharray":"2 3","stroke-width":0.8}));
+    const gl=el("text",{x:(x1+x2)/2,y:pT+11,class:"gaplbl","text-anchor":"middle"});gl.textContent="gap";svg.appendChild(gl);
+  });
+  for(let i=0;i<=4;i++){const v=ymin+(ymax-ymin)*i/4;const y=py(v);
+    const zero=Math.abs(v)<1e-9;
+    svg.appendChild(el("line",{x1:pL,y1:y,x2:W-pR,y2:y,class:"ax",stroke:zero?"#2a4a6a":"#122036","stroke-width":zero?1.4:1}));
+    const t=el("text",{x:pL-6,y:y+3,class:"axt","text-anchor":"end"});t.textContent=(v>0?"+":"")+v.toFixed(1);svg.appendChild(t);}
+  const y0=new Date(xmin).getFullYear(),y1=new Date(xmax).getFullYear();
+  for(let yr=y0;yr<=y1;yr+=(y1-y0>12?4:2)){const x=px(+new Date(yr+"-01-01"));if(x<pL)continue;
+    svg.appendChild(el("line",{x1:x,y1:pT,x2:x,y2:H-pB,class:"ax"}));
+    const t=el("text",{x:x,y:H-8,class:"axt","text-anchor":"middle"});t.textContent=yr;svg.appendChild(t);}
+  let run=[];const flushBand=()=>{
+    if(run.length>1){
+      let up="",dn="";
+      run.forEach((p,i)=>{const X=px(p.t),U=p.u||0;up+=(i?"L":"M")+X+" "+py(p.v+U)+" ";});
+      for(let i=run.length-1;i>=0;i--){const p=run[i],X=px(p.t),U=p.u||0;dn+="L"+X+" "+py(p.v-U)+" ";}
+      if(run.some(p=>p.u))svg.appendChild(el("path",{d:up+dn+"Z",fill:"#22d3ee","fill-opacity":0.10,stroke:"none"}));
+    }
+    run=[];
+  };
+  pts.forEach(p=>{if(p.v!=null)run.push(p);else flushBand();});flushBand();
+  let d="",pen=false;
+  pts.forEach(p=>{if(p.v==null){pen=false;return;}const X=px(p.t),Y=py(p.v);d+=(pen?"L":"M")+X+" "+Y+" ";pen=true;});
+  svg.appendChild(el("path",{d,fill:"none",stroke:"#22d3ee","stroke-width":1.8}));
+  pts.forEach(p=>{if(p.v==null)return;svg.appendChild(el("circle",{cx:px(p.t),cy:py(p.v),r:1.6,fill:"#22d3ee"}));});
+}
+
+const METRIC_LABEL={
+  trend:"Trend", linear_trend:"Trend", trend_cm_per_yr:"Trend",
+  change_12mo:"12-month change", change_12_month:"12-month change",
+  percentile:"Historical percentile", historical_percentile:"Historical percentile",
+  seasonal_anomaly:"Latest seasonal anomaly", latest_seasonal_anomaly:"Latest seasonal anomaly",
+};
+function mlabel(k){return METRIC_LABEL[k]||k.replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());}
+function fmtVal(v){return (v>0?"+":"")+(+v).toFixed(2);}
+function metricCards(metrics){
+  if(!metrics.length)return "";
+  return metrics.map(mt=>{
+    const u=(mt.uncertainty!=null)?` <span style="color:var(--muted);font-size:13px">± ${(+mt.uncertainty).toFixed(2)}</span>`
+                                  :` <span style="color:var(--muted);font-size:13px">± —</span>`;
+    const df=(mt.derived_from&&mt.derived_from.length)?mt.derived_from.join(", "):"—";
+    return `<div class="card">
+      <div class="k">${esc(mlabel(mt.metric))}</div>
+      <div class="v">${fmtVal(mt.value)}${u}</div>
+      <div class="u">${esc(mt.unit||"")}</div>
+      <div class="sc"><b>DERIVED</b> · from ${esc(df)}</div>
+      <div class="asof">as of ${esc(mt.as_of||"—")}</div>
+    </div>`;
+  }).join("");
+}
+
+function errState(msg){
+  return `<div class="panel"><div class="state err">
+    <b>GRACE regional data not available.</b><br>${esc(msg)}<br><br>
+    The regional TWSA products have not been ingested into the observatory DB for this product.
+    Populate them with:<br><code>python scripts/build_grace_regional.py --start 2004-01 --end 2024-12</code>
+    <br>then rebuild the DB. No chart, metrics or curve are shown because there are
+    <b>no real observations</b> — nothing is fabricated or zero-filled.
+  </div></div>`;
+}
+function loadingState(){return `<div class="panel"><div class="state">loading region…</div></div>`;}
+function noDataState(name){
+  return `<div class="panel"><div class="state">
+    <b style="color:var(--amber)">${esc(name)}</b> is a valid GRACE region but has
+    <b>no stored TWSA months</b> for this product yet.<br>Run <code>build_grace_regional.py</code>.
+    No values are shown (no zeros, no placeholders).</div></div>`;
+}
+
+let REGIONS=[], CUR=null, CUR_KIND="region";   // 'region' | 'mascon'
+
+function provLine(p,extra){
+  const bits=[];
+  if(p){
+    if(p.provider)bits.push(`provider <b>${esc(p.provider)}</b>`);
+    if(p.dataset_version)bits.push(`dataset <b>${esc(p.dataset_version)}</b>`);
+    if(p.processing_version)bits.push(`processing <b>${esc(p.processing_version)}</b>`);
+    if(p.lineage_id!=null)bits.push(`lineage #${esc(p.lineage_id)}`);
+    if(p.git_commit)bits.push(`commit ${esc(String(p.git_commit).slice(0,10))}`);
+  }
+  return `<div class="prov"><b>Provenance:</b> ${bits.length?bits.join(" · "):"—"}${extra?" · "+extra:""}</div>`;
+}
+async function detail(res){try{const j=await res.json();return j.detail||("HTTP "+res.status);}catch(e){return "HTTP "+res.status;}}
+
+// ---- Download helpers (client-side; no filesystem paths ever exposed) ----
+function download(name,text,mime){
+  const blob=new Blob([text],{type:mime||"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function seriesCSV(series){
+  const rows=["month,twsa_cm,uncertainty_cm,status"];
+  (series||[]).forEach(p=>rows.push(
+    `${p.month},${p.twsa_cm==null?"":p.twsa_cm},${p.uncertainty==null?"":p.uncertainty},${p.status||""}`));
+  return rows.join("\n");
+}
+function dlBar(stem){
+  return `<div class="dlbar">
+    <button onclick='window.__dl_series_json()'>Series JSON</button>
+    <button onclick='window.__dl_series_csv()'>Series CSV</button>
+    <button onclick='window.__dl_meta()'>Metadata JSON</button>
+  </div>`;
+}
+
+// =========================================================================== //
+// LOAD A REGION (regional curve) — CUR_KIND='region'
+// =========================================================================== //
+async function loadRegion(id){
+  CUR=id;CUR_KIND="region";
+  document.querySelectorAll(".sel button").forEach(b=>b.classList.toggle("on",b.dataset.id===id));
+  const box=document.getElementById("content");
+  box.innerHTML=loadingState();
+  let sres;
+  try{sres=await fetch(`/api/v1/grace/region/${id}/series`+pq("?"));}
+  catch(e){box.innerHTML=errState("Network error contacting the GRACE API.");return;}
+  if(sres.status===503){box.innerHTML=errState(await detail(sres));return;}
+  if(!sres.ok){box.innerHTML=errState(`series endpoint returned HTTP ${sres.status}.`);return;}
+  const s=await sres.json();
+  const observed=(s.series||[]).filter(p=>p.status==="ok"&&p.twsa_cm!=null);
+  if(!observed.length){box.innerHTML=noDataState(s.name||id);return;}
+
+  let metrics=[];
+  try{const mres=await fetch(`/api/v1/grace/region/${id}/metrics`+pq("?"));
+    if(mres.ok){const mj=await mres.json();metrics=mj.metrics||[];}}catch(e){}
+
+  const latest=observed[observed.length-1];
+  const prod=s.product||{};
+  const cri=!!prod.coastline_resolution_improvement;
+  const supportNote=s.effective_support_note?esc(s.effective_support_note):
+     "GRACE mascon support — basin scale; individual reservoirs are not resolved.";
+  const chartMeta=`baseline ${esc(s.baseline_period||"—")} · ${esc(s.n_months)} obs months · unit ${esc(s.unit||"cm_ewh")}`;
+  const curveLabel=`REGIONAL curve · ${esc(s.name||id)} · ${cri?"CRI":"STANDARD"}`;
+
+  // stash for downloads (no filesystem paths — client-built)
+  window.__CUR_SERIES={stem:`grace_${id}_${PRODUCT}`,name:s.name||id,kind:"region",
+    series:s.series,gaps:s.gaps,product:prod,provenance:s.provenance,
+    unit:s.unit,baseline:s.baseline_period,
+    tile_month:(AVAIL[curIdx]?AVAIL[curIdx].month:null),
+    display_grid_degrees:s.display_grid_degrees,effective_support_degrees:s.effective_support_degrees};
+
+  box.innerHTML=`
+    <div class="cards">
+      <div class="card">
+        <div class="k">Latest TWSA</div>
+        <div class="v" style="color:${twsaColor(latest.twsa_cm)}">${fmtVal(latest.twsa_cm)}${latest.uncertainty!=null?` <span style="color:var(--muted);font-size:13px">± ${(+latest.uncertainty).toFixed(2)}</span>`:""}</div>
+        <div class="u">${esc(s.unit||"cm_ewh")}</div>
+        <div class="sc"><b>SATELLITE_RETRIEVAL</b></div>
+        <div class="asof">as of ${esc(latest.month)}</div>
+      </div>
+      ${metricCards(metrics)}
+    </div>
+
+    <div class="panel">
+      <h2>TWSA anomaly (zero-centred)
+        <span class="sc">SATELLITE_RETRIEVAL</span>
+        <span class="curlbl">${curveLabel}</span>
+        <span class="meta">${chartMeta}</span></h2>
+      <svg id="twsaChart" viewBox="0 0 1100 300" preserveAspectRatio="none"></svg>
+      <div class="prov">Showing the <b>regional</b> area-weighted-mean curve for
+        <b>${esc(s.name||id)}</b> (${cri?"CRI":"standard"} product). Gaps (no-data months) are shaded
+        breaks; the line is never drawn across a <code>no_data</code> month and a missing month is never
+        plotted as 0. This is the whole-region average — click a mascon on the map above to see the
+        native mascon curve (labelled distinctly).</div>
+      ${provLine(s.provenance, "effective support <b>"+esc(s.effective_support||"mascon")+"</b> — "+supportNote)}
+      ${dlBar(`grace_${id}_${PRODUCT}`)}
+    </div>`;
+
+  twsaChart("twsaChart", s.series, s.gaps);
+}
+
+// =========================================================================== //
+// LOAD A MASCON series into the main content panel — CUR_KIND='mascon'
+// =========================================================================== //
+async function loadMasconSeriesInPanel(mid){
+  CUR_KIND="mascon";
+  document.querySelectorAll(".sel button").forEach(b=>b.classList.remove("on"));
+  const box=document.getElementById("content");
+  box.innerHTML=loadingState();
+  let j;
+  try{j=await fetch(`/api/v1/grace/mascons/${mid}/timeseries`+pq("?")).then(r=>r.ok?r.json():Promise.reject(r));}
+  catch(e){box.innerHTML=errState(`mascon ${mid} time series unavailable.`);return;}
+  const prod=j.product||{};const cri=!!prod.coastline_resolution_improvement;
+  const observed=(j.series||[]).filter(p=>p.status==="ok"&&p.twsa_cm!=null);
+  const asSeries=(j.series||[]).map(p=>({date:p.month+"-01",month:p.month,
+    twsa_cm:p.twsa_cm,status:p.status,uncertainty:p.uncertainty_cm}));
+  const latest=observed.length?observed[observed.length-1]:null;
+  const curveLabel=`MASCON curve · #${esc(mid)} · ${cri?"CRI":"STANDARD"}`;
+
+  window.__CUR_SERIES={stem:`grace_mascon_${mid}_${PRODUCT}`,name:`mascon #${mid}`,kind:"mascon",
+    series:asSeries,gaps:[],product:prod,provenance:{},unit:j.unit,baseline:prod.baseline_period,
+    tile_month:(AVAIL[curIdx]?AVAIL[curIdx].month:null),bbox:j.bbox,
+    display_grid_degrees:j.display_grid_degrees,effective_support_degrees:j.effective_support_degrees};
+
+  box.innerHTML=`
+    <div class="cards">
+      <div class="card">
+        <div class="k">Latest mascon TWSA</div>
+        <div class="v" style="color:${latest?twsaColor(latest.twsa_cm):'#6d829e'}">${latest?fmtVal(latest.twsa_cm):"—"}</div>
+        <div class="u">${esc(j.unit||"cm_ewh")}</div>
+        <div class="sc"><b>SATELLITE_RETRIEVAL</b> · mascon #${esc(mid)}</div>
+        <div class="asof">as of ${esc(latest?latest.month:"—")}</div>
+      </div>
+      <div class="card">
+        <div class="k">Support</div>
+        <div class="v" style="font-size:18px">~${esc(j.effective_support_degrees)}°</div>
+        <div class="u">display grid ${esc(j.display_grid_degrees)}° · ${esc(j.area_km2?Math.round(j.area_km2):"—")} km²</div>
+        <div class="sc">MASCON-SUPPORTED, not a point</div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Mascon native TWSA
+        <span class="sc">SATELLITE_RETRIEVAL</span>
+        <span class="curlbl">${curveLabel}</span>
+        <span class="meta">${esc(j.n_months)} obs months · unit ${esc(j.unit||"cm_ewh")}</span></h2>
+      <svg id="twsaChart" viewBox="0 0 1100 300" preserveAspectRatio="none"></svg>
+      <div class="prov">Showing the <b>native mascon</b> series for <b>#${esc(mid)}</b> (${cri?"CRI":"standard"}).
+        This is a single ~3° mascon, <b>not</b> a whole-region average and <b>not</b> a point.
+        <button class="curbtn" onclick="returnToBasin()">← Return to whole Nile Basin</button></div>
+      ${dlBar(`grace_mascon_${mid}_${PRODUCT}`)}
+    </div>`;
+  twsaChart("twsaChart", asSeries, []);
+}
+function returnToBasin(){
+  const first=REGIONS.find(r=>r.kind==="basin"&&r.has_data)||REGIONS.find(r=>r.has_data)||REGIONS[0];
+  if(first)loadRegion(first.region_id);
+}
+
+// ---- download button handlers (operate on the last-loaded curve) ----
+window.__dl_series_json=()=>{const c=window.__CUR_SERIES;if(!c)return;
+  download(`${c.stem}_series.json`,JSON.stringify({name:c.name,kind:c.kind,unit:c.unit,
+    baseline_period:c.baseline,product:c.product,provenance:c.provenance,series:c.series,gaps:c.gaps},null,2));};
+window.__dl_series_csv=()=>{const c=window.__CUR_SERIES;if(!c)return;
+  download(`${c.stem}_series.csv`,seriesCSV(c.series),"text/csv");};
+window.__dl_meta=()=>{const c=window.__CUR_SERIES;if(!c)return;
+  download(`${c.stem}_metadata.json`,JSON.stringify({
+    variable:"total_water_storage_anomaly",source_class:"SATELLITE_RETRIEVAL",
+    note:"TWSA is total water storage, NOT groundwater and NOT reservoir storage. "+
+         "CRI is a coastal leakage correction, not spatial downscaling.",
+    name:c.name,kind:c.kind,unit:c.unit,baseline_period:c.baseline,
+    product:c.product,provenance:c.provenance,
+    display_grid_degrees:c.display_grid_degrees,effective_support_degrees:c.effective_support_degrees,
+    selected_raster_month:c.tile_month,
+    raster_asset_metadata_endpoint:c.tile_month?`/api/v1/grace/rasters/${c.tile_month}?product=${PRODUCT}`:null,
+    bbox:c.bbox||null},null,2));};
+
+// raster asset download link (metadata endpoint for the current month/product; no fs paths)
+function refreshRasterDl(){
+  const m=AVAIL[curIdx]?AVAIL[curIdx].month:null;
+  const e=document.getElementById("raster_dl");
+  if(!m||!AVAIL[curIdx].observed){e.innerHTML="";return;}
+  e.innerHTML=`<a href="/api/v1/grace/rasters/${m}?product=${PRODUCT}" target="_blank">Raster asset metadata (${esc(m)}) ↗</a>`;
+}
+
+// =========================================================================== //
+// PRODUCT SWITCH — rewires EVERY map/chart/identify/download call via ?product=
+// =========================================================================== //
+async function setProduct(p){
+  if(p===PRODUCT)return;
+  PRODUCT=p;
+  document.getElementById("p_cri").classList.toggle("on",p==="cri");
+  document.getElementById("p_std").classList.toggle("on",p==="standard");
+  const std=p==="standard";
+  document.getElementById("stdwarn").style.display=std?"block":"none";
+  document.getElementById("prodinfo").style.display=std?"none":"block";
+  document.getElementById("srcTag").textContent="GRACE · TWSA · "+(std?"STANDARD":"CRI");
+  document.getElementById("idpanel").style.display="none";clearMasconHighlight();
+  // rebuild availability (bounds/missing months are product-specific), then reload curve
+  const ok=await loadAvailability();
+  refreshRasterDl();
+  await reloadRegions();     // has_data is per-product
+  if(!ok)return;
+  if(CUR_KIND==="mascon"&&ID_MASCON!=null)loadMasconSeriesInPanel(ID_MASCON);
+  else if(CUR)loadRegion(CUR);
+}
+document.getElementById("p_cri").onclick=()=>setProduct("cri");
+document.getElementById("p_std").onclick=()=>setProduct("standard");
+
+// =========================================================================== //
+// REGION LIST (product-aware) + bootstrap
+// =========================================================================== //
+async function reloadRegions(){
+  let res;
+  try{res=await fetch("/api/v1/grace/regions"+pq("?"));}
+  catch(e){
+    document.getElementById("sel").innerHTML='<span class="grp" style="color:#f5a623">API offline — start: uvicorn core.api.app:app</span>';
+    document.getElementById("srcTag").className="tag err";return false;}
+  if(res.status===503){
+    document.getElementById("sel").innerHTML='<span class="grp" style="color:#f5a623">GRACE data not ingested</span>';
+    document.getElementById("srcTag").className="tag err";
+    document.getElementById("content").innerHTML=errState(await detail(res));return false;}
+  if(!res.ok){
+    document.getElementById("content").innerHTML=errState(`regions endpoint returned HTTP ${res.status}.`);return false;}
+  REGIONS=await res.json();
+  if(!REGIONS.length){
+    document.getElementById("sel").innerHTML='<span class="grp">no exposed GRACE regions</span>';return false;}
+  const basins=REGIONS.filter(r=>r.kind==="basin"), subs=REGIONS.filter(r=>r.kind==="subbasin");
+  const btn=r=>`<button data-id="${esc(r.region_id)}" class="${r.has_data?"":"nodata"}" title="${r.has_data?r.n_months+" months":"no data"}">`+
+    `${esc(r.name)}${r.has_data?"":" · no data"}</button>`;
+  document.getElementById("sel").innerHTML=
+    `<span class="grp">Regional curve</span>${basins.map(btn).join("")}`+
+    (subs.length?`<span class="grp">Subbasins</span>${subs.map(btn).join("")}`:"");
+  document.querySelectorAll(".sel button").forEach(b=>b.onclick=()=>loadRegion(b.dataset.id));
+  return true;
+}
+
+(async function init(){
+  document.getElementById("clsTag").textContent="SATELLITE_RETRIEVAL";
+  document.getElementById("clsTag").className="tag live";
+  // wire the time slider controls
+  const sl=document.getElementById("tb_slider");
+  sl.oninput=()=>{stopPlay();showMonth(+sl.value);};
+  document.getElementById("tb_prev").onclick=()=>{stopPlay();showMonth(curIdx-1);};
+  document.getElementById("tb_next").onclick=()=>{stopPlay();showMonth(curIdx+1);};
+  document.getElementById("tb_play").onclick=togglePlay;
+
+  initMap();
+  await loadAvailability();
+  refreshRasterDl();
+  const ok=await reloadRegions();
+  if(ok){const first=REGIONS.find(r=>r.kind==="basin"&&r.has_data)||REGIONS.find(r=>r.has_data)||REGIONS[0];
+    if(first)loadRegion(first.region_id);}
+})();
+</script>
+<div class="inwo-brand" aria-label="Hapi — African Water Observatory. Developed and operated by NRIAG and ADMiR">
+  <div class="inwo-brand__project"><div class="inwo-brand__abbr">Hapi</div><div class="inwo-brand__full">African Water Observatory</div></div>
+  <div class="inwo-brand__kicker">Developed and operated by</div>
+  <div class="inwo-brand__lockup"><img class="inwo-brand__nriag" src="/assets/NRIAG_header.png" alt="NRIAG"/><span class="inwo-brand__divider" aria-hidden="true"></span><img class="inwo-brand__admir" src="/assets/ADMiR_header.png" alt="ADMiR"/></div>
+  <div class="inwo-brand__label">NRIAG | ADMiR</div>
+</div>
+<script src="/product-dates.js?v=1"></script>
+<script src="/platform-brand.js?v=1"></script>
+</body>
+</html>

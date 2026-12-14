@@ -1,0 +1,66 @@
+# Hapi -- Volta Basin: the volta deployment of the INWO observatory
+# engine. Selected via INWO_RESERVOIRS; database via INWO_DB=data/inwo_volta.sqlite.
+# bbox = [lon_min, lat_min, lon_max, lat_max] (EPSG:4326).
+#
+# Every asset here ships at status 'observed': the DAHITI satellite water
+# level is real and ingested, fsl_m is the OBSERVED altimetry ceiling (DAHITI
+# frame; design FSL / datum audit pending), and gross_capacity_km3 is a
+# documented design value or null. Storage curves, water quality and SAR area
+# for these basins are documented follow-ups (no fabricated data).
+
+quantity_comparisons:
+  minimum_valid_years_for_five_year_average: 3
+  default_seasonal_year_count: 6
+
+reservoirs:
+
+  BAGRE:
+    dag_label: Bagre Res.
+    display_name: Bagré Reservoir (Bagré Dam, White Volta / Nakambé River)
+    country: Burkina Faso
+    river: White Volta (Nakambé) River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [-0.85, 11.35, -0.6, 11.75]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 235.98                              # OBSERVED altimetry ceiling 2008-07-21..2026-07-31 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # unknown -- documented capacity figures disagree (~1.7 vs ~7 km3)
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: VOLTA
+      nominal_lag_hours: 336                   # rough physical prior; refine
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 943, role: assimilation}   # 580 pts 2008-07-21..2026-07-31; level 226.59..235.98 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Upstream White Volta multipurpose reservoir in Burkina Faso draining south into Lake Volta; altimetry level only and no firm single design-capacity figure, so gross capacity left null.
+
+  VOLTA:
+    dag_label: Lake Volta
+    display_name: Lake Volta (Akosombo Dam, Volta River)
+    country: Ghana
+    river: Volta River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [-2.5, 6.1, 0.6, 9.3]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 84.69                              # OBSERVED altimetry ceiling 2002-01-26..2026-07-23 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 148                 # design gross (Akosombo Dam, Lake Volta)
+      dead_storage_km3: null
+      curve_version: volta_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 97, role: assimilation}   # 630 pts 2002-01-26..2026-07-23; level 71.61..84.69 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Reservoir behind Akosombo Dam (typed 'lake' here) and one of the world's largest by area; altimetry level record only, no storage curve yet, and it is terminal within this list (lower Volta exits to the Gulf of Guinea).
+

@@ -1,0 +1,878 @@
+# INWO dataset_registry seed
+#
+# One block per LOGICAL product (stable across versions), mirroring the
+# config-as-source-of-truth pattern of reservoirs.yaml. build_observatory_db.py
+# reads this file to populate the dataset_registry table, and writes a
+# dataset_lineage + ingestion_run row for each product it ACTUALLY ingests.
+#
+# STRICT RULE: only products that ALREADY have real, ingested data in this repo
+# appear here. GRACE / ERA5 / GWSA products are intentionally ABSENT -- they
+# arrive with their own milestones (their approved config defaults live as
+# comments in config/source_class.yaml). Do NOT pre-register them here.
+#
+# source_class MUST be one of the six values in config/source_class.yaml. The
+# scientific-integrity classification is binding:
+#   - radar altimetry water level -> SATELLITE_RETRIEVAL
+#   - JRC surface area            -> SATELLITE_RETRIEVAL (of area, not storage)
+#   - Sentinel-2 water quality    -> SATELLITE_RETRIEVAL
+#   - hypsometric curves (A->V, level-from-area inversion) -> DERIVED
+#   - regional seismicity catalog -> OBSERVATION (instrumental catalogue)
+#
+# native_support: effective/native spatial support, NOT display resolution.
+# storage_kind: 'tabular' (rows in DB) | 'raster' (asset store) | 'both'.
+# is_anomaly=1 => baseline_period mandatory on every lineage row (none here are
+# anomalies; all are absolute quantities).
+
+version: 1
+
+datasets:
+
+  altimetry_water_level:
+    title: "Reservoir water level from satellite radar altimetry (DAHITI / Hydroweb)"
+    provider: "DAHITI/Hydroweb"          # per-release provider set on each lineage row
+    variable: "water_level"
+    unit: "m"
+    source_class: "SATELLITE_RETRIEVAL"
+    native_support: "point"              # virtual-station footprint over the reservoir
+    temporal_res: "irregular"
+    is_anomaly: 0
+    storage_kind: "tabular"
+    license: null
+    notes: >-
+      Radar-altimetry virtual-station water levels. Ingested into
+      altimetry_readings from data/altimetry/*.csv. One lineage row per station.
+
+  jrc_surface_area:
+    title: "Monthly reservoir surface area from JRC Global Surface Water"
+    provider: "JRC/GSW1_4/MonthlyHistory"
+    variable: "surface_area"
+    unit: "km2"
+    source_class: "SATELLITE_RETRIEVAL"
+    native_support: "reservoir_polygon"  # aggregated over the reservoir ROI (30 m GSW pixels)
+    temporal_res: "monthly"
+    is_anomaly: 0
+    storage_kind: "tabular"
+    license: null
+    notes: >-
+      JRC GSW monthly water area over the reservoir ROI. Ingested into jrc_area.
+
+  hypsometry_curve:
+    title: "Reservoir level-area-volume (hypsometric) curve"
+    provider: "INWO"
+    variable: "level_area_volume"
+    unit: "m/km2/km3"
+    source_class: "DERIVED"              # curve inversion combining area + altimetry (+ DEM/bathymetry)
+    native_support: "reservoir_polygon"
+    temporal_res: "irregular"            # a static rating curve, not a time series
+    is_anomaly: 0
+    storage_kind: "tabular"
+    derived_from: ["altimetry_water_level", "jrc_surface_area"]
+    license: null
+    notes: >-
+      Derived A(H) + V(H) rating curves (per reservoir, versioned) ingested into
+      hypsometry_curve. DERIVED: combines altimetry + JRC area (+ bathymetry/DEM
+      legs where available). One lineage row per (reservoir, curve version).
+
+  water_quality_s2:
+    title: "Sentinel-2 monthly water-quality indices (NDCI / FAI / turbidity / bloom)"
+    provider: "COPERNICUS/S2_SR_HARMONIZED"
+    variable: "water_quality_indices"
+    unit: "dimensionless"                # NDCI/FAI/fractions dimensionless; areas km2 per-column
+    source_class: "SATELLITE_RETRIEVAL"
+    native_support: "s2_20m"
+    temporal_res: "monthly"
+    is_anomaly: 0
+    storage_kind: "tabular"
+    license: null
+    notes: >-
+      Monthly Sentinel-2 SR indices over MNDWI water. Ingested into
+      water_quality. One lineage row per reservoir. Turbidity is a
+      red-reflectance proxy, NOT calibrated SPM.
+
+  water_area_s1:
+    title: "Sentinel-1 SAR monthly water area (dual-pol Otsu)"
+    provider: "COPERNICUS/S1_GRD"
+    variable: "water_area"
+    unit: "km2"
+    source_class: "SATELLITE_RETRIEVAL"
+    native_support: "s1_100m"
+    temporal_res: "monthly"
+    is_anomaly: 0
+    storage_kind: "tabular"
+    license: null
+    notes: >-
+      Monthly Sentinel-1 IW dual-pol (VV AND VH) water area from edge-buffered
+      Otsu thresholds with fixed dB fallbacks, slope and JRC GSW max-extent
+      priors. Cloud/turbidity-independent counterpart of
+      water_quality.water_km2; ingested into water_area_sar. One lineage row
+      per reservoir. Feeds the sentinel1_cross_calibrated_area level fallback.
+
+  ground_truth_altimetry:
+    title: "Hydroweb lake/river altimetry ground-truth series (data_nile)"
+    provider: "Hydroweb (data_nile)"
+    variable: "water_level"
+    unit: "m"
+    source_class: "SATELLITE_RETRIEVAL"
+    native_support: "point"
+    temporal_res: "irregular"
+    is_anomaly: 0
+    storage_kind: "tabular"
+    license: null
+    notes: >-
+      Independent Hydroweb altimetry series used as ground truth. Ingested into
+      ground_truth_altimetry. One lineage row per series file.
+
+  grace_twsa:
+    title: "GRACE/GRACE-FO Total Water Storage Anomaly (JPL mascon, liquid water equivalent thickness)"
+    provider: "JPL"                      # per-release provider (GEE: NASA/GRACE/MASS_GRIDS_V04/MASCON)
+    variable: "lwe_thickness"            # = TWSA; SATELLITE_RETRIEVAL total water storage, NEVER groundwater
+    unit: "cm_ewh"                       # centimetres equivalent water height
+    source_class: "SATELLITE_RETRIEVAL"
+    native_support: "mascon"             # effective mascon support; display grid (0.5deg) is SEPARATE
+    temporal_res: "monthly"
+    is_anomaly: 1                         # => baseline_period mandatory on every lineage row
+    requires_baseline: 1
+    storage_kind: "raster"               # persisted COGs under data/rasters/ (referenced from raster_asset)
+    license: null
+    notes: >-
+      Monthly GRACE (2002-2017) + GRACE-FO (2018-) Total Water Storage Anomaly
+      over the Nile basin from the JPL RL06 mascon product
+      (GEE ImageCollection NASA/GRACE/MASS_GRIDS_V04/MASCON, band lwe_thickness,
+      cm equivalent water height). Ingested by scripts/build_grace.py as one COG
+      per month + STAC-lite item under data/rasters/grace_twsa/, referenced from
+      raster_asset. Re-referenced to the approved anomaly baseline 2004-01/2009-12.
+      SATELLITE_RETRIEVAL of TOTAL water storage -- NOT groundwater. Basin +
+      major-subbasin scale ONLY; the mascon footprint cannot resolve a single
+      reservoir, so GRACE is never presented per-reservoir. The 2017-2018
+      GRACE->GRACE-FO gap and monthly dropouts stay ABSENT (data_gap rows; no
+      infill).
+
+  grace_regional_twsa:
+    title: "GRACE/GRACE-FO regional area-weighted-mean TWSA (basin + major subbasins)"
+    provider: "JPL"                      # spatial aggregate of NASA/GRACE/MASS_GRIDS_V04/MASCON
+    variable: "lwe_thickness"            # same variable/unit as grace_twsa
+    unit: "cm_ewh"
+    source_class: "SATELLITE_RETRIEVAL"  # spatial aggregate of a retrieval -> still a retrieval
+    native_support: "mascon"             # a spatial mean does NOT sharpen resolution
+    temporal_res: "monthly"
+    is_anomaly: 1
+    requires_baseline: 1
+    storage_kind: "tabular"              # grace_regional rows in the DB
+    derived_from: ["grace_twsa"]         # provenance link to the source raster product
+    license: null
+    notes: >-
+      Monthly AREA-WEIGHTED-MEAN GRACE/GRACE-FO TWSA reduced from the SAME
+      grace_twsa source (via GraceProvider) over the basin + major-subbasin masks
+      in config/grace_regions.yaml, re-referenced to the approved baseline
+      2004-01/2009-12. SATELLITE_RETRIEVAL of TOTAL water storage -- NOT
+      groundwater. Basin/subbasin scale ONLY; spatial_support stays 'mascon' (a
+      spatial mean does not improve resolution). Ingested by
+      scripts/build_grace_regional.py into grace_regional. Region-months with no
+      GRACE observation stay ABSENT (no row; no infill); coverage + provider
+      uncertainty propagated honestly (NULL if unknown, never 0).
+
+  grace_regional_metrics:
+    title: "GRACE regional TWSA derived metrics (trend / seasonal anomaly / 12-mo change / percentile)"
+    provider: "INWO"                     # computed in-repo from grace_regional_twsa
+    variable: "twsa_metrics"
+    unit: "mixed"                        # cm/yr, cm, percentile per-metric (unit column is authoritative)
+    source_class: "DERIVED"              # combines >=2 monthly values -> DERIVED
+    native_support: "mascon"
+    temporal_res: "record"               # scalar summaries over the record, not a time series
+    is_anomaly: 0
+    requires_baseline: 0
+    storage_kind: "tabular"              # grace_regional_metric rows in the DB
+    derived_from: ["grace_twsa"]         # binding: metrics derive from the GRACE retrieval
+    license: null
+    notes: >-
+      DERIVED scalar metrics per GRACE region over the observed monthly-mean
+      TWSA series: linear TREND (cm/yr + 1-sigma), seasonal CLIMATOLOGY-based
+      ANOMALY of the latest value, 12-MONTH CHANGE, and HISTORICAL PERCENTILE of
+      the latest value. Computed by scripts/build_grace_regional.py into
+      grace_regional_metric. DERIVED (derived_from=['grace_twsa']); every metric
+      is computed ONLY over the months that actually exist (no gap-fill), and any
+      metric that cannot be computed is ABSENT rather than fabricated.
+
+  grace_jpl_rl063m04_cri:
+    title: "GRACE/GRACE-FO TWSA -- JPL RL06.3Mv04 CRI mascon (PO.DAAC, PRIMARY)"
+    provider: "JPL"                      # PO.DAAC archive; DIRECT source (not GEE)
+    variable: "lwe_thickness"            # TWSA = Total Water Storage Anomaly
+    unit: "cm_ewh"                       # cm equivalent water thickness
+    source_class: "SATELLITE_RETRIEVAL"  # NEVER groundwater
+    native_support: "mascon"             # effective ~3deg; display grid 0.5deg is SEPARATE
+    temporal_res: "monthly"
+    is_anomaly: 1                         # baseline_period mandatory on every lineage row
+    requires_baseline: 1
+    storage_kind: "both"                 # monthly COGs + regional/mascon tabular rows
+    license: null
+    notes: >-
+      AUTHORITATIVE DIRECT PO.DAAC record (2002-04..2026-05) of JPL RL06.3Mv04
+      CRI mascon TWSA (collection TELLUS_GRAC-GRFO_MASCON_CRI_GRID_RL06.3_V4).
+      This is the DEFAULT / PRIMARY product per SCI-GRACE-RASTER-001. CRI is a
+      coastal LEAKAGE correction (Coastline Resolution Improvement) -- NOT
+      spatial downscaling and NOT higher-resolution GRACE. Ingested by
+      scripts/build_grace_podaac.py: one Nile-clipped 0.5deg COG per observed
+      month (TWSA cm + mascon_ID + valid-mask + uncertainty), the real mascon
+      vector, per-mascon monthly series, and recomputed regional series. The
+      anomaly baseline is the JPL 2004.0-2009.999 time-mean read verbatim from
+      the NetCDF time_mean_removed attribute (never re-baselined). Missing months
+      stay ABSENT (grace_month_availability + data_gap; no infill). The legacy
+      GEE mirror grace_twsa stalls at 2024-09 and is a fallback only.
+
+  grace_jpl_rl063m04_standard:
+    title: "GRACE/GRACE-FO TWSA -- JPL RL06.3Mv04 standard mascon (PO.DAAC, comparison)"
+    provider: "JPL"
+    variable: "lwe_thickness"
+    unit: "cm_ewh"
+    source_class: "SATELLITE_RETRIEVAL"
+    native_support: "mascon"
+    temporal_res: "monthly"
+    is_anomaly: 1
+    requires_baseline: 1
+    storage_kind: "both"
+    license: null
+    notes: >-
+      DIRECT PO.DAAC JPL RL06.3Mv04 STANDARD mascon TWSA (collection
+      TELLUS_GRAC-GRFO_MASCON_GRID_RL06.3_V4), internal id
+      grace_jpl_rl063m04_standard, coastline_resolution_improvement=false. This
+      is the EXPERT-COMPARISON product; it is ingested INDEPENDENTLY from its own
+      granule (never recreated by transforming CRI) and remains fully traceable
+      for CRI-vs-standard analysis. Same variable/unit/baseline/2002-04..2026-05
+      record as the CRI product.
+
+  era5_land_monthly:
+    title: "ERA5-Land monthly reanalysis hydroclimate (ECMWF, Nile basin/subbasins/reservoirs)"
+    provider: "ECMWF"                    # GEE ImageCollection ECMWF/ERA5_LAND/MONTHLY_AGGR
+    variable: "hydroclimate_monthly"     # multi-variable; the per-row `variable`/`unit` columns are authoritative
+    unit: "mixed"                        # degC / kPa / m per s / hPa / W per m2 / mm per day / m3 per m3 (per-variable)
+    source_class: "REANALYSIS"           # ERA5-Land is REANALYSIS, NEVER an observation (Rule 11)
+    native_support: "era5_land_0p1deg"   # ~0.1deg (~9 km) native grid; reservoir AOIs are footprints, NOT resolved single reservoirs
+    temporal_res: "monthly"
+    is_anomaly: 0                         # absolute quantities (not anomalies) -> no baseline_period
+    requires_baseline: 0
+    storage_kind: "tabular"              # climate_monthly rows in the DB
+    license: null
+    notes: >-
+      Monthly ERA5-Land reanalysis over the Nile basin, 4 subbasins, and 5
+      reservoir AOIs from GEE ECMWF/ERA5_LAND/MONTHLY_AGGR (VERIFIED first month
+      1950-02, last month 2026-06, read FROM THE COLLECTION). Variables (standard
+      units): air_temperature_2m (degC), dewpoint_temperature_2m (degC),
+      vapour_pressure_deficit (kPa, DERIVED from T/Td, FAO-56), wind_speed_10m
+      (m/s, from u/v), surface_pressure (hPa), surface_solar_radiation_down (W/m2),
+      surface_thermal_radiation_down (W/m2), net_radiation (W/m2, all-component
+      R_n = net_SW + net_LW from ERA5-Land's TRUE net bands, no albedo assumption
+      / no omitted LW_up), total_evaporation
+      (mm/day), volumetric_soil_water_layer_1 (m3/m3), runoff (mm/day), and
+      precip_reanalysis (mm/day, REANALYSIS COMPARISON only -- CHIRPS is the
+      primary precipitation packet). Area-weighted MEAN spatial reducer per
+      variable; ERA5 monthly-accumulation flux bands (J/m2, m) are converted to
+      standard rates using the real length of each month (never a nominal 30 d).
+      source_class REANALYSIS on every row. Near-real-time (ERA5T) trailing months
+      are flagged revision_state='preliminary'. LATENCY VERIFIED 2026-11-09
+      (roadmap P1 ERA5-Land-T): the GEE MONTHLY_AGGR collection carries the
+      ERA5T monthly tail at <=9 days after month end (October present on
+      Nov 9), so complete-month preliminaries arrive ~5-9 days -- the ~2-month
+      wait applies only to the CONSOLIDATED revision, which the nightly
+      unconsolidated-month re-poll floor ingests over the preliminary rows in
+      place (preliminary -> final, same supersession ladder as IMERG
+      Late/Final). The in-progress month is a month-to-date PARTIAL from
+      DAILY_AGGR with its own dataset_version (ERA5_LAND_DAILY_AGGR) so the
+      two provenances are never conflated. Ingested by scripts/build_era5.py
+      into climate_monthly (data/climate/era5_land_monthly_monthly.csv committed);
+      Routine incremental runs re-ingest only the bounded tail directly into the
+      live DB; build_observatory_db.py is the no-GEE rebuild fallback. Missing
+      months stay ABSENT (data_gap; no infill).
+
+  era5_land_daily:
+    title: "ERA5-Land DAILY reanalysis hydroclimate (ECMWF, Nile reservoir AOIs)"
+    provider: "ECMWF"                    # GEE ImageCollection ECMWF/ERA5_LAND/DAILY_AGGR
+    variable: "hydroclimate_daily"       # multi-variable; per-row variable/unit columns authoritative
+    unit: "mixed"                        # same standard units as era5_land_monthly (per-variable)
+    source_class: "REANALYSIS"           # ERA5-Land is REANALYSIS, NEVER an observation (Rule 11)
+    native_support: "era5_land_0p1deg"   # ~0.1deg (~9 km) native grid; reservoir AOIs are footprints
+    temporal_res: "daily"
+    is_anomaly: 0
+    requires_baseline: 0
+    storage_kind: "tabular"              # climate_daily rows in the DB
+    license: null
+    notes: >-
+      Per-observation Phase 4 FORCING layer: the daily sibling of
+      era5_land_monthly from GEE ECMWF/ERA5_LAND/DAILY_AGGR (VERIFIED
+      1950-01-02 .. 2026-11-08 from the collection), so within-month weather
+      (heatwaves, storm days, wind events) is not averaged into one monthly
+      value. SAME standard variables and unit conversions as the monthly
+      packet; the daily flux accumulation bands (J/m2, m) convert to standard
+      rates (W/m2, mm/day) exactly as the month-to-date partial does. A day is
+      complete or ABSENT -- never a partial; no infill. Stored in climate_daily;
+      committed per-reservoir CSVs under data/climate/daily/. SCOPE: forcing
+      data ONLY -- daily evaporation is a DERIVED product under Advisor
+      governance (MONTHLY_FORCING ratified; EVAP-PROD release HELD, SCI-M3-08)
+      and is NOT produced from this. Built by scripts/build_era5_daily.py;
+      build_observatory_db.py re-ingests the committed CSVs with no GEE.
+
+  chirps_precip_monthly:
+    title: "CHIRPS v2 monthly precipitation total (FORMER PRIMARY -> chirps3 on 2026-11-12; Nile basin/subbasins/reservoirs)"
+    provider: "UCSB-CHG"                  # GEE ImageCollection UCSB-CHG/CHIRPS/DAILY (v2.0)
+    variable: "precipitation"
+    unit: "mm/month"                      # monthly TOTAL rainfall depth
+    source_class: "SATELLITE_RETRIEVAL"   # IR cold-cloud-duration rainfall retrieval (blends stations); NEVER gauge/groundwater
+    native_support: "chirps_0p05deg"      # ~0.05deg (~5.5 km) native grid
+    temporal_res: "monthly"
+    is_anomaly: 0                          # absolute depth (not an anomaly) -> no baseline_period
+    requires_baseline: 0
+    storage_kind: "tabular"               # climate_monthly rows in the DB
+    license: null
+    notes: >-
+      FORMER PRIMARY (superseded by chirps3_precip_monthly on 2026-11-12 -- a
+      recorded revision_event, not a silent switch; v2 keeps producing through
+      its end-2026 production end and is still served via ?product=chirps,
+      NEVER mixed with v3). Monthly TOTAL rainfall depth over the
+      Nile basin, 4 subbasins, and 5 reservoir AOIs from GEE UCSB-CHG/CHIRPS/DAILY
+      (band precipitation, mm/day; VERIFIED first month 1981-01, last month
+      2026-05, read FROM THE COLLECTION). Each month the daily mm/day images are
+      TEMPORALLY SUMMED per cell to a mm/month depth (precip is a flux summed over
+      time), then AREA-WEIGHTED SPATIAL-MEANED over the region (basin-mean rainfall
+      depth) -- SUM in time, MEAN in space. source_class SATELLITE_RETRIEVAL:
+      CHIRPS is an infrared rainfall retrieval that BLENDS station gauge data in
+      the algorithm, but it is NOT a gauge/observation product and is NEVER
+      groundwater. CHIRPS is the PRIMARY precip; IMERG (imerg_precip_monthly) is
+      the comparison -- distinct dataset_ids/versions/providers, never conflated.
+      Recent trailing months (CHIRPS-prelim) are flagged revision_state
+      'preliminary' (no per-image flag in GEE; conservative). Ingested by
+      scripts/build_precip.py into climate_monthly (data/climate/
+      chirps_precip_monthly_monthly.csv committed). Routine incremental runs
+      re-ingest only the bounded tail directly; build_observatory_db.py is the
+      no-GEE rebuild fallback. Missing months stay ABSENT (data_gap; no infill).
+      NULL uncertainty stays NULL (no per-value formal error published).
+
+  chirps3_precip_monthly:
+    title: "CHIRPS v3 monthly precipitation total (PRIMARY since 2026-11-12; Nile basin/subbasins/reservoirs)"
+    provider: "UCSB-CHC"                  # GEE ImageCollection UCSB-CHC/CHIRPS/V3/DAILY_RNL
+    variable: "precipitation"
+    unit: "mm/month"                      # monthly TOTAL rainfall depth
+    source_class: "SATELLITE_RETRIEVAL"   # IR cold-cloud-duration rainfall retrieval (blends stations); NEVER gauge/groundwater
+    native_support: "chirps_0p05deg"      # ~0.05deg (~5.5 km) native grid
+    temporal_res: "monthly"
+    is_anomaly: 0                          # absolute depth (not an anomaly) -> no baseline_period
+    requires_baseline: 0
+    storage_kind: "tabular"               # climate_monthly rows in the DB
+    license: "public domain (CHC waiver)"
+    notes: >-
+      THE PRIMARY Nile precipitation product since 2026-11-12 (the v2->v3
+      flip: a recorded revision_event, not a silent switch; v2
+      chirps_precip_monthly is the former primary, still producing through
+      end-2026 and served via ?product=chirps). SEPARATE dataset lineage --
+      v3 is systematically WETTER (CHPclim2 climatology, ~90 station sources,
+      gauge-undercatch correction, ~+4-22%), so the two series are NEVER mixed
+      and anomalies are re-baselined per lineage. Monthly TOTAL rainfall depth from GEE
+      UCSB-CHC/CHIRPS/V3/DAILY_RNL (band precipitation, mm/day; VERIFIED first
+      month 1981-01, last month 2026-09, read FROM THE COLLECTION; DAILY_RNL is
+      the authoritative CHIRPS-v3 PENTAD record partitioned to daily amounts
+      with ERA5 -- pentads nest within months, so monthly totals equal the
+      official v3 record). Same reducer as v2: daily mm/day TEMPORALLY SUMMED
+      per cell to mm/month, then area-weighted spatial mean -- SUM in time,
+      MEAN in space. Trailing months flagged revision_state 'preliminary'
+      (conservative). Ingested by scripts/build_precip.py --products chirps3
+      into climate_monthly (data/climate/chirps3_precip_monthly_monthly.csv
+      committed); routine incremental runs re-ingest only the bounded tail;
+      build_observatory_db.py is the no-GEE rebuild fallback. Missing months
+      stay ABSENT (data_gap; no infill). NULL uncertainty stays NULL.
+
+  clms_lswt_dekadal:
+    title: "CLMS/CGLOPS Lake Surface Water Temperature, 10-day composite (dedicated LAKE product)"
+    provider: "Copernicus Global Land (CGLOPS)"   # c_gls_LSWT_*_GLOBE_SLSTRAB_* on CDSE
+    variable: "water_surface_temperature"
+    unit: "degC"
+    source_class: "SATELLITE_RETRIEVAL"
+    native_support: "cgls_1km"                    # 1/120 deg (~1 km) global lake grid
+    temporal_res: "dekadal"                       # 10-day L3C composite (3 dekads/month)
+    is_anomaly: 0
+    requires_baseline: 0
+    storage_kind: "tabular"                       # wst_dekadal rows (+ wst_monthly roll-up)
+    license: "Copernicus free and open data policy"
+    notes: >-
+      The DEDICATED lake-WST product (CCI SST processor adapted for lakes,
+      Sentinel-3 A+B SLSTR, L3C 10-day composites, ~2000 lakes on the fixed
+      CGLOPS mask) -- the instrument-level answer to the documented warm bias
+      of the SL_2_LST LAND product over water. FIXED-MASK: of the registry
+      assets only VICTORIA, NASSER_NUBIA, TANA, ROSEIRES and JEBEL_AULIA are on
+      the mask (verified against the CCI/CGLOPS lake list 2026-11); GERD,
+      MEROWE, SENNAR and the Rufiji assets are NOT -- the in-house Landsat ST /
+      SLSTR LST pipelines remain their only WST sources. Discovered + atomically
+      downloaded from the CDSE OData catalogue (public discovery; bearer from
+      ~/.netrc, NEVER logged); raw global netCDFs cached gitignored under
+      data/wst/source/clms_lswt/. Per reservoir-dekad: quality_level>=4
+      (GHRSST acceptable/best) lake pixels inside the asset bbox are aggregated
+      (mean/median/std degC; provider per-pixel uncorrelated uncertainty
+      averaged, NULL if absent; valid fraction = quality>=4 / any-quality lake
+      pixels). Dekads are PERIOD composites: stored in wst_dekadal
+      (period_start/period_end FROM THE FILE), never as per-instant
+      wst_observation rows; monthly roll-up (mean of dekad means, 3 dekads max)
+      goes to wst_monthly under this dataset_id. Ingested by
+      scripts/build_wst_clms_lswt.py; the incremental updater re-polls the
+      trailing dekads. Missing dekads stay ABSENT (no infill). OBSERVED
+      retrieval only -- never modelled/interpolated WST.
+
+  clms_lwq300_dekadal:
+    title: "CLMS/CGLOPS Lake Water Quality 300m, 10-day composite (validated chl-a/turbidity/TSM/cyanobacteria)"
+    provider: "Copernicus Global Land (CGLOPS)"   # c_gls_LWQ300_*_GLOBE_OLCI_V2.1.* via the DE Africa mirror
+    variable: "lake_water_quality"                # long-format rows: chla | turbidity | tsm | floating_cyanobacteria
+    unit: "per-variable"                          # chla mg/m3; tsm g/m3; turbidity NTU (file tag '1'); cyano probability 0..1
+    source_class: "SATELLITE_RETRIEVAL"
+    native_support: "cgls_300m"
+    temporal_res: "dekadal"
+    is_anomaly: 0
+    requires_baseline: 0
+    storage_kind: "tabular"                       # lwq_dekadal rows (long format)
+    license: "Copernicus free and open data policy (DE Africa mirror CC-BY-4.0)"
+    notes: >-
+      The first EXTERNALLY VALIDATED water-quality record beside the in-house
+      Sentinel-2 proxies: Sentinel-3 OLCI 300 m L3 10-day composites
+      (CGLOPS LWQ v2.1) with retrieval chl-a (mg/m3), turbidity (PUM: NTU;
+      the file unit tag says '1' -- recorded discrepancy), TSM (g/m3), and a
+      floating-cyanobacteria probability the in-house pipeline has nothing
+      like. FIXED LAKE MASK (same family as CLMS LSWT). Read from the
+      Digital Earth Africa public mirror (s3://deafrica-input-datasets/
+      cgls_lwq300_2024_nrt, anonymous, per-tile per-variable ~340 kB COGs --
+      the CDSE whole-globe netCDFs are 3.3 GB/dekad and are NOT used); tile
+      index discovered from the mirror's STAC items and committed. Per
+      reservoir-dekad-variable gate is PER VARIABLE: composite flags are OR-ed
+      over the dekad, so only the variable's own *_invalid bit (turbidity 128 /
+      chla 256 / tsm 512) + the floating-cyanobacteria(1024)/macrophyte(2048)
+      contamination bits are fatal; values aggregated mean/median/std with
+      provider per-pixel uncertainty averaged where published (chla, tsm).
+      LWQ_LOW_COVERAGE
+      flagging mirrors the LSWT convention incl. the large-sample escape.
+      Long-format rows in lwq_dekadal (period_start/end from the product
+      name); NEVER mixed with the in-house water_quality table -- this is the
+      validation layer for the UNVALIDATED NDCI/red-band proxies, not a
+      replacement. Ingested by scripts/build_lwq_clms.py; the incremental
+      updater re-polls trailing dekads. Missing dekads stay ABSENT. The
+      2002-2012 (MERIS) and 2016-2024 archive mirrors are a SEPARATE, older
+      product (see clms_lwq300_archive).
+
+  clms_lwq300_archive:
+    title: "CLMS/CGLOPS Lake Water Quality 300m ARCHIVE (Calimnos, turbidity only, MERIS 2002-2012 + OLCI 2016-2024)"
+    provider: "Copernicus Global Land (CGLOPS)"   # DE Africa cgls_lwq300_{2002_2012,2016_2024}, older Calimnos processor
+    variable: "turbidity"                         # turbidity ONLY -- the archive lacks chla/tsm/cyano
+    unit: "1"                                      # file unit tag '1' (PUM: NTU/FNU); recorded as in the NRT product
+    source_class: "SATELLITE_RETRIEVAL"
+    native_support: "cgls_300m"
+    temporal_res: "dekadal"
+    is_anomaly: 0
+    requires_baseline: 0
+    storage_kind: "tabular"                       # lwq_dekadal rows, product_id=clms_lwq300_archive
+    license: "Copernicus free and open data policy (DE Africa mirror CC-BY-4.0)"
+    notes: >-
+      The pre-NRT deep-backfill of CLMS LWQ turbidity, a DISTINCT product from
+      clms_lwq300_dekadal (never conflated: own product_id, own CSV). The DE
+      Africa archive collection cgls_lwq300_2016_2024 is the OLDER Calimnos L3
+      Aggregated processor (Sentinel-3 OLCI, 2016-2024) that ships ONLY
+      turbidity_mean (+ turbidity_sigma) and trophic_state_index -- NO
+      chla_mean/tsm_mean/floating_cyanobacteria and, critically, NO
+      quality_flags bitmask. So ONLY turbidity is ingested, with a DERIVED
+      obs-count quality basis instead of the per-variable flag gate: the water/
+      observed mask is num_obs>0, a pixel is valid where turbidity_mean is a
+      finite retrieval, and uncertainty is the within-composite turbidity_sigma.
+      TWO sensor eras feed this one turbidity CDR (the `sensor` column
+      distinguishes them): OLCI 2016-2024 (cgls_lwq300_2016_2024, Sentinel-3,
+      continuous with the OLCI NRT series) and MERIS 2002-2012
+      (cgls_lwq300_2002_2012, Envisat). There is NO cross-sensor overlap --
+      Envisat ended 2012-04 and OLCI started 2016, so 2013-2015 is an unavoidable
+      gap and the eras are NOT mutually calibrated here (bridged by the provider's
+      single Calimnos LWQ300 CDR, recorded with distinct sensor tags
+      MERIS_L3_CALIMNOS / OLCI_AB_L3_CALIMNOS so the discontinuity is always
+      visible). ~22-year turbidity climatology for validating the in-house S2
+      turbidity proxy. LWQ_LOW_COVERAGE flagging as in the NRT product. Ingested
+      by scripts/build_lwq_clms_archive.py; committed CSV
+      data/water_quality/clms_lwq300_archive_dekadal.csv re-ingested no-network.
+      Missing dekads stay ABSENT.
+
+  wapor_l1_evap_monthly:
+    title: "FAO WaPOR v3 open-water evaporation + AETI, monthly (independent E cross-check)"
+    provider: "FAO WaPOR"                 # GEE FAO/WAPOR/3/L1_{E,AETI,T}_D, dekadal ~300m
+    variable: "open_water_evaporation"    # + actual_evapotranspiration rows; mm/day month-mean rates
+    unit: "mm/day"
+    source_class: "DERIVED"               # ETLook two-source energy-balance MODEL on satellite inputs
+    native_support: "wapor_300m_jrc_water_masked"
+    temporal_res: "monthly"
+    is_anomaly: 0
+    requires_baseline: 0
+    storage_kind: "tabular"
+    license: "CC-BY-4.0 (FAO)"
+    notes: >-
+      INDEPENDENT energy-balance evaporation estimate beside the in-house
+      Penman engineering baseline (reservoir_evaporation) -- adopted to BRACKET
+      the baseline, never to replace it or target-match (the Nasser
+      evaporation-attribution decision). Dekadal daily-mean rates (int x0.1
+      mm/day, VERIFIED; record 2018-01..present, read FROM THE COLLECTIONS)
+      averaged to month-mean mm/day, JRC-GSW-occurrence>=50-masked over the
+      asset bbox. THE WATER GATE (empirical; WaPOR's land cover is NOT in GEE):
+      over true open water ETLook puts the flux into E with T~0 (Nasser/
+      Victoria/Tana T/AETI 0.006..0.017); a vegetation-classified pool moves
+      flux to T (GERD 0.21, E biased LOW) -- asset-months with T/AETI>0.1 or
+      <100 JRC water pixels yield NO row, only an explicit data_gap
+      (wapor_vegetation_dominated_pool / wapor_insufficient_jrc_water_mask):
+      WaPOR E is NEVER served for pools the model does not know are water
+      (GERD, Julius Nyerere). JRC caveat: the mask ends 2021, under-masking
+      post-2021 pools -- the gate catches those too. Built by
+      scripts/build_wapor_evap.py (basin-portable, registry bboxes) into
+      climate_monthly via the standard climate-store CSV path; months with
+      1-2 dekads are month-to-date partials; trailing month preliminary.
+
+  geoglows_v2_monthly:
+    title: "GEOGloWS ECMWF Streamflow v2 monthly discharge (MODEL inflow/outflow proxies)"
+    provider: "GEOGloWS/ECMWF"             # REST https://geoglows.ecmwf.int (CC-BY-4.0, no auth)
+    variable: "river_discharge"
+    unit: "m3/s"                           # month-mean rate (+ volume_km3 per row)
+    source_class: "MODEL"                  # ERA5-forced rainfall-runoff+routing on TDX-Hydro; NEVER an observation
+    native_support: "tdx_hydro_reach"
+    temporal_res: "monthly"
+    is_anomaly: 0
+    requires_baseline: 0
+    storage_kind: "tabular"                # modeled_discharge_monthly (MODEL-quarantined table)
+    license: "CC-BY-4.0"
+    notes: >-
+      The first MODEL-class product (schema v16): GEOGloWS v2 retrospective
+      monthly discharge, 1940-01..present (regenerated monthly; VERIFIED
+      current to the last complete month), per TDX-Hydro reach. Reaches are
+      resolved per asset in config/geoglows_reaches.yaml by DISCHARGE
+      FINGERPRINT (candidate stem points -> getriverid -> mean annual volume
+      vs the known river) with the verification evidence committed. QUARANTINE
+      RULES (binding): rows live ONLY in modeled_discharge_monthly (CHECK
+      source_class='MODEL'); never assimilated into observed quantities, never
+      blended into observation tables; every row carries `naturalization` --
+      'near_natural' (operation-free upstream catchment: the inflow is usable
+      QUANTITATIVELY, e.g. Blue Nile above GERD) or 'operation_contaminated'
+      (an upstream dam regulates the reach: qualitative/context only). The
+      payoff: modeled inflow + observed net dV/dt -> INFERRED outflow, always
+      labelled DERIVED-from-MODEL with the model bias as the dominant error
+      term. Regional skill (research scan): Blue Nile monthly r>0.9 (best in
+      Africa); southern Tanzania biased low -- Rufiji reaches are context-only
+      pending bias correction. Built by scripts/build_geoglows_discharge.py;
+      the updater re-polls the trailing months (retrospective regenerated
+      monthly). Trailing 2 months preliminary (ERA5T-forced tail).
+
+  costg_gravis_rl02_l3_tws:
+    title: "COST-G GravIS RL02 L3 TWS anomalies (SECOND gravity lineage, Nile regions)"
+    provider: "COST-G/GFZ GravIS"          # isdc-data.gfz.de, CC-BY
+    variable: "total_water_storage_anomaly"
+    unit: "cm"                             # equivalent water thickness
+    source_class: "SATELLITE_RETRIEVAL"
+    native_support: "costg_1deg_grid"      # filtered SH combination; ~3-deg effective
+    temporal_res: "monthly"
+    is_anomaly: 1
+    requires_baseline: 1
+    storage_kind: "tabular"                # grace_regional rows under this dataset_version
+    license: "CC-BY"
+    notes: >-
+      The SECOND, independent gravity lineage beside the PRIMARY JPL PO.DAAC
+      RL06.3Mv04 CRI mascons (which stay is_primary=1): COST-G is a
+      noise-weighted COMBINATION of CSR/GFZ/JPL/ITSG/AIUB/CNES spherical-
+      harmonic solutions with its own filtering/leakage treatment -- the
+      GRACE-gap contingency and cross-check, NEVER a drop-in substitute.
+      BASELINE DIFFERS: anomalies w.r.t. the 2002-04..2020-03 mean (FROM THE
+      FILE) vs JPL's 2004.0-2009.999 -- cross-product comparison must
+      mean-match over a common window at ANALYSIS time; stored values are
+      never re-baselined. Record VERIFIED FROM THE FILE: 2002-04..2026-07
+      (257 observed months; grows with releases, ~1 month behind JPL).
+      Regional policy unchanged: ONLY the five grace_regions.yaml regions,
+      cos(lat)-weighted 1-deg cell means, no interpolation; provider std_tws
+      averaged (conservative). CROSS-VALIDATION vs CRI (256 common months,
+      mean-matched): nile_basin r=0.994 / RMS 0.98 cm; blue_nile 0.992;
+      white_nile 0.993; atbara 0.913; main_nile r noise-limited (near-zero
+      desert signal), RMS 2.44 cm. Raw ~520 MB netCDF is a gitignored durable
+      snapshot; committed CSV data/grace/costg_regional_twsa.csv + manifest
+      re-ingest no-network. Built by scripts/build_grace_costg.py (release
+      check by remote size); daily updater step (Nile-gated).
+
+  c3s_lake_water_level:
+    title: "C3S Lake Water Level CDR v5.0 (independent LWL lineage: Victoria/Nasser/Tana/Roseires)"
+    provider: "C3S"                        # LEGOS/CLS processing (the Lakes_cci LWL lineage)
+    variable: "water_surface_height_above_reference_datum"
+    unit: "m"                              # above the product's own geoid datum
+    source_class: "SATELLITE_RETRIEVAL"
+    native_support: "lake_virtual_station"
+    temporal_res: "irregular"              # per-overpass, ~decadal cadence per lake
+    is_anomaly: 0
+    requires_baseline: 0
+    storage_kind: "tabular"                # governed altimetry tables (validation-role stations)
+    license: "C3S/Copernicus licence"
+    notes: >-
+      The tractable slice of the CCI-Lakes baseline (roadmap P2): per-lake LWL
+      series from the CDS satellite-lake-water-level CDR (v5.0, release
+      R20250228, records 1992-09..2024-12). Covers VICTORIA, NASSER_NUBIA,
+      TANA, ROSEIRES (the CDR's 311-lake list excludes the other assets).
+      Independent processing lineage (LEGOS/CLS) beside DAHITI (DGFI-TUM):
+      cross-validated at sigma 0.10-0.30 m, r 0.98-0.994, with STABLE per-lake
+      frame offsets (Tana +1.20 m) -- the product's own geoid datum, carried
+      on the stations (vertical_ref), NEVER mixed with DAHITI-frame levels;
+      fusion_role='validation', never assimilated. Source netCDFs are SMALL
+      (~60 kB/lake) and COMMITTED (data/altimetry_c3s/source/) as the durable
+      no-network record; per-asset CSVs beside them. REFRESH IS DELIBERATE
+      (~annual CDR releases; build_c3s_lwl.py --fetch through the CDS queue --
+      no daily cron poll). The BULK CCI Lakes v3 gridded variables (chl-a /
+      turbidity / LSWT / LWE; ~1 TB of global dailies, no OPeNDAP -- measured
+      2026-11-10) remain a documented follow-up; see
+      docs/reports/cci_lakes_baseline_2026-11.md.
+
+  tamsat_precip_monthly:
+    title: "TAMSAT v3.1 monthly rainfall (THIRD precip lineage, Africa-only, Nile regions)"
+    provider: "TAMSAT (U. Reading)"
+    variable: "precipitation"
+    unit: "mm/month"
+    source_class: "SATELLITE_RETRIEVAL"   # Meteosat TIR CCD calibration; NEVER gauge
+    native_support: "tamsat_0p0375deg"
+    temporal_res: "monthly"
+    is_anomaly: 0
+    requires_baseline: 0
+    storage_kind: "tabular"
+    license: "CC-BY-4.0 (incl. commercial)"
+    notes: >-
+      The THIRD, lineage-independent precipitation record (roadmap P2) beside
+      CHIRPS (gauge-blended IR) and IMERG (passive microwave): Meteosat
+      thermal-infrared only, Africa-only, ~4 km, 1983-01..present at ~2-day
+      latency, plain unauthenticated HTTPS netCDF (no GEE). Only the PURE
+      ``rfe`` variable is ingested -- the companion ``rfe_filled`` is a
+      gap-RECOVERED variant and is excluded by the no-infill rule; absent
+      cells lower coverage, absent months stay absent (interior server gaps
+      recorded as data_gap; trailing unpublished months are provider lag,
+      retried). cos(lat)-weighted means over the 14 standard Nile regions;
+      monthly files are FINAL on publication (no preliminary tier). Built by
+      scripts/build_tamsat.py (Nile-gated updater step); raw monthly files
+      cached gitignored under data/climate/source/tamsat/.
+
+  smap_l4_sm_monthly:
+    title: "SMAP L4 monthly soil moisture, surface + root zone (TWSA-partition context)"
+    provider: "NASA SMAP L4"
+    variable: "soil_moisture_surface"      # + soil_moisture_rootzone rows
+    unit: "m3/m3"
+    source_class: "ASSIMILATED_MODEL"      # Catchment land model assimilating SMAP Tb -- never an observation
+    native_support: "smap_9km_ease2"
+    temporal_res: "monthly"
+    is_anomaly: 0
+    requires_baseline: 0
+    storage_kind: "tabular"
+    license: "public domain (NASA)"
+    notes: >-
+      Soil-compartment CONTEXT for partitioning GRACE TWSA (soil wetness vs
+      surface/groundwater) and antecedent-wetness context -- NEVER a storage
+      source (roadmap P2). GEE NASA/SMAP/SPL4SMGP/008 (3-hourly, ~9 km,
+      2015-03..present, ~3-day latency): per region-month the 3-hourly images
+      are temporally MEANED and both bands reduced in one combined
+      reduceRegion (chunked months, bounded retries -- the WaPOR GEE
+      pattern). Months with no images stay absent; the in-progress month is a
+      month-to-date partial finalised in place; trailing month preliminary.
+      Built by scripts/build_smap.py over the 14 standard Nile regions
+      (Nile-gated updater step).
+
+  imerg_precip_monthly:
+    title: "GPM IMERG monthly precipitation total (COMPARISON, Nile basin/subbasins/reservoirs)"
+    provider: "NASA GPM"                  # GEE ImageCollection NASA/GPM_L3/IMERG_MONTHLY_V07 (Final)
+    variable: "precipitation"
+    unit: "mm/month"                      # monthly TOTAL rainfall depth
+    source_class: "SATELLITE_RETRIEVAL"   # multi-sat PMW+IR precipitation retrieval; NEVER gauge/groundwater
+    native_support: "imerg_0p1deg"        # ~0.1deg (~11 km) native grid
+    temporal_res: "monthly"
+    is_anomaly: 0
+    requires_baseline: 0
+    storage_kind: "tabular"
+    license: null
+    notes: >-
+      COMPARISON Nile precipitation product (CHIRPS chirps_precip_monthly is the
+      PRIMARY). RECORD FROZEN AT 2025-09 (documented 2026-11-08): V07 Final
+      production ended 2025-09-30 and will NOT extend (GPM schedule update
+      2026-08-06) -- months after 2025-09 are a provider END-OF-PRODUCTION, not
+      a publication lag; the daily poll is a stall notice + V08 release watch.
+      The V08 Final release (expected winter 2026/27) backfills 1998->present
+      and will be a NEW lineage (new dataset_id/version, full re-ingest, CHIRPS
+      v2->v3 migration pattern), never an in-place switch. Monthly TOTAL
+      rainfall depth over the Nile basin, 4 subbasins, and
+      5 reservoir AOIs from GEE NASA/GPM_L3/IMERG_MONTHLY_V07 (band precipitation,
+      month-mean mm/hr; VERIFIED first month 1998-01, last month 2025-09, read FROM
+      THE COLLECTION). The month-mean rate mm/hr is converted to a per-cell monthly
+      TOTAL depth via hours_in_month (never a nominal 720 h), then AREA-WEIGHTED
+      SPATIAL-MEANED over the region. source_class SATELLITE_RETRIEVAL: IMERG is a
+      multi-satellite passive-microwave + IR retrieval; the monthly Final run is
+      gauge-ADJUSTED but is a RETRIEVAL, NEVER a gauge/observation or groundwater.
+      The monthly V07 product is the FINAL run -> revision_state 'final' (no
+      Early/Late at monthly cadence). Per-value uncertainty comes from the
+      product's own randomError band (mm/hr -> mm/month), NOT fabricated (NULL only
+      if absent). Ingested by scripts/build_precip.py into climate_monthly
+      (data/climate/imerg_precip_monthly_monthly.csv committed);
+      Routine incremental runs re-ingest only the bounded tail directly;
+      build_observatory_db.py is the no-GEE rebuild fallback. Missing months
+      stay ABSENT (data_gap; no infill).
+
+  imerg_late_precip_monthly:
+    title: "GPM IMERG-Late near-real-time monthly precipitation total (Nile basin/subbasins/reservoirs)"
+    provider: "NASA GPM"                  # GEE ImageCollection NASA/GPM_L3/IMERG_V07 (half-hourly, Late-latency)
+    variable: "precipitation"
+    unit: "mm/month"                      # monthly(-to-date) TOTAL rainfall depth
+    source_class: "SATELLITE_RETRIEVAL"   # multi-sat PMW+IR retrieval; Late run is NOT gauge-adjusted; NEVER gauge/groundwater
+    native_support: "imerg_0p1deg"        # ~0.1deg (~11 km) native grid
+    temporal_res: "monthly"
+    is_anomaly: 0
+    requires_baseline: 0
+    storage_kind: "tabular"
+    license: null
+    notes: >-
+      NEAR-REAL-TIME precipitation tail (CHIRPS chirps_precip_monthly is the
+      PRIMARY; imerg_precip_monthly is the gauge-adjusted Final COMPARISON). The
+      IMERG Final monthly lags months behind, so it cannot cover the in-progress
+      or most-recent months; the IMERG Late run reaches the current month within
+      ~half a day. Built from the HALF-HOURLY GEE NASA/GPM_L3/IMERG_V07 band
+      precipitation (mm/hr rate per 30-min window): depth = rate x 0.5 h, SUMMED
+      over the month(-to-date) per cell, then AREA-WEIGHTED SPATIAL-MEANED over
+      the region. source_class SATELLITE_RETRIEVAL: the Late run is NOT
+      gauge-adjusted -- DISTINCT dataset_id/version/provenance from the Final
+      monthly, NEVER conflated. revision_state is ALWAYS 'preliminary' (the Late
+      run is provisional and superseded by the Final monthly months later). A
+      still-in-progress month is a month-to-date PARTIAL (is_partial=1,
+      days_observed<days_in_month) of only its real elapsed windows -- never
+      extrapolated. Ingested by scripts/build_precip.py --products imerg_late
+      into climate_monthly (writing data/climate/imerg_late_precip_monthly_monthly.csv).
+      This is the NEAR-REAL-TIME TAIL, populated by the incremental updater, NOT a
+      committed historical archive and NOT re-ingested by the no-network
+      build_observatory_db.py rebuild (IMERG-Final covers the consolidated
+      record). Missing months stay ABSENT (data_gap; no infill).
+
+  landsat_c2_l2_st:
+    title: "Landsat Collection-2 Level-2 Surface Temperature -- reservoir water-surface temperature (WST)"
+    provider: "USGS/NASA (Landsat C2 L2)"   # GEE LANDSAT/LC08|LC09/C02/T1_L2 (ST_B10) + LE07 (ST_B6)
+    variable: "water_surface_temperature"
+    unit: "degC"
+    source_class: "SATELLITE_RETRIEVAL"     # OBSERVED thermal retrieval; NEVER modelled/interpolated
+    native_support: "landsat_30m"           # ST band ~30 m (resampled from ~100 m TIRS)
+    temporal_res: "overpass"                # per real Landsat overpass (irregular, ~8-16 day per mission)
+    is_anomaly: 0
+    requires_baseline: 0
+    storage_kind: "tabular"                 # wst_observation + wst_monthly rows in the DB
+    license: null
+    notes: >-
+      OBSERVED reservoir water-surface temperature (WST) from the USGS Landsat
+      Collection-2 Level-2 Surface Temperature product in GEE (LC08 + LC09 band
+      ST_B10; LE07 band ST_B6; DN -> Kelvin via scale 0.00341802 + offset 149.0
+      -> degC). Per real overpass, over the reservoir WATER SURFACE ONLY: pixels
+      are masked to VALID WATER (JRC/GSW occurrence >= 50% intersected with the
+      reservoir AOI) AND to CLEAR (QA_PIXEL cloud/shadow/dilated-cloud/cirrus
+      screened), then aggregated to mean/median/std (degC) + n_valid_pixels +
+      valid_water_fraction (valid-water-clear / GSW-water pixels) + cloud_fraction,
+      retaining acquisition time + day/night overpass (Landsat = DAY). Ingested by
+      scripts/build_wst.py into wst_observation (per-overpass primary record) +
+      wst_monthly (per-reservoir monthly roll-up over CLEAN scenes only), committed
+      to data/wst/landsat_c2_l2_st_{observations,monthly}.csv;
+      Routine current-month polls re-ingest bounded scene deltas directly; the
+      builder is a no-GEE rebuild fallback. source_class SATELLITE_RETRIEVAL on
+      every row -- this is an OBSERVED retrieval, NOT a
+      modelled/interpolated WST (that would be a separate source class + packet).
+      Scenes below the valid_water_fraction gate are flagged WST_LOW_COVERAGE and
+      NEVER presented as reservoir-wide WST (excluded from the monthly summary).
+      No fabricated WST: a date without a valid retrieval has NO row; months with
+      no valid overpass stay ABSENT (data_gap; no infill). Sentinel-3 SLSTR /
+      Copernicus lake WST is a documented FOLLOW-UP (direct-source ingestion), not
+      this packet. Evaporation / heat-storage / modelled WST are LATER packets.
+
+  s3_slstr_l2_lst:
+    title: "Sentinel-3 SLSTR L2 LST -- reservoir water-surface temperature (WST, CDSE direct)"
+    provider: "ESA/Copernicus (Sentinel-3 SLSTR L2 LST via CDSE)"
+    variable: "water_surface_temperature"
+    unit: "degC"
+    source_class: "SATELLITE_RETRIEVAL"     # OBSERVED thermal retrieval; NEVER modelled/interpolated
+    native_support: "slstr_1km"             # SLSTR nadir thermal grid ~1 km
+    temporal_res: "overpass"                # per real Sentinel-3A/3B acquisition
+    is_anomaly: 0
+    requires_baseline: 0
+    storage_kind: "tabular"                 # wst_observation + wst_monthly rows in the DB
+    license: null
+    notes: >-
+      OBSERVED reservoir water-surface temperature (WST) from the ESA/Copernicus
+      Sentinel-3 SLSTR Level-2 Land Surface Temperature product (product type
+      SL_2_LST___), ingested DIRECT-SOURCE from the Copernicus Data Space
+      Ecosystem (CDSE): the OData catalogue (public, no auth) discovers products
+      intersecting each reservoir AOI; the product zip is ATOMICALLY downloaded
+      with a CDSE OAuth bearer (token from ~/.netrc machine
+      identity.dataspace.copernicus.eu; NEVER logged). The SLSTR L2 LST netCDF is
+      read (LST + LST_uncertainty K from LST_in.nc; geodetic lat/lon from
+      geodetic_in.nc; cloud_in + confidence_in + LST exception flags from
+      flags_in.nc / LST_in.nc). Per real acquisition, over the reservoir WATER
+      SURFACE ONLY: pixels are masked to VALID WATER (JRC/GSW occurrence >= 50%
+      intersected with the reservoir AOI, the SAME reference the area product uses,
+      nearest-sampled onto the SLSTR 1 km grid) AND to CLEAR (SLSTR cloud_in==0 AND
+      confidence summary_cloud==0 AND LST exception==0), then aggregated to
+      mean/median/std (degC via K-273.15) + n_valid_pixels + valid_water_fraction
+      (valid-water-clear / GSW-water pixels) + cloud_fraction, retaining
+      acquisition time, day/night overpass (from the SLSTR confidence day bit),
+      sensor (Sentinel-3A/3B), product_version (baseline collection), and the
+      per-acquisition observation_uncertainty_c (mean LST_uncertainty; NULL if the
+      product carried none). Ingested by scripts/build_wst_sentinel3.py into
+      wst_observation (per-acquisition primary record) + wst_monthly (per-reservoir
+      monthly roll-up over CLEAN scenes only), committed to
+      data/wst/s3_slstr_l2_lst_{observations,monthly}.csv. Routine current-month
+      polls re-ingest bounded scene deltas directly; the builder is a no-network
+      rebuild fallback. source_class SATELLITE_RETRIEVAL on
+      every row -- an OBSERVED retrieval, NOT a modelled/interpolated WST (that
+      would be a separate source class + packet). Scenes below the
+      valid_water_fraction gate are flagged WST_LOW_COVERAGE and NEVER presented as
+      reservoir-wide WST (excluded from the monthly summary). Coverage is 2016+;
+      NO pre-2016 backfill (Advisor policy: no air-temp-as-WST). Bounded ingest (a
+      configurable N clear acquisitions/month; SLSTR products are ~65 MB) -- a full
+      dense 2016+ all-reservoir record is a documented FOLLOW-UP (download volume).
+      No fabricated WST: a date without a valid retrieval has NO row; months with
+      no valid acquisition stay ABSENT (data_gap; no infill). This is the
+      acquisition-level S3 SLSTR product; the dedicated Copernicus CLMS Lake-WST
+      product is a SEPARATE portal / future packet.
+
+  penman_open_water_evap:
+    title: "Open-water evaporation -- Penman ENGINEERING BASELINE (no heat storage)"
+    provider: "INWO"
+    variable: "open_water_evaporation"
+    unit: "mm/month"                     # depth; volume is depth x dynamic water area
+    source_class: "DERIVED"              # ERA5-Land forcing x S2 dynamic water area
+    native_support: "reservoir_polygon"
+    temporal_res: "monthly"
+    is_anomaly: 0
+    storage_kind: "tabular"              # reservoir_evaporation rows in the DB
+    derived_from: ["era5_land_monthly", "water_quality_s2"]
+    license: null
+    notes: >-
+      DERIVED per reservoir-month open-water evaporation from the Penman (1948)
+      combination equation in the McMahon et al. (2013) open-water formulation:
+      lambdaE = [Delta/(Delta+gamma)](Rn-G) + [gamma/(Delta+gamma)]Ea, with the
+      aerodynamic term Ea = f_u(u2)(e_s-e_a). Forced by ERA5-Land monthly
+      REANALYSIS (net_radiation, air/dewpoint temperature, wind, surface
+      pressure); depth x the S2 dynamic water area (water_quality.water_km2)
+      gives volume. Versioned coefficients + wind-function reference height live
+      in config/evaporation.yaml (v1, PENDING ADVISOR RATIFICATION of the
+      wind-function coefficients). Built by scripts/build_evaporation.py into
+      reservoir_evaporation, committed to
+      data/evaporation/penman_open_water_evap_monthly.csv;
+      The incremental updater refreshes this derived table in place when either
+      direct input gains a completed month; build_observatory_db.py is the
+      no-GEE/ERA5 rebuild fallback.
+      **NOT THE PRODUCTION SCIENTIFIC DEFAULT** -- this is the Advisor-sanctioned
+      ENGINEERING BASELINE (decision SCI-M3-01) "to be completed first for
+      engineering verification". Heat storage is FORCED to zero (G=0;
+      heat_storage_status='unavailable'; NO_HEAT_STORAGE_FALLBACK) and the
+      water-surface temperature is UNAVAILABLE so the aerodynamic VPD uses AIR
+      temperature (WST_MISSING; wst_source='air_temp_substitution'). Monthly (not
+      hourly) forcing -> MONTHLY_FORCING. The production default (Penman WITH heat
+      storage + WST-driven aerodynamic term) arrives in later packets. No
+      fabrication: reservoir-months without ERA5 forcing have NO row; missing
+      water area -> depth kept, VOLUME NULL + AREA_LOW_CONFIDENCE; NULL
+      uncertainty stays NULL (never 0).
+
+  seismicity_catalog:
+    title: "Regional instrumental seismicity catalog (Aswan / Egypt)"
+    provider: "regional_catalog"
+    variable: "earthquake_magnitude"
+    unit: "M"
+    source_class: "OBSERVATION"          # instrumentally-recorded earthquake catalogue
+    native_support: "point"
+    temporal_res: "event"
+    is_anomaly: 0
+    storage_kind: "tabular"
+    license: null
+    notes: >-
+      Instrumental earthquake catalogs ingested into seismicity. One lineage row
+      per catalog.

@@ -1,0 +1,16 @@
+{
+  "version": "tana_hypsometry_v1",
+  "built_utc": "2026-08-30T06:21:58.849496+00:00",
+  "git_commit": "0cedeed",
+  "area_source": "jrc",
+  "method": "JRC area x DAHITI altimetry; robust weighted quadratic A(H); FSL-anchored volume",
+  "n_paired_months": 184,
+  "n_level_bins": 7,
+  "level_range_m": [
+    1785.03075,
+    1788.405
+  ],
+  "fsl_m": 1787.0,
+  "gross_capacity_km3": 9.1,
+  "fit_A_of_H_r2": 0.9814
+}

@@ -1,0 +1,356 @@
+version: 1
+processing_version: basin-kinematics-v2.0.0-controlled-pilot
+
+# This engine is additive.  V1 reservoir_kinematics remains the production
+# compatibility source until each reservoir passes the controlled rollout.
+activation:
+  status: CONTROLLED_PILOT_PENDING
+  switch_production_reads: false
+  automatic_calibration_promotion: false
+  daily_revision_lookback_days: 90
+  rolling_current_window_days: 7
+
+source_roles:
+  sentinel1:
+    source_family: SURFACE_AREA_REMOTE_SENSING
+    roles: [water_area_estimation, recent_state_estimation, spatial_qc]
+    expected_cadence: SCENE
+    expected_latency_days: 3
+  sentinel2:
+    source_family: SURFACE_AREA_REMOTE_SENSING
+    roles: [water_area_estimation, recent_state_estimation, spatial_qc, cross_sensor_comparison]
+    expected_cadence: SCENE
+    expected_latency_days: 5
+  landsat:
+    source_family: SURFACE_AREA_REMOTE_SENSING
+    roles: [water_area_estimation, recent_state_estimation, spatial_qc, cross_sensor_comparison]
+    expected_cadence: SCENE
+    expected_latency_days: 7
+  swot:
+    source_family: DIRECT_SATELLITE_ALTIMETRY
+    roles: [independent_level_observation, current_state_confirmation, calibration_pair]
+    expected_cadence: IRREGULAR
+    expected_latency_days: 21
+  icesat2:
+    source_family: DIRECT_SATELLITE_ALTIMETRY
+    roles: [independent_level_observation, datum_aware_validation, calibration_pair]
+    expected_cadence: IRREGULAR
+    expected_latency_days: 21
+  dahiti:
+    source_family: REFERENCE_ALTIMETRY
+    roles: [calibration, datum_harmonization, delayed_validation, historical_reference]
+    expected_cadence: IRREGULAR
+    expected_latency_days: 14
+  hydroweb:
+    source_family: REFERENCE_ALTIMETRY
+    roles: [calibration, datum_harmonization, delayed_validation, historical_reference]
+    expected_cadence: IRREGULAR
+    expected_latency_days: 14
+
+binary_water_contract:
+  dtype: uint8
+  valid_classes: [0, 1]
+  nodata: 255
+
+reservoirs:
+  GERD:
+    rollout_status: CONTROLLED_PILOT
+    design_metadata:
+      version: gerd-official-design-anchors-v1-20260811
+      status: AUTHORIZED_DESIGN_METADATA
+      authority: OPERATOR_PROVIDED_OFFICIAL_GERD_DESIGN_METADATA
+      recorded_at: "2026-08-11"
+      retrieval_date: "2026-08-11"
+      reviewer: PENDING_NAMED_SCIENTIFIC_REVIEWER
+      approval_state: AUTHORIZED_OPERATOR_METADATA_DOCUMENTARY_SOURCE_PENDING
+      source_document: PENDING_DOCUMENT_ATTACHMENT
+      full_supply_level_m: 640.0
+      minimum_operating_level_m: 590.0
+      design_storage_km3: 74.0
+      design_full_supply_area_km2: 1874.0
+      interpretation:
+        design_full_supply_area_km2: GEOMETRIC_DESIGN_ANCHOR_NOT_SENSOR_CALIBRATION_DOMAIN
+        minimum_operating_level_m: OPERATIONAL_ANCHOR_NOT_HISTORICAL_IMPOUNDMENT_FLOOR
+    # The current registry geometry is a query AOI, not an approved shoreline.
+    # This keeps the engine fail-closed for unattended publication until an
+    # analytical boundary is reviewed.
+    boundary_version: gerd_registry_query_aoi_v1
+    boundary_checksum: c7eeb8cbd027944ec2bfd1dbec5f6ef4104f02c2f548a10002ce8320df644058
+    boundary_authorization: CONTROLLED_PILOT_QUERY_AOI
+    analytical_boundary:
+      status: SCIENTIFIC_DECISION_REQUIRED_ANALYTICAL_BOUNDARY
+      geometry_class: QUERY_AOI
+      valid_from: null
+      geometry_method: registry_bounding_rectangle
+      uncertainty_or_buffer_policy: null
+      authorized_use: SOURCE_CATALOG_QUERY_ONLY
+      visual_qc_record: null
+    constraint_version: gerd-constraints-v2-scientific-input-candidate
+    calibration_version: gerd-calibration-v6-controlled-pilot
+    hypsometry_version: gerd_hypsometry_v6_fused
+    hypsometry_artifact: calibration/hypsometry_v6.csv
+    hypsometry_checksum: 04d6ebd360eab7408b3dac3c193025e6c403a77662a3744a6d484d6817d43351
+    vertical_datum: DAHITI_GERD_REFERENCE_FRAME
+    vertical_datum_approval_status: PENDING_SCIENTIFIC_APPROVAL
+    datum_mapping:
+      source_datum: PROVIDER_GEOID_UNSPECIFIED
+      target_datum: DAHITI_GERD_REFERENCE_FRAME
+      transformation_m: 0.0
+      transformation_version: null
+      transformation_uncertainty_m: null
+      approval_status: REFERENCE_PENDING_DATUM_VALIDATION
+      evidence: calibration/metadata.yaml#v6
+      caveat: SRTM_EGM96_TO_DAHITI_OFFSET_WAS_ASSUMED_ZERO
+    physical_constraints:
+      approval_status: PHYSICAL_CONSTRAINTS_PROVISIONAL
+      minimum_area_km2: 538.33
+      # Absolute design envelope. Area-to-level conversion remains bounded by
+      # the independently versioned calibrated hypsometry domain below.
+      maximum_area_km2: 1874.0
+      minimum_level_m: 590.0
+      maximum_level_m: 640.0
+      maximum_storage_km3: 74.0
+      dead_storage_level_m: 590.0
+      maximum_operating_level_m: 640.0
+      dam_crest_level_m: null
+      minimum_valid_coverage: 0.5
+      calibrated_hypsometry_area_domain_km2: [538.33, 1396.41]
+    phase_aware_constraints:
+      status: SCIENTIFIC_DECISION_REQUIRED
+      version: gerd-reservoir-phases-v1-candidate
+      selection_method: EXPLICIT_APPROVED_PHASE_ONLY
+      phases:
+        CONSTRUCTION_PRE_IMPOUNDMENT:
+          valid_from: null
+          valid_to: null
+          status: CANDIDATE
+          source: PENDING_GOVERNED_PHASE_TIMELINE
+          approval_state: PENDING
+          minimum_operating_area_applies: false
+          operational_minimum_level_applies: false
+          full_supply_ceiling_applies: true
+        INITIAL_FILLING:
+          valid_from: null
+          valid_to: null
+          status: CANDIDATE
+          source: PENDING_GOVERNED_PHASE_TIMELINE
+          approval_state: PENDING
+          minimum_operating_area_applies: false
+          operational_minimum_level_applies: false
+          full_supply_ceiling_applies: true
+        STAGED_FILLING:
+          valid_from: null
+          valid_to: null
+          status: CANDIDATE
+          source: PENDING_GOVERNED_PHASE_TIMELINE
+          approval_state: PENDING
+          minimum_operating_area_applies: false
+          operational_minimum_level_applies: false
+          full_supply_ceiling_applies: true
+        OPERATIONAL:
+          valid_from: null
+          valid_to: null
+          status: CANDIDATE
+          source: PENDING_GOVERNED_OPERATIONAL_DECLARATION
+          approval_state: PENDING
+          minimum_operating_area_applies: false
+          operational_minimum_level_applies: true
+          full_supply_ceiling_applies: true
+    constraint_classes:
+      DESIGN_LIMIT:
+        version: gerd-design-limit-v1-candidate
+        approval_state: AUTHORIZED_OPERATOR_METADATA_DOCUMENTARY_SOURCE_PENDING
+        rules:
+          full_supply_level_m: {value: 640.0, enforcement: HARD_DESIGN_CONSTRAINT}
+          design_storage_km3: {value: 74.0, enforcement: HARD_DESIGN_CONSTRAINT}
+          design_full_supply_area_km2:
+            value: 1874.0
+            enforcement: DESIGN_COMPARISON_NOT_GEOMETRY_FITTING_TARGET
+      OPERATIONAL_LIMIT:
+        version: gerd-operational-limit-v1-candidate
+        approval_state: PENDING_PHASE_AND_OPERATING_POLICY_APPROVAL
+        rules:
+          minimum_operating_level_m: {value: 590.0, applies_to_phase: OPERATIONAL}
+          maximum_operating_level_m: {value: 640.0, applies_to_phase: OPERATIONAL}
+      CALIBRATED_HYPSOMETRY_DOMAIN:
+        version: gerd-hypsometry-domain-v6-provisional
+        approval_state: PROVISIONAL_CALIBRATED_DOMAIN
+        rules:
+          area_km2: [538.33, 1396.41]
+          # The curve file, not the operating range, is authoritative for the
+          # level/storage interpolation domain. These values remain null until
+          # the accepted-pair audit has been reviewed.
+          level_m: null
+          storage_km3: null
+          enforcement: HARD_NO_EXTRAPOLATION_FOR_DERIVED_QUANTITIES
+      EMPIRICAL_QC_RANGE:
+        version: gerd-empirical-qc-v1-candidate
+        approval_state: PENDING_ROBUST_THRESHOLD_REVIEW
+        enforcement: SOFT_EMPIRICAL_QC
+        rules:
+          source_specific_ranges: PENDING_THRESHOLD_EVIDENCE_REPORT
+    physical_constraint_provenance:
+      area_domain:
+        parameter: water_area_km2
+        minimum: 538.33
+        maximum: 1874.0
+        unit: km2
+        source: OPERATOR_PROVIDED_OFFICIAL_GERD_DESIGN_METADATA_2026-08-11
+        derivation_method: design_full_supply_surface_area_absolute_envelope
+        datum: not_applicable
+        confidence: PROVISIONAL
+        valid_from: null
+        hard_or_soft: SHADOW_HARD_FAIL_CLOSED
+        reviewer_approval: PENDING
+      calibrated_area_domain:
+        parameter: calibrated_hypsometry_area_km2
+        minimum: 538.33
+        maximum: 1396.41
+        unit: km2
+        source: calibration/hypsometry_v6.csv
+        derivation_method: observed_sensor_area_domain_for_non_extrapolating_conversion
+        datum: not_applicable
+        confidence: PROVISIONAL
+        valid_from: null
+        hard_or_soft: HARD_NO_EXTRAPOLATION
+        reviewer_approval: PENDING
+      level_domain:
+        parameter: water_level_m
+        minimum: 590.0
+        maximum: 640.0
+        unit: m
+        source: OPERATOR_PROVIDED_OFFICIAL_GERD_DESIGN_METADATA_2026-08-11
+        derivation_method: official_minimum_operating_and_full_supply_design_anchors
+        datum: DAHITI_GERD_REFERENCE_FRAME_PENDING_VALIDATION
+        confidence: AUTHORIZED_DESIGN_METADATA_DOCUMENT_CITATION_PENDING
+        valid_from: null
+        hard_or_soft: SHADOW_HARD_FAIL_CLOSED
+        reviewer_approval: PENDING
+      storage_capacity:
+        parameter: maximum_storage_km3
+        minimum: 0.0
+        maximum: 74.0
+        unit: km3
+        source: OPERATOR_PROVIDED_OFFICIAL_GERD_DESIGN_METADATA_2026-08-11
+        derivation_method: official_design_storage_anchor
+        datum: SRTM_EGM96_WITH_UNAPPROVED_DAHITI_MAPPING
+        confidence: AUTHORIZED_DESIGN_METADATA_DOCUMENT_CITATION_PENDING
+        valid_from: null
+        hard_or_soft: SHADOW_HARD_FAIL_CLOSED
+        reviewer_approval: PENDING
+    change_rate_rules:
+      maximum_level_rise_m_per_day: 1.3
+      maximum_level_fall_m_per_day: 0.15
+      basis: existing GERD altimetry merge QC
+    sensor_rules:
+      cross_sensor_minimum_area_ratio: 0.6
+      collapse_previous_area_ratio: 0.6
+      binary_mask_contract: BINARY_WATER_V1
+    uncertainty_rules:
+      curve_sigma_m: 4.49
+      source_disagreement_level_m: null
+      status: SCIENTIFIC_REVIEW_REQUIRED
+    pilot_threshold_policy:
+      status: PROVISIONAL_THRESHOLD_POLICY
+      level_material_change_m: null
+      storage_material_change_percent: null
+      area_material_change_percent: null
+      imagery_cross_sensor_agreement_percent: null
+      direct_altimetry_confirmation_m: null
+      reference_validation_m: null
+      maximum_temporal_separation_hours: null
+      maximum_physically_plausible_level_rise_m_per_day: 1.3
+      maximum_physically_plausible_level_fall_m_per_day: 0.15
+      minimum_valid_coverage: 0.5
+      minimum_calibration_pair_count: null
+      calibration_maximum_rmse_m: null
+      calibration_maximum_absolute_bias_m: null
+    revision_policy:
+      daily_revision_lookback_days: 90
+      level_material_change_m: null
+      storage_material_change_percent: null
+      area_material_change_percent: null
+      allow_altimetry_revision: true
+      allow_reference_revision: true
+      automatic_calibration_candidate: true
+      calibration_promotion_policy: VALIDATED_ONLY
+
+  ROSEIRES:
+    rollout_status: SCIENTIFIC_REVIEW_REQUIRED
+    boundary_version: roseires_registry_query_aoi_v1
+    boundary_checksum: ac4c67c2e71f0a014f14f3f6f3292f722587cf8022a342b52f0e208d10157bf2
+    boundary_authorization: CONTROLLED_PILOT_QUERY_AOI
+    constraint_version: roseires-constraints-v1-review
+    calibration_version: roseires-calibration-v1-review
+    hypsometry_version: roseires_hypsometry_v1
+    hypsometry_artifact: calibration/roseires/hypsometry_v1.csv
+    hypsometry_checksum: 3830f9f5504424c7d26fe66829bed5e9c8e51e241fe4a5a463542bd7a028900a
+    vertical_datum: DAHITI_ROSEIRES_REFERENCE_FRAME
+    physical_constraints:
+      minimum_area_km2: 97.7
+      maximum_area_km2: 479.8
+      minimum_level_m: 479.2
+      maximum_level_m: 490.0
+      maximum_storage_km3: 7.4
+      dead_storage_level_m: 467.0
+      maximum_operating_level_m: 490.0
+      dam_crest_level_m: null
+      minimum_valid_coverage: 0.5
+    change_rate_rules: {status: SCIENTIFIC_REVIEW_REQUIRED}
+    sensor_rules: {binary_mask_contract: BINARY_WATER_V1}
+    uncertainty_rules: {status: SCIENTIFIC_REVIEW_REQUIRED}
+    revision_policy: {daily_revision_lookback_days: 90, calibration_promotion_policy: VALIDATED_ONLY}
+
+  MEROWE:
+    rollout_status: SCIENTIFIC_REVIEW_REQUIRED
+    boundary_version: merowe_registry_query_aoi_v1
+    boundary_checksum: 0bf8fe02befd06454e584f7363a14d2d6a97cb2617b85ebdd78d66e3370ed01e
+    boundary_authorization: CONTROLLED_PILOT_QUERY_AOI
+    constraint_version: merowe-constraints-v1-review
+    calibration_version: merowe-calibration-v1-review
+    hypsometry_version: merowe_hypsometry_v1
+    hypsometry_artifact: calibration/merowe/hypsometry_v1.csv
+    hypsometry_checksum: aff9124c78d4e4494498b5b965adfedf8f762bc2faa60f169c3715de4b2ffe41
+    vertical_datum: DAHITI_MEROWE_REFERENCE_FRAME
+    physical_constraints:
+      minimum_area_km2: 802.8
+      maximum_area_km2: 959.3
+      minimum_level_m: 295.2
+      maximum_level_m: 300.0
+      maximum_storage_km3: 12.5
+      dead_storage_level_m: null
+      maximum_operating_level_m: 300.0
+      dam_crest_level_m: null
+      minimum_valid_coverage: 0.5
+    change_rate_rules: {status: SCIENTIFIC_REVIEW_REQUIRED}
+    sensor_rules: {binary_mask_contract: BINARY_WATER_V1}
+    uncertainty_rules: {status: SCIENTIFIC_REVIEW_REQUIRED}
+    revision_policy: {daily_revision_lookback_days: 90, calibration_promotion_policy: VALIDATED_ONLY}
+
+  NASSER_NUBIA:
+    rollout_status: SCIENTIFIC_REVIEW_REQUIRED
+    boundary_version: nasser_nubia_registry_query_aoi_v1
+    boundary_checksum: a7ff0cce9ecff420b4fd7567890d8d32af9d68ba47558e6130e81d9aa0d34ac6
+    boundary_authorization: CONTROLLED_PILOT_QUERY_AOI
+    constraint_version: nasser-nubia-constraints-v1-review
+    calibration_version: nasser-nubia-calibration-v3-review
+    hypsometry_version: nasser_hypsometry_v3_fused
+    hypsometry_artifact: calibration/nasser/hypsometry_v3_fused.csv
+    hypsometry_checksum: 29457342cdacb8da85158be30a607f2edd59f78ff345d3b17a64bd20d832becc
+    vertical_datum: DAHITI_NASSER_REFERENCE_FRAME
+    physical_constraints:
+      minimum_area_km2: 2987.2
+      maximum_area_km2: 6762.5
+      minimum_level_m: 165.0
+      maximum_level_m: 182.0
+      maximum_storage_km3: 162.0
+      dead_storage_level_m: 147.0
+      maximum_operating_level_m: 182.0
+      dam_crest_level_m: null
+      minimum_valid_coverage: 0.5
+    change_rate_rules: {status: SCIENTIFIC_REVIEW_REQUIRED}
+    sensor_rules: {binary_mask_contract: BINARY_WATER_V1}
+    uncertainty_rules:
+      status: SCIENTIFIC_REVIEW_REQUIRED
+      operational_band_m: [165.0, 182.0]
+    revision_policy: {daily_revision_lookback_days: 90, calibration_promotion_policy: VALIDATED_ONLY}

@@ -1,0 +1,16 @@
+{
+  "version": "kainji_hypsometry_v1",
+  "built_utc": "2026-08-31T19:10:56.515077+00:00",
+  "git_commit": "a03a8ee",
+  "area_source": "jrc",
+  "method": "JRC area x DAHITI altimetry; robust weighted quadratic A(H); FSL-anchored volume",
+  "n_paired_months": 102,
+  "n_level_bins": 11,
+  "level_range_m": [
+    129.55033333333333,
+    139.956
+  ],
+  "fsl_m": 140.0,
+  "gross_capacity_km3": 15,
+  "fit_A_of_H_r2": 0.8592
+}

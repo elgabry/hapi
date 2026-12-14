@@ -1,0 +1,58 @@
+# INWO GRACE exposed-regions config (INWO-GRACE-002)
+#
+# The ONLY regions over which GRACE TWSA may be aggregated / exposed. Per the
+# ratified scientific policy, GRACE resolves to the whole Nile basin and a handful
+# of MAJOR subbasins ONLY -- NEVER per reservoir. A GRACE mascon footprint
+# (~3 deg, a few 10^5 km^2) is far coarser than any single reservoir, so a
+# per-reservoir GRACE storage number would imply a resolution the instrument does
+# not have. This file therefore MUST NOT list any per-reservoir region
+# (GERD, ROSEIRES, NASSER_NUBIA, MEROWE, TANA, ...).
+#
+# Geometries live in data/gis/{nile_basin,nile_subbasins}.geojson, produced by
+# scripts/export_grace_regions.py from the public HydroSHEDS/HydroBASINS v1
+# delineation (Lehner & Grill, 2013). This file only enumerates which regions are
+# EXPOSED and their effective spatial support; it does not duplicate geometry.
+#
+# effective_support: the honest GRACE spatial support ("mascon"). Display/plot
+# resolution is a SEPARATE concept and must never be substituted for this tag,
+# or the UI would imply a physical resolution GRACE does not deliver.
+
+version: 1
+
+# GRACE effective spatial support shared by every region below.
+effective_support: mascon
+
+# Source delineation (public, real).
+source:
+  dataset: "HydroSHEDS/HydroBASINS v1"
+  citation: "Lehner, B. & Grill, G. (2013), Hydrological Processes 27(15):2171-2186"
+  gee_assets:
+    basin: "WWF/HydroSHEDS/v1/Basins/hybas_2 (PFAF_ID=17)"
+    subbasins: "WWF/HydroSHEDS/v1/Basins/hybas_4 (dissolved PFAF 17xx)"
+
+# Whole-basin region.
+basin:
+  id: nile_basin
+  name: "Nile Basin"
+  effective_support: mascon
+  geojson: data/gis/nile_basin.geojson
+
+# Major subbasins (a handful of recognised Nile subbasins -- NOT reservoirs).
+# Each aggregates HydroBASINS level-4 Pfafstetter units along the drainage tree.
+subbasins:
+  - id: blue_nile
+    name: "Blue Nile (Abay)"
+    effective_support: mascon
+    geojson: data/gis/nile_subbasins.geojson
+  - id: white_nile
+    name: "White Nile (Equatorial Lakes, Sudd, Bahr el Ghazal, Sobat)"
+    effective_support: mascon
+    geojson: data/gis/nile_subbasins.geojson
+  - id: atbara
+    name: "Atbara (Tekeze)"
+    effective_support: mascon
+    geojson: data/gis/nile_subbasins.geojson
+  - id: main_nile
+    name: "Main Nile (below Khartoum, incl. Aswan reach and delta)"
+    effective_support: mascon
+    geojson: data/gis/nile_subbasins.geojson

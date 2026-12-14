@@ -1,0 +1,1073 @@
+[
+ {
+  "basin": "Zambezi",
+  "label": "Zambezi Basin",
+  "description": "Southern-Africa Zambezi and Shire system: the Zambezi mainstem reservoirs Kariba and Cahora Bassa plus the Lake Malawi/Nyasa headwater lakes (Malawi, Malombe, Chiuta).",
+  "assets": [
+   {
+    "asset_id": "KARIBA",
+    "dahiti_id": 31,
+    "display_name": "Lake Kariba (Kariba Dam, Zambezi River)",
+    "dag_label": "Lake Kariba",
+    "river": "Zambezi",
+    "waterbody_type": "lake",
+    "bbox": [
+     26.4,
+     -18.1,
+     29.05,
+     -16.5
+    ],
+    "gross_capacity_km3": 180.6,
+    "capacity_source": "design gross (Kariba Dam)",
+    "downstream_asset_id": "CAHORA_BASSA",
+    "nominal_lag_hours": 120,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Large Zambezi impoundment on the Zambia-Zimbabwe border; DAHITI supplies altimetry level only, no local storage curve fitted yet."
+   },
+   {
+    "asset_id": "CAHORA_BASSA",
+    "dahiti_id": 209,
+    "display_name": "Lake Cahora Bassa (Cahora Bassa Dam, Zambezi River)",
+    "dag_label": "Cahora Bassa",
+    "river": "Zambezi",
+    "waterbody_type": "lake",
+    "bbox": [
+     30.6,
+     -16.05,
+     32.9,
+     -15.2
+    ],
+    "gross_capacity_km3": 55.8,
+    "capacity_source": "design gross (Cahora Bassa Dam)",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Zambezi reservoir in Mozambique fed by Kariba releases plus the Luangwa; terminal within this list (Zambezi continues to the delta), altimetry level only so far."
+   },
+   {
+    "asset_id": "MALAWI",
+    "dahiti_id": 23,
+    "display_name": "Lake Malawi / Nyasa (Shire River headwater lake)",
+    "dag_label": "Lake Malawi",
+    "river": "Shire",
+    "waterbody_type": "lake",
+    "bbox": [
+     33.9,
+     -14.5,
+     35.3,
+     -9.4
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": "MALOMBE",
+    "nominal_lag_hours": 72,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Very large trans-boundary rift lake draining south via the Shire River to Lake Malombe; natural lake with altimetry level only, no storage curve."
+   },
+   {
+    "asset_id": "MALOMBE",
+    "dahiti_id": 13261,
+    "display_name": "Lake Malombe (upper Shire River)",
+    "dag_label": "Lake Malombe",
+    "river": "Shire",
+    "waterbody_type": "lake",
+    "bbox": [
+     35.1,
+     -14.75,
+     35.35,
+     -14.45
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Small shallow lake on the Shire just below Lake Malawi's outlet; drains down the Shire to the Zambezi (no listed member downstream), altimetry level only."
+   },
+   {
+    "asset_id": "CHIUTA",
+    "dahiti_id": 173,
+    "display_name": "Lake Chiuta (Malawi-Mozambique border)",
+    "dag_label": "Lake Chiuta",
+    "river": "Lujenda",
+    "waterbody_type": "lake",
+    "bbox": [
+     35.75,
+     -15.05,
+     35.98,
+     -14.55
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Closed/semi-closed border lake near Lake Chilwa with no through-flow into the Zambezi cascade (intermittent spill toward the Lujenda/Rovuma); hydrologically detached, altimetry level only."
+   }
+  ]
+ },
+ {
+  "basin": "Volta Basin",
+  "label": "Volta Basin",
+  "description": "West African Volta system: Lake Volta (Akosombo Dam, Ghana) fed by the White Volta, on which sits the upstream Bagr\u00e9 Reservoir (Burkina Faso).",
+  "assets": [
+   {
+    "asset_id": "VOLTA",
+    "dahiti_id": 97,
+    "display_name": "Lake Volta (Akosombo Dam, Volta River)",
+    "dag_label": "Lake Volta",
+    "river": "Volta River",
+    "waterbody_type": "lake",
+    "bbox": [
+     -2.5,
+     6.1,
+     0.6,
+     9.3
+    ],
+    "gross_capacity_km3": 148,
+    "capacity_source": "design gross (Akosombo Dam, Lake Volta)",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Reservoir behind Akosombo Dam (typed 'lake' here) and one of the world's largest by area; altimetry level record only, no storage curve yet, and it is terminal within this list (lower Volta exits to the Gulf of Guinea)."
+   },
+   {
+    "asset_id": "BAGRE",
+    "dahiti_id": 943,
+    "display_name": "Bagr\u00e9 Reservoir (Bagr\u00e9 Dam, White Volta / Nakamb\u00e9 River)",
+    "dag_label": "Bagre Res.",
+    "river": "White Volta (Nakamb\u00e9) River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     -0.85,
+     11.35,
+     -0.6,
+     11.75
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "unknown -- documented capacity figures disagree (~1.7 vs ~7 km3)",
+    "downstream_asset_id": "VOLTA",
+    "nominal_lag_hours": 336,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Upstream White Volta multipurpose reservoir in Burkina Faso draining south into Lake Volta; altimetry level only and no firm single design-capacity figure, so gross capacity left null."
+   }
+  ]
+ },
+ {
+  "basin": "Niger",
+  "label": "Niger Basin",
+  "description": "West/Central African Niger River system and adjacent basins: the Niger main-stem cascade (Kainji, Jebba) plus tributary reservoirs (Shiroro on the Kaduna, Lagdo on the Benue, Goronyo on the Rima, Selingue on the Sankarani), the Lake Chad-basin Tiga reservoir, and the coastal Oyan (Ogun) and Mangbeto/Nangbeto (Mono) dams.",
+  "assets": [
+   {
+    "asset_id": "KAINJI",
+    "dahiti_id": 137,
+    "display_name": "Lake Kainji (Kainji Dam, Niger River)",
+    "dag_label": "Kainji",
+    "river": "Niger River",
+    "waterbody_type": "lake",
+    "bbox": [
+     4.3,
+     9.85,
+     4.85,
+     10.55
+    ],
+    "gross_capacity_km3": 15,
+    "capacity_source": "design gross (Kainji Dam)",
+    "downstream_asset_id": "JEBBA",
+    "nominal_lag_hours": 24,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Large Niger main-stem hydropower reservoir; feeds the Jebba pool ~100 km downstream, altimetry level only with no calibrated storage curve yet."
+   },
+   {
+    "asset_id": "JEBBA",
+    "dahiti_id": 13284,
+    "display_name": "Jebba Reservoir (Jebba Dam, Niger River)",
+    "dag_label": "Jebba",
+    "river": "Niger River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     4.45,
+     9.3,
+     4.8,
+     9.55
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "unknown",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Run-of-river Niger main-stem pool ~100 km below Kainji; small pondage with no confident documented gross capacity, so storage is null."
+   },
+   {
+    "asset_id": "SHIRORO",
+    "dahiti_id": 11447,
+    "display_name": "Lake Shiroro (Shiroro Dam, Kaduna River)",
+    "dag_label": "Shiroro",
+    "river": "Kaduna River",
+    "waterbody_type": "lake",
+    "bbox": [
+     6.72,
+     9.85,
+     7.05,
+     10.15
+    ],
+    "gross_capacity_km3": 7,
+    "capacity_source": "design gross (Shiroro Dam, approximate)",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Kaduna-tributary hydropower reservoir; its Niger confluence lies below all listed dams so it is terminal within this list, altimetry level only."
+   },
+   {
+    "asset_id": "LAGDO",
+    "dahiti_id": 1472,
+    "display_name": "Lake Lagdo (Lagdo Dam, Benue River)",
+    "dag_label": "Lagdo",
+    "river": "Benue River",
+    "waterbody_type": "lake",
+    "bbox": [
+     13.6,
+     8.75,
+     14.1,
+     9.3
+    ],
+    "gross_capacity_km3": 7.7,
+    "capacity_source": "design gross (Lagdo Dam)",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Benue-tributary reservoir in Cameroon whose releases drive Nigerian downstream flooding; heavily silted (design 7.7 km3 vs much reduced live storage today), altimetry level only."
+   },
+   {
+    "asset_id": "GORONYO",
+    "dahiti_id": 14095,
+    "display_name": "Goronyo Reservoir (Goronyo Dam, Rima River)",
+    "dag_label": "Goronyo",
+    "river": "Rima River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     5.8,
+     13.42,
+     6.1,
+     13.66
+    ],
+    "gross_capacity_km3": 0.976,
+    "capacity_source": "design gross (Goronyo Dam)",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Sokoto-Rima valley irrigation/flood-control reservoir; sediment-laden Sahelian inflow, altimetry level only with no calibrated storage curve yet."
+   },
+   {
+    "asset_id": "TIGA",
+    "dahiti_id": 11224,
+    "display_name": "Lake Tiga (Tiga Dam, Kano River)",
+    "dag_label": "Tiga",
+    "river": "Kano River",
+    "waterbody_type": "lake",
+    "bbox": [
+     8.28,
+     11.28,
+     8.58,
+     11.52
+    ],
+    "gross_capacity_km3": 2,
+    "capacity_source": "design gross (Tiga Dam, approximate)",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Kano-River reservoir feeding the Hadejia-Yobe system toward the endorheic Lake Chad basin (not the Niger drainage); altimetry level only."
+   },
+   {
+    "asset_id": "SELINGUE",
+    "dahiti_id": 1471,
+    "display_name": "Selingue Reservoir (Selingue Dam, Sankarani River)",
+    "dag_label": "Selingue",
+    "river": "Sankarani River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     -8.35,
+     11.42,
+     -8.05,
+     11.72
+    ],
+    "gross_capacity_km3": 2.17,
+    "capacity_source": "design gross (Selingue Dam)",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Upper-Niger tributary (Sankarani) reservoir in Mali; far upstream with no listed downstream member before the Nigerian dams, so terminal within this list."
+   },
+   {
+    "asset_id": "OYAN",
+    "dahiti_id": 13283,
+    "display_name": "Oyan Reservoir (Oyan River Dam, Ogun River)",
+    "dag_label": "Oyan",
+    "river": "Oyan River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     3.08,
+     7.2,
+     3.32,
+     7.42
+    ],
+    "gross_capacity_km3": 0.27,
+    "capacity_source": "design gross (Oyan River Dam)",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Water-supply/flood-control dam on the Oyan tributary of the Ogun River draining to the coastal Lagos Lagoon (a separate basin from the Niger); altimetry level only."
+   },
+   {
+    "asset_id": "MANGBETO",
+    "dahiti_id": 13282,
+    "display_name": "Nangbeto Reservoir (Nangbeto Dam, Mono River)",
+    "dag_label": "Nangbeto",
+    "river": "Mono River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     1.25,
+     7.38,
+     1.52,
+     7.65
+    ],
+    "gross_capacity_km3": 1.71,
+    "capacity_source": "design gross (Nangbeto Dam)",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Trans-boundary Togo/Benin hydropower reservoir on the coastal Mono River (a separate basin from the Niger); DAHITI id spells it 'Mangbeto', altimetry level only."
+   }
+  ]
+ },
+ {
+  "basin": "Senegal Basin",
+  "label": "Senegal Basin",
+  "description": "Upper Senegal River system in West Africa; principal monitored water body is the Manantali reservoir on the Bafing River (Mali), a headwater tributary of the Senegal River.",
+  "assets": [
+   {
+    "asset_id": "MANANTALI",
+    "dahiti_id": 38630,
+    "display_name": "Manantali Reservoir (Manantali Dam, Bafing River)",
+    "dag_label": "Manantali",
+    "river": "Bafing River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     -10.55,
+     13.05,
+     -10.1,
+     13.45
+    ],
+    "gross_capacity_km3": 11.3,
+    "capacity_source": "design gross (Manantali Dam, 11.3 km3 at 208 m)",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Multipurpose dam reservoir on the Bafing (Senegal River headwater tributary) in Mali; DAHITI altimetry level record exists but no calibrated storage curve yet, and it is the only asset in this basin so no in-list downstream member."
+   }
+  ]
+ },
+ {
+  "basin": "ORANGE",
+  "label": "Orange Basin",
+  "description": "Orange-Vaal River system (South Africa): Gariep and Vanderkloof on the Orange main stem; Sterkfontein, Vaal and Bloemhof on the Vaal tributary; plus two Limpopo-basin outliers (Loskop, Vaalkop) carried in this DAHITI set.",
+  "assets": [
+   {
+    "asset_id": "GARIEP",
+    "dahiti_id": 38572,
+    "display_name": "Gariep Dam (Gariep Reservoir, Orange River)",
+    "dag_label": "Gariep",
+    "river": "Orange River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     25.45,
+     -30.8,
+     25.95,
+     -30.55
+    ],
+    "gross_capacity_km3": 5.34,
+    "capacity_source": "design gross (Gariep Dam, ~5,340 Mm3)",
+    "downstream_asset_id": "VANDERKLOOF",
+    "nominal_lag_hours": 36,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Largest South African reservoir, on the Orange River; altimetry level record only, no calibrated storage curve yet."
+   },
+   {
+    "asset_id": "VANDERKLOOF",
+    "dahiti_id": 16476,
+    "display_name": "Vanderkloof Dam (Vanderkloof Reservoir, Orange River)",
+    "dag_label": "Vanderkloof",
+    "river": "Orange River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     24.65,
+     -30.2,
+     25.05,
+     -29.95
+    ],
+    "gross_capacity_km3": 3.19,
+    "capacity_source": "design gross (Vanderkloof Dam, ~3,187 Mm3)",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Second reservoir on the Orange main stem ~130 km below Gariep; terminal within this list (Orange continues to the Atlantic with no further member), altimetry level only."
+   },
+   {
+    "asset_id": "VAAL",
+    "dahiti_id": 13700,
+    "display_name": "Vaal Dam (Vaal Reservoir, Vaal River)",
+    "dag_label": "Vaal",
+    "river": "Vaal River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     28.05,
+     -27.15,
+     28.55,
+     -26.85
+    ],
+    "gross_capacity_km3": 2.56,
+    "capacity_source": "design gross (Vaal Dam, ~2,561 Mm3)",
+    "downstream_asset_id": "BLOEMHOF",
+    "nominal_lag_hours": 72,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Key Gauteng water-supply dam on the Vaal River (Orange's main tributary); altimetry level only, no storage curve yet."
+   },
+   {
+    "asset_id": "BLOEMHOF",
+    "dahiti_id": 38424,
+    "display_name": "Bloemhof Dam (Bloemhof Reservoir, Vaal River)",
+    "dag_label": "Bloemhof",
+    "river": "Vaal River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     25.45,
+     -27.8,
+     25.95,
+     -27.55
+    ],
+    "gross_capacity_km3": 1.27,
+    "capacity_source": "design gross (Bloemhof Dam, ~1,269 Mm3)",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Lower Vaal River reservoir below Vaal Dam; terminal within this list (Vaal-Orange confluence downstream is not a listed member), altimetry level only."
+   },
+   {
+    "asset_id": "STERKFONTEIN_DAM",
+    "dahiti_id": 11393,
+    "display_name": "Sterkfontein Dam (Sterkfontein Reservoir, Nuwejaarspruit / Tugela-Vaal transfer)",
+    "dag_label": "Sterkfontein",
+    "river": "Nuwejaarspruit (Wilge headwaters)",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     28.85,
+     -28.52,
+     29.15,
+     -28.3
+    ],
+    "gross_capacity_km3": 2.66,
+    "capacity_source": "design gross (Sterkfontein Dam, ~2,656 Mm3)",
+    "downstream_asset_id": "VAAL",
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Off-channel emergency storage for the Vaal system, filled by pumping from the Tugela-Vaal transfer scheme, so the edge to Vaal Dam is a managed transfer not a routed river reach; altimetry level only."
+   },
+   {
+    "asset_id": "LOSKOP",
+    "dahiti_id": 22531,
+    "display_name": "Loskop Dam (Loskop Reservoir, Olifants River)",
+    "dag_label": "Loskop",
+    "river": "Olifants River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     29.2,
+     -25.55,
+     29.5,
+     -25.32
+    ],
+    "gross_capacity_km3": 0.36,
+    "capacity_source": "design gross (Loskop Dam, ~361.5 Mm3)",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Irrigation dam on the Olifants River, hydrologically in the Limpopo basin (not the Orange system) so it has no downstream member here; carried with this DAHITI set, altimetry level only."
+   },
+   {
+    "asset_id": "VAALKOP",
+    "dahiti_id": 38421,
+    "display_name": "Vaalkop Dam (Vaalkop Reservoir, Elands / Hex River)",
+    "dag_label": "Vaalkop",
+    "river": "Elands River (Hex confluence)",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     27.35,
+     -25.42,
+     27.62,
+     -25.24
+    ],
+    "gross_capacity_km3": 0.054,
+    "capacity_source": "design gross (Vaalkop Dam, ~53.5 Mm3)",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Small water-supply dam on the Elands/Hex River, hydrologically in the Crocodile-West/Limpopo basin (not the Orange system) so it has no downstream member here; altimetry level only."
+   }
+  ]
+ },
+ {
+  "basin": "Lake Chad Basin",
+  "label": "Lake Chad Basin",
+  "description": "Endorheic Sahelian basin centred on Lake Chad, fed principally by the Chari-Logone river system; no outlet.",
+  "assets": [
+   {
+    "asset_id": "CHAD",
+    "dahiti_id": 74,
+    "display_name": "Lake Chad",
+    "dag_label": "Lake Chad",
+    "river": "Chari (Chari-Logone)",
+    "waterbody_type": "lake",
+    "bbox": [
+     13,
+     12.5,
+     15.2,
+     14.6
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Trans-boundary endorheic Sahelian lake (Chad/Cameroon/Niger/Nigeria) fed by the Chari-Logone with no outflow; DAHITI altimetry level only, extent highly variable and no storage curve yet."
+   }
+  ]
+ },
+ {
+  "basin": "Congo",
+  "label": "Congo Basin",
+  "description": "Congo (Zaire) River system: Great Lakes rift lakes (Tanganyika, Kivu, Edward), the Luapula-Mweru-Luvua and upper Lualaba chain (Bangweulu, Mweru, Upemba, Nzilo Reservoir), and the central cuvette lakes Mai-Ndombe and Tumba.",
+  "assets": [
+   {
+    "asset_id": "TANGANYIKA",
+    "dahiti_id": 25,
+    "display_name": "Lake Tanganyika",
+    "dag_label": "Tanganyika",
+    "river": "Lukuga River (outlet to Lualaba/Congo)",
+    "waterbody_type": "lake",
+    "bbox": [
+     29,
+     -8.9,
+     31.2,
+     -3.3
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Vast trans-boundary rift lake (DRC/Tanzania/Zambia/Burundi) draining west via the Lukuga to the Lualaba; altimetry level only, no storage curve and no downstream member in this list (Lukuga confluence is below Upemba)."
+   },
+   {
+    "asset_id": "KIVU",
+    "dahiti_id": 87,
+    "display_name": "Lake Kivu",
+    "dag_label": "Kivu",
+    "river": "Ruzizi River",
+    "waterbody_type": "lake",
+    "bbox": [
+     28.8,
+     -2.55,
+     29.55,
+     -1.5
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": "TANGANYIKA",
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Rift lake on the Rwanda/DRC border draining south via the Ruzizi into Lake Tanganyika; altimetry level only, no storage curve yet."
+   },
+   {
+    "asset_id": "EDWARD",
+    "dahiti_id": 86,
+    "display_name": "Lake Edward",
+    "dag_label": "Edward",
+    "river": "Semliki River",
+    "waterbody_type": "lake",
+    "bbox": [
+     29.2,
+     -0.7,
+     29.95,
+     0.15
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Albertine rift lake (DRC/Uganda) that drains NORTH via the Semliki into Lake Albert and thence the Nile, so it exits the Congo basin -- terminal in this list; altimetry level only."
+   },
+   {
+    "asset_id": "MWERU",
+    "dahiti_id": 217,
+    "display_name": "Lake Mweru",
+    "dag_label": "Mweru",
+    "river": "Luvua River (from Luapula inflow)",
+    "waterbody_type": "lake",
+    "bbox": [
+     28.35,
+     -9.6,
+     29.1,
+     -8.5
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Trans-boundary lake (DRC/Zambia) fed by the Luapula and drained by the Luvua to the Lualaba/Congo; altimetry level only, no downstream member in this list."
+   },
+   {
+    "asset_id": "BANGWEULU",
+    "dahiti_id": 177,
+    "display_name": "Lake Bangweulu",
+    "dag_label": "Bangweulu",
+    "river": "Luapula River",
+    "waterbody_type": "lake",
+    "bbox": [
+     29.3,
+     -11.7,
+     30.4,
+     -10.9
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": "MWERU",
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Shallow Zambian lake-and-swamp complex drained by the Luapula into Lake Mweru; altimetry level only and extensive wetland makes a single virtual station only a partial gauge."
+   },
+   {
+    "asset_id": "UPEMBA",
+    "dahiti_id": 13230,
+    "display_name": "Lake Upemba",
+    "dag_label": "Upemba",
+    "river": "Lualaba River",
+    "waterbody_type": "lake",
+    "bbox": [
+     26.1,
+     -8.85,
+     26.75,
+     -8.3
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Lualaba floodplain lake in the DRC Kamalondo/Upemba depression; altimetry level only, no downstream member in this list (Congo continues below the depression)."
+   },
+   {
+    "asset_id": "MAI_NDOMBE",
+    "dahiti_id": 135,
+    "display_name": "Lake Mai-Ndombe",
+    "dag_label": "Mai-Ndombe",
+    "river": "Fimi-Lukenie River (to the Kasai)",
+    "waterbody_type": "lake",
+    "bbox": [
+     18,
+     -2.75,
+     18.75,
+     -1.65
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Large seasonally fluctuating cuvette lake (DRC) draining via the Fimi/Lukenie to the Kasai; altimetry level only, no downstream member in this list."
+   },
+   {
+    "asset_id": "TUMBA",
+    "dahiti_id": 136,
+    "display_name": "Lake Tumba",
+    "dag_label": "Tumba",
+    "river": "Congo River (Irebu channel)",
+    "waterbody_type": "lake",
+    "bbox": [
+     17.7,
+     -1.15,
+     18.35,
+     -0.45
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Shallow cuvette lake (DRC) connected to the main Congo River via the Irebu channel; altimetry level only, no downstream member in this list."
+   },
+   {
+    "asset_id": "NZILO",
+    "dahiti_id": 13235,
+    "display_name": "Lake Nzilo (Nzilo/Delcommune Dam, Lualaba River)",
+    "dag_label": "Nzilo",
+    "river": "Lualaba River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     25.65,
+     -10.95,
+     25.95,
+     -10.7
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "unknown",
+    "downstream_asset_id": "UPEMBA",
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Hydroelectric reservoir on the upper Lualaba (Nzilo/Delcommune Dam, DRC) whose outflow enters the Upemba depression ~40 km downstream; no documented gross storage value found, so capacity is null; altimetry level only."
+   }
+  ]
+ },
+ {
+  "basin": "East African Rift",
+  "label": "East African Rift Basin",
+  "description": "Rift Valley lakes and hydropower reservoirs of the Ethiopian and Kenyan rift plus the Albertine (Nile) rift -- Lakes Turkana, Abaya, Chamo, Ziway, Naivasha, Baringo, Albert and Kyoga, with the Gibe/Omo, Tana (Seven Forks) and Finchaa reservoir cascades.",
+  "assets": [
+   {
+    "asset_id": "TURKANA",
+    "dahiti_id": 29,
+    "display_name": "Lake Turkana",
+    "dag_label": "Turkana",
+    "river": "Omo River",
+    "waterbody_type": "lake",
+    "bbox": [
+     35.8,
+     2.4,
+     36.7,
+     4.65
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "World's largest permanent desert lake, endorheic (no outlet) and fed chiefly by the Omo River; altimetry level only, no storage curve yet."
+   },
+   {
+    "asset_id": "ABAYA",
+    "dahiti_id": 13643,
+    "display_name": "Lake Abaya",
+    "dag_label": "Abaya",
+    "river": "Kulfo River",
+    "waterbody_type": "lake",
+    "bbox": [
+     37.7,
+     5.95,
+     38.2,
+     6.95
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": "CHAMO",
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Largest of the Ethiopian rift lakes, overflows south via the Kulfo River into Lake Chamo only at high stage; altimetry level only, no storage curve yet."
+   },
+   {
+    "asset_id": "CHAMO",
+    "dahiti_id": 1590,
+    "display_name": "Lake Chamo",
+    "dag_label": "Chamo",
+    "river": "Kulfo River",
+    "waterbody_type": "lake",
+    "bbox": [
+     37.45,
+     5.6,
+     37.75,
+     6.05
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Southern lake of the Abaya-Chamo basin, effectively terminal (only rarely spills to the Sagan/Segen); DAHITI record ends 2016, altimetry level only."
+   },
+   {
+    "asset_id": "ZIWAY",
+    "dahiti_id": 1452,
+    "display_name": "Lake Ziway",
+    "dag_label": "Ziway",
+    "river": "Bulbula River",
+    "waterbody_type": "lake",
+    "bbox": [
+     38.7,
+     7.85,
+     38.95,
+     8.1
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Fed by the Meki and Katar and draining via the Bulbula toward Lake Abijata within the closed Ziway-Shalla rift basin (no listed downstream member); altimetry level only."
+   },
+   {
+    "asset_id": "NAIVASHA",
+    "dahiti_id": 13610,
+    "display_name": "Lake Naivasha",
+    "dag_label": "Naivasha",
+    "river": "Malewa River",
+    "waterbody_type": "lake",
+    "bbox": [
+     36.24,
+     -0.83,
+     36.44,
+     -0.68
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Freshwater Kenyan rift lake in a closed basin with no surface outlet (thought to drain by subsurface seepage); altimetry level only, no storage curve yet."
+   },
+   {
+    "asset_id": "BARINGO",
+    "dahiti_id": 13608,
+    "display_name": "Lake Baringo",
+    "dag_label": "Baringo",
+    "river": "Molo River",
+    "waterbody_type": "lake",
+    "bbox": [
+     35.98,
+     0.48,
+     36.16,
+     0.68
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Freshwater Kenyan rift lake in a closed basin with no visible outlet (presumed subsurface outflow); altimetry level only, no storage curve yet."
+   },
+   {
+    "asset_id": "GILGEL_GIBE_III",
+    "dahiti_id": 11576,
+    "display_name": "Gilgel Gibe III Reservoir (Gibe III Dam, Omo River)",
+    "dag_label": "Gibe III",
+    "river": "Omo River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     37.1,
+     6.55,
+     37.75,
+     7.25
+    ],
+    "gross_capacity_km3": 14.7,
+    "capacity_source": "design gross (Gibe III Dam)",
+    "downstream_asset_id": "TURKANA",
+    "nominal_lag_hours": 240,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Large Omo-River hydropower reservoir upstream of Lake Turkana; documented gross ~14.7 km3 but DAHITI record ends 2020 and no local hypsometry curve yet."
+   },
+   {
+    "asset_id": "FINCHAA",
+    "dahiti_id": 38634,
+    "display_name": "Finchaa Reservoir (Finchaa Dam, Finchaa River)",
+    "dag_label": "Finchaa",
+    "river": "Finchaa River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     37.2,
+     9.48,
+     37.42,
+     9.68
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "unknown",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Hydropower/irrigation reservoir on the Finchaa (Blue Nile tributary) whose downstream Blue Nile is not in this list; published capacity mixes the Fincha-Amerti-Neshe scheme so no clean single design gross is asserted."
+   },
+   {
+    "asset_id": "MASINGA",
+    "dahiti_id": 40216,
+    "display_name": "Masinga Reservoir (Masinga Dam, Tana River)",
+    "dag_label": "Masinga",
+    "river": "Tana River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     37.3,
+     -0.98,
+     37.62,
+     -0.72
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "unknown",
+    "downstream_asset_id": "KIAMBERE",
+    "nominal_lag_hours": 24,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Uppermost and largest storage dam of the Tana River Seven Forks cascade; feeds the downstream Kamburu/Gitaru/Kindaruma before Kiambere, no confident single design gross so capacity left null."
+   },
+   {
+    "asset_id": "KIAMBERE",
+    "dahiti_id": 24399,
+    "display_name": "Kiambere Reservoir (Kiambere Dam, Tana River)",
+    "dag_label": "Kiambere",
+    "river": "Tana River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     37.78,
+     -0.78,
+     37.98,
+     -0.58
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "unknown",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Lowest reservoir of the Tana Seven Forks cascade; its downstream lower Tana is not in this list, and no confident design gross is asserted."
+   },
+   {
+    "asset_id": "ALBERT",
+    "dahiti_id": 85,
+    "display_name": "Lake Albert",
+    "dag_label": "Albert",
+    "river": "Victoria Nile",
+    "waterbody_type": "lake",
+    "bbox": [
+     30.3,
+     1,
+     31.55,
+     2.35
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Trans-boundary Albertine-rift lake (DRC/Uganda) receiving the Victoria Nile and draining north as the Albert Nile, which exits this basin; altimetry level only, no storage curve yet."
+   },
+   {
+    "asset_id": "KYOGA",
+    "dahiti_id": 213,
+    "display_name": "Lake Kyoga",
+    "dag_label": "Kyoga",
+    "river": "Victoria Nile",
+    "waterbody_type": "lake",
+    "bbox": [
+     32.35,
+     1.2,
+     33.35,
+     1.85
+    ],
+    "gross_capacity_km3": null,
+    "capacity_source": "natural lake -- no design capacity",
+    "downstream_asset_id": "ALBERT",
+    "nominal_lag_hours": 96,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Shallow Ugandan lake on the Victoria Nile between Lakes Victoria and Albert (via Murchison Falls); altimetry level only, no storage curve yet."
+   }
+  ]
+ },
+ {
+  "basin": "Limpopo Basin (with adjacent Buzi/Revue system)",
+  "label": "Limpopo Basin",
+  "description": "Southern Mozambique reservoirs: Massingir on the Rio dos Elefantes (Olifants), the principal Limpopo tributary; Chicamba on the Revue River, which actually belongs to the adjacent Buzi coastal basin, not the Limpopo.",
+  "assets": [
+   {
+    "asset_id": "MASSINGIR",
+    "dahiti_id": 606,
+    "display_name": "Massingir Reservoir (Massingir Dam, Rio dos Elefantes / Olifants River)",
+    "dag_label": "Massingir",
+    "river": "Rio dos Elefantes (Olifants / Elephants River)",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     31.9,
+     -24,
+     32.3,
+     -23.75
+    ],
+    "gross_capacity_km3": 2.88,
+    "capacity_source": "design gross (Massingir Dam, ~2.88 km3 / 2.8 billion m3)",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Reservoir on the Olifants/Elephants River, the largest Limpopo tributary; drains to the Limpopo but has no listed downstream member (Chicamba is in a different basin), so terminal in this list."
+   },
+   {
+    "asset_id": "CHICAMBA",
+    "dahiti_id": 40103,
+    "display_name": "Chicamba Reservoir (Chicamba Real Dam, Revue River)",
+    "dag_label": "Chicamba",
+    "river": "Revue River",
+    "waterbody_type": "reservoir",
+    "bbox": [
+     32.95,
+     -19.25,
+     33.25,
+     -19
+    ],
+    "gross_capacity_km3": 2.02,
+    "capacity_source": "reported design gross (~2,020 Mm3 / 2.02 km3, LIMCOM/basin sources; not confirmed on Wikipedia)",
+    "downstream_asset_id": null,
+    "nominal_lag_hours": null,
+    "ndci_bloom": 0.1,
+    "turbidity_screen": true,
+    "note": "Hydropower reservoir on the Revue River in the Buzi basin (Indian Ocean drainage), NOT the Limpopo basin; unrelated cascade to Massingir, so terminal in this list."
+   }
+  ]
+ }
+]

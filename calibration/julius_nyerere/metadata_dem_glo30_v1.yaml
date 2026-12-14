@@ -1,0 +1,22 @@
+{
+  "version": "julius_nyerere_hypsometry_dem_glo30_v1",
+  "method": "GERD DEM-hypsometric (GLO-30 (2011-15, EGM2008) area-elevation) + optical/SAR minimum fusion + hypsometric inversion",
+  "built_utc": "2026-11-10T14:41:21.753319+00:00",
+  "git_commit": "f8a09d3",
+  "fsl_m": 184.0,
+  "gross_capacity_km3": 34.0,
+  "geometric_dem_volume_at_fsl_km3": 28.31,
+  "observed_fsl_area_km2": 1108.8,
+  "area_axis_scale": 1.1579,
+  "dem_diagnostics": {
+    "dem": "glo30",
+    "wbm_flattened_fraction": 0.0514,
+    "hem_mean_height_error_m": 0.453
+  },
+  "sar_footprint_period": [
+    "2025-04-01",
+    "2025-07-01"
+  ],
+  "scale_m": 120,
+  "caveat": "GLO-30 (TanDEM-X 2011-2015, EGM2008, <4 m LE90) predates the impoundment but its hydro-flattened WBM pixels carry the pre-dam river surface, not bathymetry (fraction in diagnostics) -- the geometric volume still under-reads and is FSL-anchored. Elevations are EGM2008-frame; the dm-level EGM2008-EGM96 difference is absorbed by the FSL/area anchoring. CURVE ARTIFACT ONLY until ratified."
+}

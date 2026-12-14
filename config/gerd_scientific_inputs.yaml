@@ -1,0 +1,75 @@
+version: 1
+reservoir_id: GERD
+status: SCIENTIFIC_INPUTS_RESOLUTION_IN_PROGRESS
+
+design_metadata:
+  record_id: gerd-official-design-anchors-v1-20260811
+  source: OPERATOR_PROVIDED_OFFICIAL_GERD_DESIGN_METADATA
+  retrieval_date: "2026-08-11"
+  reviewer: PENDING_NAMED_SCIENTIFIC_REVIEWER
+  approval_state: AUTHORIZED_OPERATOR_METADATA_DOCUMENTARY_SOURCE_PENDING
+  values:
+    full_supply_level_m: 640.0
+    minimum_operating_level_m: 590.0
+    design_storage_km3: 74.0
+    design_full_supply_area_km2: 1874.0
+
+reservoir_phase_table:
+  version: gerd-reservoir-phases-v1-candidate
+  approval_state: PENDING_HUMAN_SCIENTIFIC_REVIEW
+  rows:
+    - {phase_id: GERD_PHASE_1, reservoir_id: GERD, phase_name: CONSTRUCTION_PRE_IMPOUNDMENT,
+       valid_from: null, valid_to: null, status: CANDIDATE,
+       source: PENDING_GOVERNED_PHASE_TIMELINE, approval_state: PENDING}
+    - {phase_id: GERD_PHASE_2, reservoir_id: GERD, phase_name: INITIAL_FILLING,
+       valid_from: null, valid_to: null, status: CANDIDATE,
+       source: PENDING_GOVERNED_PHASE_TIMELINE, approval_state: PENDING}
+    - {phase_id: GERD_PHASE_3, reservoir_id: GERD, phase_name: STAGED_FILLING,
+       valid_from: null, valid_to: null, status: CANDIDATE,
+       source: PENDING_GOVERNED_PHASE_TIMELINE, approval_state: PENDING}
+    - {phase_id: GERD_PHASE_4, reservoir_id: GERD, phase_name: OPERATIONAL,
+       valid_from: null, valid_to: null, status: CANDIDATE,
+       source: PENDING_GOVERNED_OPERATIONAL_DECLARATION, approval_state: PENDING}
+
+analytical_boundary_candidate:
+  boundary_version: GERD_ANALYTICAL_BOUNDARY_V1_CANDIDATE
+  method_version: gerd-connected-pool-multisource-v1
+  approval_state: GENERATED_PENDING_HUMAN_SCIENTIFIC_REVIEW
+  maximum_pool_assumption_m: 640.0
+  dam_location: {longitude: 35.093, latitude: 11.215,
+                 source: EXISTING_INWO_REPOSITORY_VALUE, approval_state: PENDING}
+  dam_cut_line: {coordinates: null, source: PENDING_GOVERNED_DAM_BARRIER,
+                 approval_state: PENDING}
+  source_requirements:
+    dem:
+      dataset: COPERNICUS/DEM/GLO30_2024_1
+      version: "2024_1"
+      native_vertical_datum: EGM2008
+      vertical_crs: EPSG:3855
+      approval_state: DEM_CANDIDATE_PENDING_DATUM_RECONCILIATION
+      required: true
+    sentinel1: {dataset: COPERNICUS/S1_GRD, required: true}
+    sentinel2: {dataset: COPERNICUS/S2_SR_HARMONIZED, required: true}
+    landsat: {dataset: LANDSAT_COLLECTION_2_LEVEL_2, required: true}
+    jrc: {dataset: JRC/GSW1_4/GlobalSurfaceWater, band: occurrence, required: true}
+    dahiti_area:
+      target_id: 27208
+      required_for_observed_connected_boundary: false
+      required_for_validation_or_calibration: true
+    observed_envelope: {path: data/output_corrected/water_mask_polygons/water_mask_timeline_all.geojson,
+                        required: true}
+  uncertainty_buffer_m: {value: null, approval_state: PENDING_THRESHOLD_EVIDENCE}
+
+vertical_datum_decision:
+  target_datum_id: GERD_PRODUCTION_VERTICAL_DATUM_PENDING
+  status: SCIENTIFIC_DECISION_REQUIRED
+  datum_type: null
+  reference_ellipsoid: null
+  geoid_model: null
+  epsg_or_wkt: null
+  transformation_method: null
+  grid_or_model_version: null
+  valid_area: null
+  uncertainty_m: null
+  approved_by: null
+  approved_at: null

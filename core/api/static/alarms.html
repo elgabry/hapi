@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link href="/brand.css" rel="stylesheet"/>
+<title>Alarms / Action Center — Hapi</title>
+<style>
+  :root{--bg:#080c14;--panel:#0e1524;--panel2:#111a2e;--line:#1c2b45;--cyan:#22d3ee;--teal:#2dd4bf;
+        --ink:#cfe3f5;--muted:#6d829e;--amber:#f5a623;--red:#ef4444;--green:#34d399;
+        --mono:'DejaVu Sans Mono',ui-monospace,Menlo,Consolas,monospace;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#0d1830,var(--bg));color:var(--ink);
+       font-family:var(--mono);font-size:13px}
+  header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);
+         background:linear-gradient(90deg,#0b1220,transparent)}
+  header h1{font-size:15px;letter-spacing:2px;margin:0;color:#eaf4ff;text-transform:uppercase;font-weight:600}
+  header h1 span{color:var(--cyan)}
+  nav{display:flex;gap:6px;margin-left:6px}
+  nav a{font-size:11px;letter-spacing:1px;padding:5px 11px;border:1px solid var(--line);border-radius:4px;
+        color:var(--muted);text-decoration:none;text-transform:uppercase}
+  nav a.on{color:#04121f;background:var(--cyan);border-color:var(--cyan);font-weight:700}
+  .tag{font-size:10px;letter-spacing:1px;padding:3px 8px;border:1px solid var(--line);border-radius:3px;color:var(--muted)}
+  .wrap{padding:16px 22px;max-width:1080px;margin:0 auto}
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .sc{border:1px solid var(--line);border-radius:6px;padding:14px 16px;background:linear-gradient(180deg,var(--panel),var(--panel2))}
+  .sc .n{font-size:30px;font-weight:700}
+  .sc .l{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-top:2px}
+  .sc.critical{border-color:#5a1a1a}.sc.critical .n{color:var(--red)}
+  .sc.warning{border-color:#5a4210}.sc.warning .n{color:var(--amber)}
+  .sc.info{border-color:#164a44}.sc.info .n{color:var(--teal)}
+  .sc.ok .n{color:var(--green)}
+  .row{display:flex;align-items:center;gap:14px;padding:11px 14px;border:1px solid var(--line);
+       border-left-width:4px;border-radius:5px;margin-bottom:8px;background:var(--panel)}
+  .row.critical{border-left-color:var(--red)}.row.warning{border-left-color:var(--amber)}
+  .row.info{border-left-color:var(--teal)}.row.ok{border-left-color:#2b3a52;opacity:.72}
+  .sev{font-size:10px;font-weight:700;letter-spacing:1px;padding:3px 8px;border-radius:3px;text-transform:uppercase;min-width:70px;text-align:center}
+  .sev.critical{background:#3a0f0f;color:var(--red)}.sev.warning{background:#2e2206;color:var(--amber)}
+  .sev.info{background:#082019;color:var(--teal)}.sev.ok{background:#12261a;color:var(--green)}
+  .row .asset{min-width:170px;font-weight:600;color:#eaf4ff}
+  .row .cat{min-width:24px;font-size:15px;text-align:center}
+  .row .msg{flex:1}.row .msg .v{color:var(--muted);font-size:11px}
+  .row .ts{font-size:10px;color:var(--muted);white-space:nowrap}
+  .hotspot-link{display:inline-block;margin-top:6px;padding:3px 7px;border:1px solid #2b6980;border-radius:3px;
+                color:var(--cyan);font-size:10px;letter-spacing:.35px;text-decoration:none;background:#071b2b}
+  .hotspot-link:hover{border-color:var(--cyan);background:#0b2d42}
+  h2.sec{font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin:18px 0 8px}
+  .honesty{font-size:11px;color:var(--muted);line-height:1.5;border-left:2px solid var(--amber);padding:6px 10px;background:#160f04;margin-top:16px}
+</style>
+</head>
+<body data-product-page="alarms">
+<header>
+  <h1>Alarms <span>/ Action Center</span></h1>
+  <nav>
+    <a href="/">Basin Kinematics</a>
+    <a href="/quantity.html">Water Quantity</a>
+    <a href="/quality.html">Water Quality</a>
+    <a href="/alarms.html" class="on">Alarms</a>
+    <a href="/gis.html">GIS / Raster</a>
+    <a href="/basin_storage.html">Basin Storage</a>
+    <a href="/climate.html">Climate</a>
+    <a href="/northern_lakes.html">Northern Lakes</a>
+  </nav>
+  <span style="flex:1"></span>
+  <span class="tag" id="gen"></span>
+</header>
+
+<div class="wrap">
+  <div class="summary" id="summary"></div>
+  <div id="hyd"></div>
+  <div id="wq"></div>
+  <div class="honesty" id="honest"></div>
+</div>
+
+<script>
+const CATICON={hydraulic:"🌊",water_quality:"🧪"};
+function mapUrl(a, locations){
+  const p=new URLSearchParams();
+  p.set("asset", a.asset_id);
+  if(a.asset_name) p.set("name", a.asset_name);
+  if(locations.length){
+    p.set("hotspots", JSON.stringify(locations));
+    p.set("lon", locations[0].longitude); p.set("lat", locations[0].latitude);
+  }
+  return "/map.html?"+p.toString();
+}
+function row(a){
+  const locations=(a.locations&&a.locations.length)?a.locations:(a.location?[a.location]:[]);
+  const hint=locations.length
+    ? `⌖ ${locations.length===1?"hotspot":locations.length+" hotspots"} · view on map`
+    : "⌖ view on map";
+  // The whole row links to the Map tab, flown to the anomaly's location
+  // (its hotspot if any, otherwise the reservoir).
+  return `<div class="row ${a.severity}" data-map="${mapUrl(a, locations)}" style="cursor:pointer">
+    <span class="sev ${a.severity}">${a.severity}</span>
+    <span class="cat" title="${a.category}">${CATICON[a.category]||"•"}</span>
+    <span class="asset">${a.asset_name}</span>
+    <span class="msg">${a.message}<div class="v">${a.value}</div><span class="hotspot-link">${hint}</span></span>
+    <span class="ts">obs ${a.observed_at}</span></div>`;
+}
+["hyd","wq"].forEach(id=>document.getElementById(id).addEventListener("click", e=>{
+  const r=e.target.closest(".row[data-map]");
+  if(r) window.location.href=r.getAttribute("data-map");
+}));
+function load(){
+  fetch("/api/v1/alarms").then(r=>r.json()).then(j=>{
+    document.getElementById("gen").textContent="generated "+j.generated_at.slice(0,16).replace("T"," ");
+    const C=j.counts;
+    document.getElementById("summary").innerHTML=
+      [["critical",C.critical],["warning",C.warning],["info",C.info],["ok",C.ok]]
+      .map(([k,n])=>`<div class="sc ${k}"><div class="n">${n}</div><div class="l">${k}</div></div>`).join("");
+    const hyd=j.alarms.filter(a=>a.category==="hydraulic"), wq=j.alarms.filter(a=>a.category==="water_quality");
+    document.getElementById("hyd").innerHTML='<h2 class="sec">Hydraulic — stage &amp; storage</h2>'+hyd.map(row).join("");
+    document.getElementById("wq").innerHTML='<h2 class="sec">Water Quality — turbidity &amp; bloom</h2>'+wq.map(row).join("");
+    document.getElementById("honest").innerHTML=
+      "<b style='color:#f5a623'>Data integrity:</b> alarms are evaluated from the <b>latest real monthly observations</b> "+
+      "against each reservoir's own FSL / dead-storage / capacity (reservoirs.yaml) and the documented bloom/turbidity "+
+      "cut-offs (including the configured local-hotspot reporting floor) — every alarm cites its trigger value. A hotspot link "+
+      "opens its satellite-derived local-anomaly focus; it is a map reference, not a field sample or a bloom boundary. This is <b>monthly-cadence</b> monitoring, not a real-time warning "+
+      "system (no live gauge/telemetry feed), and it does not raise flow alarms it cannot measure.";
+  }).catch(()=>{document.getElementById("summary").innerHTML=
+    '<span class="tag" style="color:#f5a623">API offline — start: uvicorn core.api.app:app</span>';});
+}
+load(); setInterval(load, 60000);
+</script>
+<div class="inwo-brand" aria-label="Hapi — African Water Observatory. Developed and operated by NRIAG and ADMiR">
+  <div class="inwo-brand__project"><div class="inwo-brand__abbr">Hapi</div><div class="inwo-brand__full">African Water Observatory</div></div>
+  <div class="inwo-brand__kicker">Developed and operated by</div>
+  <div class="inwo-brand__lockup"><img class="inwo-brand__nriag" src="/assets/NRIAG_header.png" alt="NRIAG"/><span class="inwo-brand__divider" aria-hidden="true"></span><img class="inwo-brand__admir" src="/assets/ADMiR_header.png" alt="ADMiR"/></div>
+  <div class="inwo-brand__label">NRIAG | ADMiR</div>
+</div>
+<script src="/product-dates.js?v=1"></script>
+<script src="/platform-brand.js?v=1"></script>
+</body>
+</html>

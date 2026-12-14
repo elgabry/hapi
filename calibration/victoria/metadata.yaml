@@ -1,0 +1,16 @@
+{
+  "version": "victoria_hypsometry_v1",
+  "built_utc": "2026-08-29T22:14:06.867717+00:00",
+  "git_commit": "0cedeed",
+  "area_source": "jrc",
+  "method": "JRC area x DAHITI altimetry; robust weighted quadratic A(H); FSL-anchored volume",
+  "n_paired_months": 91,
+  "n_level_bins": 5,
+  "level_range_m": [
+    1133.7713333333334,
+    1136.7096666666666
+  ],
+  "fsl_m": 1136.8,
+  "gross_capacity_km3": 200.0,
+  "fit_A_of_H_r2": -0.3043
+}

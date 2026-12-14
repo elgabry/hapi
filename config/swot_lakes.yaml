@@ -1,0 +1,156 @@
+# SWOT Prior Lake Database (PLD v2.02) lake ids per registry asset.
+#
+# RESOLUTION PROVENANCE (2026-11-08): ids resolved by downloading the PLD v2.02
+# per-pass SpatiaLite granules (collection SWOT_LakeDatabase_Nom_2.02, PO.DAAC;
+# raw files gitignored under data/swot/source/pld/) and selecting, per asset
+# bbox (reservoirs.yaml / config/reservoirs_rufiji.yaml), the largest-ref_area
+# lake polygon; `pld_pass` names the pass file used. Every id was then LIVE
+# VERIFIED against the no-auth Hydrocron API (full mission span 2023->2026-11)
+# under the evidence-based QC gate: `verified_*` fields below record the pass
+# count, the median WSE (m, EGM2008) and the span; each median falls inside
+# the asset's hypsometric-curve band except where noted (GERD).
+#
+# GOVERNANCE: SWOT WSE is EGM2008-frame -- a DIFFERENT vertical frame from the
+# DAHITI/Hydroweb stations; never mix frames. Stations seed as
+# fusion_role 'validation' (or the per-asset override below) and are NEVER
+# promoted to 'assimilation' without the SAR-area cross-validation (JNR rule).
+lakes:
+  GERD:
+    lake_id: "1720058403"
+    pld_name: null                      # unnamed early-epoch polygon, pass 318
+    lon: 35.1751
+    lat: 11.0305
+    ref_area_km2: 220.5
+    pld_pass: "318"
+    pld_version: "2.02"
+    fusion_role: context                # DEMOTED (JNR rule): see notes
+    verified_passes: 109
+    verified_median_wse_m: 595.69
+    verified_span: "2023-08-01..2026-11-02"
+    notes: >-
+      NOT a pool-level proxy. The PLD polygon predates the full pool (221 km2
+      early-epoch footprint); live verification shows +-10 m pass-to-pass
+      scatter (587.9..607.2 in Aug-Nov 2026) ~25-30 m BELOW the concurrent
+      DAHITI pool level (~627 m) with wildly varying detected area -- an
+      off-pool/upstream-arm + dark-water/layover signal, quality_f is never 0.
+      Ingested honestly as role=context; NEVER use as GERD level; revisit when
+      a future PLD revision adds the true pool polygon.
+  TANA:
+    lake_id: "1720046943"
+    pld_name: "TANA"
+    lon: 37.3145
+    lat: 12.0111
+    ref_area_km2: 3063.0
+    pld_pass: "193"
+    pld_version: "2.02"
+    verified_passes: 156
+    verified_median_wse_m: 1787.34
+    verified_span: "2023-07-28..2026-11-01"
+  ROSEIRES:
+    lake_id: "1720054503"
+    pld_name: "ROSEIRES RESERVOIR;ER ROSIERES"
+    lon: 34.4518
+    lat: 11.6220
+    ref_area_km2: 533.6
+    pld_pass: "040"
+    pld_version: "2.02"
+    verified_passes: 153
+    verified_median_wse_m: 488.08
+    verified_span: "2023-07-29..2026-11-02"
+  SENNAR:
+    lake_id: "1720058533"
+    pld_name: null                      # unnamed 20 km2 polygon (main pool pick)
+    lon: 33.6597
+    lat: 13.5176
+    ref_area_km2: 20.2
+    pld_pass: "040"
+    pld_version: "2.02"
+    verified_passes: 168
+    verified_median_wse_m: 422.51
+    verified_span: "2023-04-08..2026-10-30"
+    notes: >-
+      PLD fragments the narrow Sennar pool; alternate candidate 1720047462
+      (4 km2, median 423.31, 2026-10-30) also matches the curve band -- the
+      cross-validation vs the DAHITI station should pick the better fragment.
+  MEROWE:
+    lake_id: "1720052653"
+    pld_name: "NILE"                    # GRanD-linked name; polygon IS the pool
+    lon: 32.1785
+    lat: 18.8714
+    ref_area_km2: 668.2
+    pld_pass: "040"
+    pld_version: "2.02"
+    verified_passes: 215
+    verified_median_wse_m: 296.31
+    verified_span: "2023-04-06..2026-10-23"
+  NASSER_NUBIA:
+    lake_id: "1720056903"
+    pld_name: "NASSER;KHOR ADINDAN"
+    lon: 32.3226
+    lat: 22.8775
+    ref_area_km2: 5166.2
+    pld_pass: "040"
+    pld_version: "2.02"
+    verified_passes: 389
+    verified_median_wse_m: 179.63
+    verified_span: "2023-04-06..2026-11-03"
+  VICTORIA:
+    lake_id: "1720004433"
+    pld_name: "LAKE VICTORIA (+ fringing wetlands)"
+    lon: 32.9116
+    lat: -1.0989
+    ref_area_km2: 66697.3
+    pld_pass: "040"
+    pld_version: "2.02"
+    verified_passes: 366
+    verified_median_wse_m: 1136.27
+    verified_span: "2023-07-28..2026-11-04"
+  JEBEL_AULIA:
+    lake_id: "1720053693"
+    pld_name: "ALSHAWAL CITY;NIL;JEBEL AULIA RESERVOIR"
+    lon: 32.3310
+    lat: 14.6170
+    ref_area_km2: 870.0
+    pld_pass: "040"
+    pld_version: "2.02"
+    verified_passes: 277
+    verified_median_wse_m: 378.58
+    verified_span: "2023-04-06..2026-11-03"
+  SUDD:
+    lake_id: null
+    notes: >-
+      Wetland, not a lake: PLD v2.02 holds only zero-area channel fragments in
+      the Sudd bbox (verified in pass 346) -- LakeSP is inapplicable. Inundation
+      under vegetation is the NISAR L-band pilot's job (roadmap P3), not SWOT's.
+  MTERA:
+    lake_id: "1170013973"
+    pld_name: "MTERA RESERVOIR"
+    lon: 35.8644
+    lat: -7.0347
+    ref_area_km2: 220.8
+    pld_pass: "040"
+    pld_version: "2.02"
+    verified_passes: 99
+    verified_median_wse_m: 699.57
+    verified_span: "2023-09-27..2026-10-23"
+  KIDATU:
+    lake_id: "1170011303"
+    pld_name: "KIDATU LAKE"
+    lon: 36.8443
+    lat: -7.6398
+    ref_area_km2: 4.6
+    pld_pass: "040"
+    pld_version: "2.02"
+    verified_passes: 86
+    verified_median_wse_m: 450.60
+    verified_span: "2023-09-16..2026-10-23"
+  JULIUS_NYERERE:
+    lake_id: null
+    notes: >-
+      ABSENT from PLD v2.02 (verified 2026-11-08): zero lake polygons in the
+      JNR bbox across ALL 13 candidate passes
+      (012/040/137/165/193/290/318/346/415/443/471/499/568, bbox query of each
+      pass SpatiaLite). Expected -- the reservoir filled 2022-24, after the
+      PLD's circa-2015 lake source + GRanD v1.3. Its SWOT observations land in
+      the LakeSP_Unassigned layer: a separate future evaluation. Re-check on
+      every PLD version bump.

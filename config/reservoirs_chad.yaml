@@ -1,0 +1,40 @@
+# Hapi -- Lake Chad Basin: the chad deployment of the INWO observatory
+# engine. Selected via INWO_RESERVOIRS; database via INWO_DB=data/inwo_chad.sqlite.
+# bbox = [lon_min, lat_min, lon_max, lat_max] (EPSG:4326).
+#
+# Every asset here ships at status 'observed': the DAHITI satellite water
+# level is real and ingested, fsl_m is the OBSERVED altimetry ceiling (DAHITI
+# frame; design FSL / datum audit pending), and gross_capacity_km3 is a
+# documented design value or null. Storage curves, water quality and SAR area
+# for these basins are documented follow-ups (no fabricated data).
+
+quantity_comparisons:
+  minimum_valid_years_for_five_year_average: 3
+  default_seasonal_year_count: 6
+
+reservoirs:
+
+  CHAD:
+    dag_label: Lake Chad
+    display_name: Lake Chad
+    country: Cameroon
+    river: Chari (Chari-Logone)
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [13.0, 12.5, 15.2, 14.6]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 282.47                              # OBSERVED altimetry ceiling 2002-01-24..2026-07-31 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 74, role: assimilation}   # 841 pts 2002-01-24..2026-07-31; level 280.01..282.47 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Trans-boundary endorheic Sahelian lake (Chad/Cameroon/Niger/Nigeria) fed by the Chari-Logone with no outflow; DAHITI altimetry level only, extent highly variable and no storage curve yet.
+

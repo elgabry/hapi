@@ -1,0 +1,796 @@
+version: 1
+processing_version: inwo-daily-1.0.0
+
+# This registry describes polling and incremental publication. It is separate
+# from config/datasets.yaml, which remains the scientific dataset catalogue.
+# "enabled" means the adapter is production-callable; static reference products
+# are still checked by checksum/version, not reprocessed every day.
+datasets:
+  reservoir_evidence_daily:
+    enabled: false
+    provider: INWO multi-source reservoir evidence harvester
+    collection_product_id: RESERVOIR_EVIDENCE_DAILY_V2
+    version: controlled-pilot-v1
+    source_class: DERIVED
+    expected_cadence: DAILY
+    expected_latency_days: 1
+    poll_daily: false
+    ingestion_adapter: reservoir_evidence_daily
+    validation_method: source_specific_qc_then_hard_physics_then_materialized_pointers
+    unique_key: [reservoir_id, source_name, source_record_id, provider_version, processing_version]
+    revision_policy: append_only_evidence_and_scientific_revision
+    destination_tables: [reservoir_evidence, reservoir_quantity_revision,
+                         reservoir_current_state, reservoir_last_verified_state]
+    downstream_products: [reservoir_fast_state, basin_kinematics_v2_dashboard]
+    latest_source_query: delegated to configured S1/S2/Landsat/SWOT/ICESat2/DAHITI/Hydroweb adapters
+    preliminary_final_behavior: current preliminary and last independently verified remain separate
+    retry_policy: {max_attempts: 1, backoff_seconds: 0}
+    critical: false
+    activation_status: CONTROLLED_PILOT_PENDING
+    aoi_scope: reservoir
+    reservoirs: [GERD, ROSEIRES, MEROWE, NASSER_NUBIA]
+    revision_lookback_days: 90
+    processing_version: basin-kinematics-v2.0.0-controlled-pilot
+
+  dahiti_altimetry:
+    enabled: true
+    provider: DAHITI
+    collection_product_id: DAHITI_API_V2_WATER_LEVEL
+    version: api-v2
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: IRREGULAR
+    expected_latency_days: 14
+    poll_daily: true
+    ingestion_adapter: dahiti_altimetry
+    source_family: REFERENCE_ALTIMETRY
+    validation_method: finite_level_station_range_and_formal_vertical_datum_audit
+    unique_key: [station_id, provider_record_id, observation_date, provider_version, record_hash]
+    revision_policy: append_revision_and_supersede_logical_record
+    destination_tables: [altimetry_observation_version, altimetry_readings]
+    downstream_products:
+      [reservoir_kinematics, reservoir_comparisons, seasonal_quantity, alarms]
+    latest_source_query: DAHITI download-water-level API v2
+    preliminary_final_behavior: current calendar month is preliminary
+    retry_policy: {max_attempts: 3, backoff_seconds: 10}
+    critical: true
+    vertical_datum_registry: config/reservoir_vertical_datums.yaml
+    datum_eligibility: REFERENCE_PENDING_DATUM_VALIDATION
+    stations:
+      - {target_id: 27208, station_id: gerd_alti_dahiti_27208, reservoir_id: GERD,
+         source_file: data/altimetry/dahiti_gerd_27208.csv}
+      - {target_id: 210, station_id: nasser_alti_dahiti_210, reservoir_id: NASSER_NUBIA,
+         source_file: data/altimetry/dahiti_nasser_210.csv}
+      - {target_id: 216, station_id: roseires_alti_dahiti_216, reservoir_id: ROSEIRES,
+         source_file: data/altimetry/dahiti_roseires_216.csv}
+      - {target_id: 23350, station_id: merowe_alti_dahiti_vs23350, reservoir_id: MEROWE,
+         source_file: data/altimetry/dahiti_merowe_pool_vs23350.csv}
+      - {target_id: 48956, station_id: jebel_aulia_alti_dahiti_48956, reservoir_id: JEBEL_AULIA,
+         source_file: data/altimetry/dahiti_jebel_aulia_48956.csv}
+      - {target_id: 2, station_id: victoria_alti_dahiti_2, reservoir_id: VICTORIA,
+         source_file: data/altimetry/dahiti_victoria_2.csv}
+      - {target_id: 17764, station_id: sennar_alti_dahiti_17764, reservoir_id: SENNAR,
+         source_file: data/altimetry/dahiti_sennar_17764.csv}
+      - {target_id: 110, station_id: tana_alti_dahiti_110, reservoir_id: TANA,
+         source_file: data/altimetry/dahiti_tana_110.csv}
+      # Rufiji basin (INWO-Rufiji deployment): entries below are inert for the
+      # Nile deployment -- adapters filter stations by the ACTIVE registry.
+      - {target_id: 10519, station_id: mtera_alti_dahiti_10519, reservoir_id: MTERA,
+         source_file: data/altimetry/dahiti_mtera_10519.csv}
+      - {target_id: 16571, station_id: kidatu_alti_dahiti_16571, reservoir_id: KIDATU,
+         source_file: data/altimetry/dahiti_kidatu_16571.csv}
+      - {target_id: 23969, station_id: julius_nyerere_alti_dahiti_23969, reservoir_id: JULIUS_NYERERE,
+         source_file: data/altimetry/dahiti_julius_nyerere_23969.csv}
+      # --- HAPI CONTINENTAL BASINS (auto-generated) ---
+      - {target_id: 31, station_id: kariba_alti_dahiti_31, reservoir_id: KARIBA,
+         source_file: data/altimetry/dahiti_kariba_31.csv}
+      - {target_id: 209, station_id: cahora_bassa_alti_dahiti_209, reservoir_id: CAHORA_BASSA,
+         source_file: data/altimetry/dahiti_cahora_bassa_209.csv}
+      - {target_id: 23, station_id: malawi_alti_dahiti_23, reservoir_id: MALAWI,
+         source_file: data/altimetry/dahiti_malawi_23.csv}
+      - {target_id: 13261, station_id: malombe_alti_dahiti_13261, reservoir_id: MALOMBE,
+         source_file: data/altimetry/dahiti_malombe_13261.csv}
+      - {target_id: 173, station_id: chiuta_alti_dahiti_173, reservoir_id: CHIUTA,
+         source_file: data/altimetry/dahiti_chiuta_173.csv}
+      - {target_id: 97, station_id: volta_alti_dahiti_97, reservoir_id: VOLTA,
+         source_file: data/altimetry/dahiti_volta_97.csv}
+      - {target_id: 943, station_id: bagre_alti_dahiti_943, reservoir_id: BAGRE,
+         source_file: data/altimetry/dahiti_bagre_943.csv}
+      - {target_id: 137, station_id: kainji_alti_dahiti_137, reservoir_id: KAINJI,
+         source_file: data/altimetry/dahiti_kainji_137.csv}
+      - {target_id: 13284, station_id: jebba_alti_dahiti_13284, reservoir_id: JEBBA,
+         source_file: data/altimetry/dahiti_jebba_13284.csv}
+      - {target_id: 11447, station_id: shiroro_alti_dahiti_11447, reservoir_id: SHIRORO,
+         source_file: data/altimetry/dahiti_shiroro_11447.csv}
+      - {target_id: 1472, station_id: lagdo_alti_dahiti_1472, reservoir_id: LAGDO,
+         source_file: data/altimetry/dahiti_lagdo_1472.csv}
+      - {target_id: 14095, station_id: goronyo_alti_dahiti_14095, reservoir_id: GORONYO,
+         source_file: data/altimetry/dahiti_goronyo_14095.csv}
+      - {target_id: 11224, station_id: tiga_alti_dahiti_11224, reservoir_id: TIGA,
+         source_file: data/altimetry/dahiti_tiga_11224.csv}
+      - {target_id: 1471, station_id: selingue_alti_dahiti_1471, reservoir_id: SELINGUE,
+         source_file: data/altimetry/dahiti_selingue_1471.csv}
+      - {target_id: 13283, station_id: oyan_alti_dahiti_13283, reservoir_id: OYAN,
+         source_file: data/altimetry/dahiti_oyan_13283.csv}
+      - {target_id: 13282, station_id: mangbeto_alti_dahiti_13282, reservoir_id: MANGBETO,
+         source_file: data/altimetry/dahiti_mangbeto_13282.csv}
+      - {target_id: 38630, station_id: manantali_alti_dahiti_38630, reservoir_id: MANANTALI,
+         source_file: data/altimetry/dahiti_manantali_38630.csv}
+      - {target_id: 38572, station_id: gariep_alti_dahiti_38572, reservoir_id: GARIEP,
+         source_file: data/altimetry/dahiti_gariep_38572.csv}
+      - {target_id: 16476, station_id: vanderkloof_alti_dahiti_16476, reservoir_id: VANDERKLOOF,
+         source_file: data/altimetry/dahiti_vanderkloof_16476.csv}
+      - {target_id: 13700, station_id: vaal_alti_dahiti_13700, reservoir_id: VAAL,
+         source_file: data/altimetry/dahiti_vaal_13700.csv}
+      - {target_id: 38424, station_id: bloemhof_alti_dahiti_38424, reservoir_id: BLOEMHOF,
+         source_file: data/altimetry/dahiti_bloemhof_38424.csv}
+      - {target_id: 11393, station_id: sterkfontein_dam_alti_dahiti_11393, reservoir_id: STERKFONTEIN_DAM,
+         source_file: data/altimetry/dahiti_sterkfontein_dam_11393.csv}
+      - {target_id: 22531, station_id: loskop_alti_dahiti_22531, reservoir_id: LOSKOP,
+         source_file: data/altimetry/dahiti_loskop_22531.csv}
+      - {target_id: 38421, station_id: vaalkop_alti_dahiti_38421, reservoir_id: VAALKOP,
+         source_file: data/altimetry/dahiti_vaalkop_38421.csv}
+      - {target_id: 74, station_id: chad_alti_dahiti_74, reservoir_id: CHAD,
+         source_file: data/altimetry/dahiti_chad_74.csv}
+      - {target_id: 25, station_id: tanganyika_alti_dahiti_25, reservoir_id: TANGANYIKA,
+         source_file: data/altimetry/dahiti_tanganyika_25.csv}
+      - {target_id: 87, station_id: kivu_alti_dahiti_87, reservoir_id: KIVU,
+         source_file: data/altimetry/dahiti_kivu_87.csv}
+      - {target_id: 86, station_id: edward_alti_dahiti_86, reservoir_id: EDWARD,
+         source_file: data/altimetry/dahiti_edward_86.csv}
+      - {target_id: 217, station_id: mweru_alti_dahiti_217, reservoir_id: MWERU,
+         source_file: data/altimetry/dahiti_mweru_217.csv}
+      - {target_id: 177, station_id: bangweulu_alti_dahiti_177, reservoir_id: BANGWEULU,
+         source_file: data/altimetry/dahiti_bangweulu_177.csv}
+      - {target_id: 13230, station_id: upemba_alti_dahiti_13230, reservoir_id: UPEMBA,
+         source_file: data/altimetry/dahiti_upemba_13230.csv}
+      - {target_id: 135, station_id: mai_ndombe_alti_dahiti_135, reservoir_id: MAI_NDOMBE,
+         source_file: data/altimetry/dahiti_mai_ndombe_135.csv}
+      - {target_id: 136, station_id: tumba_alti_dahiti_136, reservoir_id: TUMBA,
+         source_file: data/altimetry/dahiti_tumba_136.csv}
+      - {target_id: 13235, station_id: nzilo_alti_dahiti_13235, reservoir_id: NZILO,
+         source_file: data/altimetry/dahiti_nzilo_13235.csv}
+      - {target_id: 29, station_id: turkana_alti_dahiti_29, reservoir_id: TURKANA,
+         source_file: data/altimetry/dahiti_turkana_29.csv}
+      - {target_id: 13643, station_id: abaya_alti_dahiti_13643, reservoir_id: ABAYA,
+         source_file: data/altimetry/dahiti_abaya_13643.csv}
+      - {target_id: 1590, station_id: chamo_alti_dahiti_1590, reservoir_id: CHAMO,
+         source_file: data/altimetry/dahiti_chamo_1590.csv}
+      - {target_id: 1452, station_id: ziway_alti_dahiti_1452, reservoir_id: ZIWAY,
+         source_file: data/altimetry/dahiti_ziway_1452.csv}
+      - {target_id: 13610, station_id: naivasha_alti_dahiti_13610, reservoir_id: NAIVASHA,
+         source_file: data/altimetry/dahiti_naivasha_13610.csv}
+      - {target_id: 13608, station_id: baringo_alti_dahiti_13608, reservoir_id: BARINGO,
+         source_file: data/altimetry/dahiti_baringo_13608.csv}
+      - {target_id: 11576, station_id: gilgel_gibe_iii_alti_dahiti_11576, reservoir_id: GILGEL_GIBE_III,
+         source_file: data/altimetry/dahiti_gilgel_gibe_iii_11576.csv}
+      - {target_id: 38634, station_id: finchaa_alti_dahiti_38634, reservoir_id: FINCHAA,
+         source_file: data/altimetry/dahiti_finchaa_38634.csv}
+      - {target_id: 40216, station_id: masinga_alti_dahiti_40216, reservoir_id: MASINGA,
+         source_file: data/altimetry/dahiti_masinga_40216.csv}
+      - {target_id: 24399, station_id: kiambere_alti_dahiti_24399, reservoir_id: KIAMBERE,
+         source_file: data/altimetry/dahiti_kiambere_24399.csv}
+      - {target_id: 85, station_id: albert_alti_dahiti_85, reservoir_id: ALBERT,
+         source_file: data/altimetry/dahiti_albert_85.csv}
+      - {target_id: 213, station_id: kyoga_alti_dahiti_213, reservoir_id: KYOGA,
+         source_file: data/altimetry/dahiti_kyoga_213.csv}
+      - {target_id: 606, station_id: massingir_alti_dahiti_606, reservoir_id: MASSINGIR,
+         source_file: data/altimetry/dahiti_massingir_606.csv}
+      - {target_id: 40103, station_id: chicamba_alti_dahiti_40103, reservoir_id: CHICAMBA,
+         source_file: data/altimetry/dahiti_chicamba_40103.csv}
+
+  hydroweb_altimetry:
+    enabled: true
+    provider: Hydroweb
+    collection_product_id: HYDROWEB_NEXT_EXPORT
+    version: provider-export
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: IRREGULAR
+    expected_latency_days: 14
+    poll_daily: true
+    ingestion_adapter: local_altimetry
+    validation_method: finite_level_and_station_range
+    unique_key: [station_id, observation_date, source_version]
+    revision_policy: append_revision_and_supersede_logical_record
+    destination_tables: [altimetry_observation_version, altimetry_readings]
+    downstream_products:
+      [reservoir_kinematics, reservoir_comparisons, seasonal_quantity, alarms]
+    latest_source_query: checksum configured provider export
+    preliminary_final_behavior: provider export has no preliminary flag
+    retry_policy: {max_attempts: 1, backoff_seconds: 0}
+    critical: false
+    stations:
+      - {station_id: nasser_alti_hydroweb_lnasser, reservoir_id: NASSER_NUBIA,
+         source_file: data/altimetry/hydroweb_nasser.csv}
+
+  icesat2_altimetry:
+    enabled: true
+    provider: NASA NSIDC
+    collection_product_id: C3565574351-NSIDC_CPRD
+    version: ATL13-v007
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: IRREGULAR
+    expected_latency_days: 21
+    poll_daily: true
+    ingestion_adapter: local_inventory
+    validation_method: atl13_v007_release_qc_and_formal_vertical_datum_audit
+    unique_key: [collection_product_id, granule_id, provider_version, checksum]
+    revision_policy: supersede_changed_granule
+    destination_tables: [source_record]
+    downstream_products: [altimetry_validation]
+    latest_source_query: local verified Earthdata granule inventory
+    preliminary_final_behavior: provider release is final
+    retry_policy: {max_attempts: 1, backoff_seconds: 0}
+    critical: false
+    paths: [data/altimetry/icesat2_raw/*.h5, data/altimetry/icesat2_gerd.csv]
+    vertical_datum_registry: config/reservoir_vertical_datums.yaml
+    height_variable: ht_ortho
+    datum_eligibility: REFERENCE_PENDING_DATUM_VALIDATION
+
+  swot_lakesp_d:
+    enabled: false
+    provider: NASA/JPL PO.DAAC
+    collection_product_id: C3233944983-POCLOUD
+    short_name: SWOT_L2_HR_LakeSP_D
+    version: D
+    source_class: SATELLITE_RETRIEVAL
+    source_family: DIRECT_SATELLITE_ALTIMETRY
+    expected_cadence: PASS
+    expected_latency_days: 7
+    poll_daily: false
+    ingestion_adapter: swot_lakesp_d_local_inventory
+    validation_method: lakesp_quality_then_formal_vertical_datum_audit
+    unique_key: [collection_product_id, granule_id, feature_id, provider_version, source_hash]
+    revision_policy: append_revision_and_supersede_provider_identity
+    destination_tables: [source_record, reservoir_evidence]
+    downstream_products: [altimetry_validation, reservoir_fast_state]
+    latest_source_query: PO.DAAC CMR collection C3233944983-POCLOUD
+    preliminary_final_behavior: provider_versioned_final_product
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    activation_status: COLLECTOR_DEVELOPMENT_SHADOW_ONLY
+    local_paths: [data/altimetry/swot_lakesp_d/**/*.shp, data/altimetry/swot_lakesp_d/**/*.zip]
+    vertical_datum_registry: config/reservoir_vertical_datums.yaml
+    reservoirs: [GERD]
+
+  sentinel1_water_extent:
+    enabled: true
+    provider: ESA/Copernicus
+    collection_product_id: COPERNICUS/S1_GRD
+    version: GEE-catalog
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: SCENE
+    expected_latency_days: 3
+    poll_daily: true
+    ingestion_adapter: earth_engine_command
+    validation_method: scene_identity_orbit_polarization_and_qc
+    unique_key: [source_image_id, aoi_id, source_version, processing_version]
+    revision_policy: supersede_revised_scene_and_composite
+    destination_tables: [processed_scene, raster_asset]
+    downstream_products: [water_extent, reservoir_quantity, spatial_rasters]
+    latest_source_query: Earth Engine image metadata for each configured AOI
+    preliminary_final_behavior: current month is refreshed month-to-date and remains preliminary
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    collections: [COPERNICUS/S1_GRD]
+    earth_engine_filters:
+      - {operator: eq, property: instrumentMode, value: IW}
+      - {operator: list_contains, property: transmitterReceiverPolarisation, value: VV}
+    aoi_scope: reservoir
+    reservoirs: [GERD]
+    revision_lookback_months: 2
+    processing_version: inwo-s1-s2-fusion-1.0.0
+    command:
+      - scripts/run_monitoring_corrected.py
+      - --start-year
+      - "{year}"
+      - --start-month
+      - "{month_number}"
+      - --end-year
+      - "{year}"
+      - --end-month
+      - "{month_number}"
+      - --force
+
+  reservoir_sentinel1_sar_evidence:
+    enabled: true
+    provider: ESA/Copernicus
+    collection_product_id: COPERNICUS/S1_GRD
+    version: GEE-catalog
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: SCENE
+    expected_latency_days: 3
+    poll_daily: true
+    ingestion_adapter: earth_engine_command
+    validation_method: orbit_polarization_threshold_ensemble_query_aoi_governance
+    unique_key: [source_image_id, reservoir_id, source_version, processing_version]
+    revision_policy: append_product_revision_and_supersede_affected_month
+    destination_tables: [source_record, processed_scene, derived_product_revision,
+                         derived_product_state]
+    downstream_products: [sar_water_extent_evidence, multisensor_calibration_inputs]
+    latest_source_query: Earth Engine image metadata for every configured reservoir AOI
+    preliminary_final_behavior: current month is refreshed through the latest available scene; query-AOI evidence never auto-promotes a level
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    collections: [COPERNICUS/S1_GRD]
+    earth_engine_filters:
+      - {operator: eq, property: instrumentMode, value: IW}
+      - {operator: list_contains, property: transmitterReceiverPolarisation, value: VV}
+    aoi_scope: reservoir
+    revision_lookback_months: 2
+    processing_version: inwo-reservoir-s1-evidence-1.0.0
+    processor_json_status: true
+    command: [scripts/update_reservoir_sar.py, --reservoir, "{reservoir}",
+              --month, "{month}", --database, "{database}",
+              --daily-run-id, "{daily_run_id}", --upstream-input-hash,
+              "{source_input_hash}", --run]
+
+  sentinel2_water_quality:
+    enabled: true
+    provider: ESA/Copernicus
+    collection_product_id: COPERNICUS/S2_SR_HARMONIZED
+    version: GEE-catalog
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: SCENE
+    expected_latency_days: 5
+    poll_daily: true
+    ingestion_adapter: earth_engine_command
+    validation_method: cloud_shadow_water_mask_and_index_qc
+    unique_key: [source_image_id, aoi_id, source_version, processing_version]
+    revision_policy: supersede_revised_scene_and_monthly_composite
+    destination_tables: [processed_scene, water_quality, water_quality_hotspot]
+    downstream_products:
+      [water_quality_indices, hotspots, monthly_quality, reservoir_quantity, alarms, evaporation]
+    latest_source_query: Earth Engine image metadata for each configured AOI
+    preliminary_final_behavior: current month is preliminary; no clear scene is no-valid-observation
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    collections: [COPERNICUS/S2_SR_HARMONIZED]
+    aoi_scope: reservoir
+    revision_lookback_months: 2
+    processing_version: inwo-s2-water-quality-1.0.0
+    command:
+      - scripts/build_water_quality.py
+      - "{reservoir}"
+      - --start
+      - "{month}-01"
+      - --end
+      - "{next_month}-01"
+
+  sentinel1_water_area:
+    enabled: true
+    provider: ESA/Copernicus
+    collection_product_id: COPERNICUS/S1_GRD
+    version: GEE-catalog
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: SCENE
+    expected_latency_days: 3
+    poll_daily: true
+    ingestion_adapter: earth_engine_command
+    validation_method: dual_pol_edge_buffered_otsu_water_mask
+    unique_key: [source_image_id, aoi_id, source_version, processing_version]
+    revision_policy: supersede_revised_scene_and_monthly_composite
+    destination_tables: [processed_scene, water_area_sar]
+    downstream_products: [water_area, reservoir_quantity]
+    latest_source_query: Earth Engine image metadata for each configured AOI
+    preliminary_final_behavior: current month is preliminary; no S1 scene is no-valid-observation
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    collections: [COPERNICUS/S1_GRD]
+    earth_engine_filters:
+      - {operator: eq, property: instrumentMode, value: IW}
+      - {operator: list_contains, property: transmitterReceiverPolarisation, value: VV}
+      - {operator: list_contains, property: transmitterReceiverPolarisation, value: VH}
+    aoi_scope: reservoir
+    revision_lookback_months: 2
+    processing_version: inwo-s1-water-area-1.0.0
+    command:
+      - scripts/build_water_area_sar.py
+      - "{reservoir}"
+      - --start
+      - "{month}-01"
+      - --end
+      - "{next_month}-01"
+
+  landsat_wst:
+    enabled: true
+    provider: USGS/NASA
+    collection_product_id: LANDSAT_COLLECTION_2_LEVEL_2_ST
+    version: C02_T1_L2_ST
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: SCENE
+    expected_latency_days: 7
+    poll_daily: true
+    ingestion_adapter: earth_engine_command
+    validation_method: qa_pixel_clear_water_temperature_qc
+    unique_key: [source_image_id, aoi_id, source_version, processing_version]
+    revision_policy: supersede_revised_scene_and_monthly_summary
+    destination_tables: [processed_scene, wst_observation, wst_monthly]
+    downstream_products: [wst_coverage, evaporation]
+    latest_source_query: Earth Engine image metadata for each configured AOI
+    preliminary_final_behavior: current month is preliminary
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    collections:
+      [LANDSAT/LC09/C02/T1_L2, LANDSAT/LC08/C02/T1_L2, LANDSAT/LE07/C02/T1_L2]
+    aoi_scope: reservoir
+    revision_lookback_months: 2
+    processing_version: inwo-wst-landsat-1.0.0
+    command:
+      [scripts/build_wst.py, "{reservoir}", --start, "{month}", --end, "{month}"]
+
+  sentinel3_wst:
+    enabled: true
+    provider: Copernicus Data Space
+    collection_product_id: SL_2_LST___
+    version: current-baseline
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: SCENE
+    expected_latency_days: 5
+    poll_daily: true
+    ingestion_adapter: tail_command
+    validation_method: slstr_quality_cloud_water_qc
+    unique_key: [scene_id, reservoir_id, product_version]
+    revision_policy: supersede_reprocessed_scene
+    destination_tables: [wst_observation, wst_monthly]
+    downstream_products: [wst_coverage, evaporation]
+    latest_source_query: Copernicus catalogue endpoint through provider adapter
+    preliminary_final_behavior: current month is preliminary
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    local_latest_query: "SELECT MAX(acquisition_time) FROM wst_observation WHERE product_id='s3_slstr_l2_lst'"
+    command:
+      [scripts/build_wst_sentinel3.py, "{reservoir}", --start, "{month}", --end,
+       "{month}", --checkpoint]
+
+  era5_land:
+    enabled: true
+    provider: ECMWF
+    collection_product_id: ECMWF/ERA5_LAND/MONTHLY_AGGR
+    version: ERA5_LAND_MONTHLY_AGGR
+    source_class: REANALYSIS
+    expected_cadence: MONTHLY
+    expected_latency_days: 10
+    poll_daily: true
+    ingestion_adapter: earth_engine_command
+    validation_method: units_coverage_and_month_length_conversion
+    unique_key: [source_image_id, source_version, processing_version]
+    revision_policy: supersede_era5t_when_consolidated
+    destination_tables: [source_record, climate_monthly]
+    downstream_products: [climate_aggregates, evaporation]
+    latest_source_query: Earth Engine collection metadata
+    preliminary_final_behavior: trailing three months are preliminary
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    collections: [ECMWF/ERA5_LAND/MONTHLY_AGGR]
+    aoi_scope: global
+    revision_lookback_months: 4
+    processing_version: inwo-era5-land-1.0.0
+    command: [scripts/build_era5.py, --start, "{month}", --end, "{month}"]
+
+  chirps_precipitation:
+    enabled: true
+    provider: UCSB-CHG
+    collection_product_id: UCSB-CHG/CHIRPS/DAILY
+    version: CHIRPS_DAILY_V2P0
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: DAILY
+    expected_latency_days: 20
+    poll_daily: true
+    ingestion_adapter: earth_engine_command
+    validation_method: temporal_sum_spatial_mean_coverage
+    unique_key: [source_image_id, source_version, processing_version]
+    revision_policy: supersede_preliminary_with_final
+    destination_tables: [source_record, climate_monthly]
+    downstream_products: [rainfall_aggregates, water_balance]
+    latest_source_query: Earth Engine collection metadata
+    preliminary_final_behavior: trailing two months are preliminary
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    collections: [UCSB-CHG/CHIRPS/DAILY]
+    aoi_scope: global
+    revision_lookback_months: 3
+    processing_version: inwo-chirps-1.0.0
+    command:
+      [scripts/build_precip.py, --products, chirps, --start, "{month}", --end, "{month}"]
+
+  imerg_precipitation:
+    enabled: true
+    provider: NASA GPM
+    collection_product_id: NASA/GPM_L3/IMERG_MONTHLY_V07
+    version: IMERG_MONTHLY_V07_FINAL
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: MONTHLY
+    expected_latency_days: 90
+    poll_daily: true
+    ingestion_adapter: earth_engine_command
+    validation_method: product_stage_units_and_coverage
+    unique_key: [source_image_id, product_stage, source_version]
+    revision_policy: supersede_early_late_with_final
+    destination_tables: [source_record, climate_monthly]
+    downstream_products: [rainfall_aggregates, water_balance]
+    latest_source_query: Earth Engine collection metadata
+    preliminary_final_behavior: product stage retained; final supersedes provisional
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    collections: [NASA/GPM_L3/IMERG_MONTHLY_V07]
+    aoi_scope: global
+    revision_lookback_months: 4
+    processing_version: inwo-imerg-1.0.0
+    command:
+      [scripts/build_precip.py, --products, imerg, --start, "{month}", --end, "{month}"]
+
+  grace_podaac:
+    enabled: true
+    provider: NASA/JPL PO.DAAC
+    collection_product_id: TELLUS_GRAC-GRFO_MASCON_CRI_GRID_RL06.3_V4
+    version: RL06.3Mv04
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: MONTHLY
+    expected_latency_days: 60
+    poll_daily: true
+    ingestion_adapter: grace_snapshot
+    validation_method: granule_checksum_metadata_and_gap_validation
+    unique_key: [internal_product_id, source_checksum]
+    revision_policy: append_source_snapshot_and_supersede_checksum
+    destination_tables:
+      [grace_source_snapshot, grace_mascon_monthly, grace_regional, raster_asset]
+    downstream_products: [grace_curves, grace_rasters, grace_metrics]
+    latest_source_query: PO.DAAC authoritative granule discovery
+    preliminary_final_behavior: monthly solutions final; missing months remain absent
+    retry_policy: {max_attempts: 2, backoff_seconds: 60}
+    critical: false
+    command: [scripts/build_grace_podaac.py]
+
+  jrc_reference:
+    enabled: true
+    provider: EC JRC
+    collection_product_id: JRC/GSW1_4/GlobalSurfaceWater
+    version: GSW1_4
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: STATIC_VERSIONED
+    expected_latency_days: 365
+    poll_daily: true
+    ingestion_adapter: earth_engine_inventory
+    validation_method: asset_version_identity
+    unique_key: [asset_id, source_version]
+    revision_policy: new_version_invalidates_dependent_water_masks
+    destination_tables: [source_record]
+    downstream_products: [water_masks, jrc_area, wst_water_masks]
+    latest_source_query: Earth Engine asset version metadata
+    preliminary_final_behavior: versioned static release is final
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    collections: [JRC/GSW1_4/GlobalSurfaceWater]
+    aoi_scope: global
+    processing_version: source-inventory-v1
+
+  northern_lakes_configuration:
+    enabled: true
+    provider: INWO
+    collection_product_id: INWO_NORTHERN_LAKES_CONFIGURATION
+    version: config-v1
+    source_class: DERIVED
+    expected_cadence: STATIC_VERSIONED
+    expected_latency_days: 0
+    poll_daily: true
+    ingestion_adapter: lake_configuration
+    validation_method: approved_boundary_zone_and_method_gates
+    unique_key: [configuration_path, checksum]
+    revision_policy: append_configuration_revision_and_resync_catalog
+    destination_tables: [source_record, lake, lake_geometry, lake_zone]
+    downstream_products: [northern_lake_source_checks]
+    latest_source_query: checksum versioned lake and zone configuration
+    preliminary_final_behavior: unapproved decisions remain explicitly blocked
+    retry_policy: {max_attempts: 1, backoff_seconds: 0}
+    critical: false
+    aoi_scope: lake
+    lakes: [manzala]
+    paths:
+      - config/northern_lakes.yaml
+      - config/lake_zones.yaml
+      - data/lakes/manzala/boundaries/*
+
+  lake_sentinel1_water_extent:
+    enabled: true
+    provider: ESA/Copernicus
+    collection_product_id: COPERNICUS/S1_GRD
+    version: GEE-catalog
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: SCENE
+    expected_latency_days: 3
+    poll_daily: true
+    ingestion_adapter: lake_earth_engine
+    validation_method: approved_boundary_orbit_polarization_and_water_method
+    unique_key: [source_image_id, lake_id, source_version, processing_version]
+    revision_policy: supersede_revised_scene_and_affected_month
+    destination_tables: [processed_scene, lake_observation, lake_raster_asset]
+    downstream_products: [lake_water_extent, lake_comparisons, lake_alerts]
+    latest_source_query: Earth Engine scene identity for each approved lake AOI
+    preliminary_final_behavior: current month preliminary; invalid observations remain null
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    collections: [COPERNICUS/S1_GRD]
+    aoi_scope: lake
+    lakes: [manzala]
+    revision_lookback_months: 2
+    processing_version: inwo-lake-s1-water-1.0.0
+    command: [scripts/update_lake_satellite.py, --lake, "{reservoir}", --dataset,
+              sentinel1, --month, "{month}", --database, "{database}",
+              --daily-run-id, "{daily_run_id}", --upstream-input-hash,
+              "{source_input_hash}", --run]
+
+  lake_sentinel2_condition:
+    enabled: true
+    provider: ESA/Copernicus
+    collection_product_id: COPERNICUS/S2_SR_HARMONIZED
+    version: GEE-catalog
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: SCENE
+    expected_latency_days: 5
+    poll_daily: true
+    ingestion_adapter: lake_earth_engine
+    validation_method: approved_boundary_pixel_cloud_shadow_and_proxy_methods
+    unique_key: [source_image_id, lake_id, source_version, processing_version]
+    revision_policy: supersede_revised_scene_and_affected_month
+    destination_tables: [processed_scene, lake_observation, lake_raster_asset]
+    downstream_products: [lake_water_extent, lake_water_quality, lake_vegetation,
+                          lake_comparisons, lake_alerts]
+    latest_source_query: Earth Engine scene identity for each approved lake AOI
+    preliminary_final_behavior: no cloud-free scene is NO_VALID_OBSERVATION, never zero
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    collections: [COPERNICUS/S2_SR_HARMONIZED]
+    aoi_scope: lake
+    lakes: [manzala]
+    revision_lookback_months: 2
+    processing_version: inwo-lake-s2-condition-1.1.0
+    command: [scripts/update_lake_satellite.py, --lake, "{reservoir}", --dataset,
+              sentinel2, --month, "{month}", --database, "{database}",
+              --daily-run-id, "{daily_run_id}", --upstream-input-hash,
+              "{source_input_hash}", --run]
+
+  lake_landsat_history_thermal:
+    enabled: true
+    provider: USGS/NASA
+    collection_product_id: LANDSAT_COLLECTION_2_LEVEL_2
+    version: C02_T1_L2
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: SCENE
+    expected_latency_days: 7
+    poll_daily: true
+    ingestion_adapter: lake_earth_engine
+    validation_method: approved_boundary_qa_pixel_reflectance_and_thermal_qc
+    unique_key: [source_image_id, lake_id, source_version, processing_version]
+    revision_policy: supersede_revised_scene_and_affected_month
+    destination_tables: [processed_scene, lake_observation, lake_raster_asset]
+    downstream_products: [lake_historical_extent, lake_thermal, lake_seasonal]
+    latest_source_query: Earth Engine Landsat Collection 2 scene identity
+    preliminary_final_behavior: current month preliminary; missing thermal remains null
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    collections: [LANDSAT/LC09/C02/T1_L2, LANDSAT/LC08/C02/T1_L2,
+                  LANDSAT/LE07/C02/T1_L2, LANDSAT/LT05/C02/T1_L2]
+    aoi_scope: lake
+    lakes: [manzala]
+    revision_lookback_months: 2
+    processing_version: inwo-lake-landsat-1.0.0
+    command: [scripts/update_lake_satellite.py, --lake, "{reservoir}", --dataset,
+              landsat, --month, "{month}", --database, "{database}",
+              --daily-run-id, "{daily_run_id}", --upstream-input-hash,
+              "{source_input_hash}", --run]
+
+  lake_era5_context:
+    enabled: true
+    provider: ECMWF
+    collection_product_id: ECMWF/ERA5_LAND/MONTHLY_AGGR
+    version: ERA5_LAND_MONTHLY_AGGR
+    source_class: REANALYSIS
+    expected_cadence: MONTHLY
+    expected_latency_days: 10
+    poll_daily: true
+    ingestion_adapter: lake_earth_engine
+    validation_method: approved_boundary_units_coverage_and_reanalysis_label
+    unique_key: [source_image_id, lake_id, source_version, processing_version]
+    revision_policy: supersede_revised_interval
+    destination_tables: [processed_scene, lake_observation]
+    downstream_products: [lake_climate_context]
+    latest_source_query: Earth Engine monthly image identity for approved lake AOI
+    preliminary_final_behavior: trailing three months preliminary
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    collections: [ECMWF/ERA5_LAND/MONTHLY_AGGR]
+    aoi_scope: lake
+    lakes: [manzala]
+    revision_lookback_months: 4
+    processing_version: inwo-lake-era5-1.0.0
+    command: [scripts/update_lake_satellite.py, --lake, "{reservoir}", --dataset,
+              era5, --month, "{month}", --database, "{database}",
+              --daily-run-id, "{daily_run_id}", --upstream-input-hash,
+              "{source_input_hash}", --run]
+
+  lake_imerg_rainfall:
+    enabled: true
+    provider: NASA GPM
+    collection_product_id: NASA/GPM_L3/IMERG_MONTHLY_V07
+    version: IMERG_MONTHLY_V07
+    source_class: SATELLITE_RETRIEVAL
+    expected_cadence: MONTHLY
+    expected_latency_days: 90
+    poll_daily: true
+    ingestion_adapter: lake_earth_engine
+    validation_method: approved_boundary_product_stage_units_and_coverage
+    unique_key: [source_image_id, lake_id, product_stage, source_version]
+    revision_policy: supersede_preliminary_with_final
+    destination_tables: [processed_scene, lake_observation]
+    downstream_products: [lake_rainfall_context]
+    latest_source_query: Earth Engine IMERG image identity for approved lake AOI
+    preliminary_final_behavior: product stage retained; final supersedes provisional
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    collections: [NASA/GPM_L3/IMERG_MONTHLY_V07]
+    aoi_scope: lake
+    lakes: [manzala]
+    revision_lookback_months: 4
+    processing_version: inwo-lake-imerg-1.0.0
+    command: [scripts/update_lake_satellite.py, --lake, "{reservoir}", --dataset,
+              imerg, --month, "{month}", --database, "{database}",
+              --daily-run-id, "{daily_run_id}", --upstream-input-hash,
+              "{source_input_hash}", --run]
+
+  lake_jrc_reference:
+    enabled: true
+    provider: EC JRC
+    collection_product_id: JRC/GSW1_4/GlobalSurfaceWater
+    version: GSW1_4
+    source_class: STATIC_REFERENCE
+    expected_cadence: STATIC_VERSIONED
+    expected_latency_days: 365
+    poll_daily: true
+    ingestion_adapter: lake_earth_engine
+    validation_method: approved_boundary_asset_version_and_historical_only_use
+    unique_key: [asset_id, lake_id, source_version]
+    revision_policy: changed_release_invalidates_historical_reference_only
+    destination_tables: [processed_scene, lake_raster_asset]
+    downstream_products: [lake_historical_water_envelope]
+    latest_source_query: Earth Engine JRC release identity
+    preliminary_final_behavior: release is final and never current observation
+    retry_policy: {max_attempts: 2, backoff_seconds: 30}
+    critical: false
+    collections: [JRC/GSW1_4/GlobalSurfaceWater]
+    aoi_scope: lake
+    lakes: [manzala]
+    revision_lookback_months: 240
+    processing_version: inwo-lake-jrc-reference-1.0.0
+    command: [scripts/update_lake_satellite.py, --lake, "{reservoir}", --dataset,
+              jrc, --month, "{month}", --database, "{database}",
+              --daily-run-id, "{daily_run_id}", --upstream-input-hash,
+              "{source_input_hash}", --run]
+
+derived_products:
+  reservoir_fast_state_v2:
+    processing_version: basin-kinematics-v2.0.0-controlled-pilot
+    dependencies: [reservoir_evidence_daily, sentinel1_water_extent,
+                   reservoir_sentinel1_sar_evidence,
+                   sentinel2_water_quality, landsat_wst, dahiti_altimetry,
+                   hydroweb_altimetry, icesat2_altimetry]
+    activation_status: CONTROLLED_PILOT_PENDING
+  reservoir_kinematics:
+    processing_version: inwo-kinematics-incremental-2.0.0
+    dependencies: [dahiti_altimetry, hydroweb_altimetry, hypsometry_curve]
+  reservoir_comparisons:
+    processing_version: reservoir-monthly-comparison-v1
+    dependencies: [reservoir_kinematics]
+  seasonal_quantity:
+    processing_version: reservoir-seasonal-year-matrix-v1
+    dependencies: [reservoir_kinematics]
+  evaporation:
+    processing_version: inwo-evap-baseline-1.0.0
+    dependencies: [era5_land, sentinel3_wst, landsat_wst, sentinel2_water_quality]
+  alarms:
+    processing_version: inwo-alarm-state-1.0.0
+    dependencies: [reservoir_kinematics, sentinel2_water_quality]
+  northern_lake_monthly_products:
+    processing_version: inwo-lake-monthly-1.0.0
+    dependencies: [lake_sentinel1_water_extent, lake_sentinel2_condition,
+                   lake_landsat_history_thermal, lake_era5_context,
+                   lake_imerg_rainfall, lake_jrc_reference]

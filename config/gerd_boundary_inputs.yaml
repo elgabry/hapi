@@ -1,0 +1,152 @@
+version: gerd-boundary-inputs-v1-candidate
+status: SCIENTIFIC_INPUTS_RESOLUTION_IN_PROGRESS
+
+query_aoi:
+  source: config/basin_kinematics_v2.yaml#reservoirs.GERD.analytical_boundary
+  bounds_wgs84: [34.8, 10.3, 35.4, 11.25]
+  authorized_use: SOURCE_CATALOG_QUERY_AND_BOUNDARY_CANDIDATE_PREPARATION_ONLY
+
+discovery_aoi:
+  version: GERD_BOUNDARY_DISCOVERY_AOI_V2_CANDIDATE
+  approval_state: CANDIDATE_PENDING_HUMAN_SCIENTIFIC_REVIEW
+  expansion_increment_degrees:
+    north: 0.15
+    south: 0.15
+    east: 0.15
+    west: 0.15
+  maximum_directional_expansion_degrees: 0.90
+  maximum_iterations: 6
+  edge_width_pixels: 2
+  minimum_evidence_votes: 2
+  area_stability_relative_tolerance: 0.005
+  successive_stable_expansions_required: 2
+  termination_policy: NO_EDGE_CONTACT_AND_TWO_SUCCESSIVE_STABLE_EXPANSIONS
+
+common_grid:
+  crs: EPSG:32636
+  crs_selection_method: UTM_ZONE_DERIVED_FROM_QUERY_AOI_CENTROID
+  crs_approval_state: CANDIDATE_PENDING_HUMAN_SCIENTIFIC_REVIEW
+  resolution_m: 30
+  alignment_origin: PROJECTED_QUERY_AOI_BOUNDS_SNAPPED_TO_RESOLUTION
+  nodata_continuous: -9999.0
+  nodata_categorical: 255
+
+evidence_period:
+  start: "2020-07-01"
+  end: "2026-08-12"
+  approval_state: CANDIDATE_PENDING_HUMAN_SCIENTIFIC_REVIEW
+
+earth_engine_transfer:
+  drive_folder: INWO_GERD_V2_BOUNDARY
+  drive_folder_id: null
+  large_raster_method: drive_export
+  synchronous_download_max_bytes: 33554432
+  file_dimensions: 4096
+  task_timeout_seconds: 7200
+  task_poll_interval_seconds: 15
+  drive_appearance_timeout_seconds: 900
+  drive_poll_interval_seconds: 15
+  drive_chunk_size_bytes: 2097152
+  drive_chunk_retry_count: 5
+
+products:
+  dem:
+    collection: COPERNICUS/DEM/GLO30_2024_1
+    band: DEM
+    provider_version: "2024_1"
+    native_horizontal_crs: WGS84-G1150
+    native_vertical_datum: EGM2008
+    native_vertical_crs: EPSG:3855
+    source_resolution_m: 30
+    license: Copernicus DEM licence; attribution required
+    approval_state: DEM_CANDIDATE_PENDING_DATUM_RECONCILIATION
+  dem_height_error:
+    collection: COPERNICUS/DEM/GLO30_2024_1
+    band: HEM
+  dem_editing_mask:
+    collection: COPERNICUS/DEM/GLO30_2024_1
+    band: EDM
+  dem_fill_mask:
+    collection: COPERNICUS/DEM/GLO30_2024_1
+    band: FLM
+  dem_water_body_mask:
+    collection: COPERNICUS/DEM/GLO30_2024_1
+    band: WBM
+  sentinel1_frequency:
+    collection: COPERNICUS/S1_GRD
+    method: S1_VV_FIXED_THRESHOLD_PROVISIONAL_V1
+    vv_water_max_db: -16.5
+    instrument_mode: IW
+    approval_state: EVIDENCE_METHOD_PENDING_BOUNDARY_REVIEW
+  sentinel2_frequency:
+    collection: COPERNICUS/S2_SR_HARMONIZED
+    method: S2_SCL_QA60_MNDWI_THRESHOLD_ZERO_CANDIDATE
+    mndwi_min: 0.0
+    approval_state: EVIDENCE_METHOD_PENDING_BOUNDARY_REVIEW
+  landsat_frequency:
+    collections:
+      - LANDSAT/LT05/C02/T1_L2
+      - LANDSAT/LE07/C02/T1_L2
+      - LANDSAT/LC08/C02/T1_L2
+      - LANDSAT/LC09/C02/T1_L2
+    method: LANDSAT_C2_QA_MNDWI_THRESHOLD_ZERO_CANDIDATE
+    mndwi_min: 0.0
+    approval_state: EVIDENCE_METHOD_PENDING_BOUNDARY_REVIEW
+  jrc_occurrence:
+    collection: JRC/GSW1_4/GlobalSurfaceWater
+    band: occurrence
+    source_class: STATIC_REFERENCE
+    historical_period: 1984-2021
+
+dam_cut_line:
+  version: GERD_DAM_CUT_LINE_V1_CANDIDATE
+  approved_geometry_path: null
+  dam_point_lonlat: [35.093, 11.215]
+  dam_point_source: EXISTING_INWO_REPOSITORY_VALUE
+  candidate_method: PERSISTENT_WATER_LOCAL_PCA_CHANNEL_PERPENDICULAR
+  local_search_radius_m: 3000
+  line_half_length_m: 2500
+  approval_state: PENDING_HUMAN_SCIENTIFIC_REVIEW
+
+upstream_seed:
+  method: MULTISENSOR_SUPPORTED_INTERIOR_PRINCIPAL_COMPONENT_RANKING_V2
+  minimum_observed_support: 0.25
+  maximum_candidates: 3
+  minimum_edge_distance_pixels: 10
+  minimum_candidate_separation_m: 10000
+  ranking_weights:
+    multi_sensor_support: 0.35
+    discovery_edge_distance: 0.25
+    upstream_distance_from_dam: 0.30
+    terrain_plausibility: 0.10
+  approval_state: PENDING_HUMAN_SCIENTIFIC_REVIEW
+
+boundary_dependencies:
+  required_for_observed_connected_boundary:
+    - sentinel1_frequency
+    - sentinel2_frequency
+    - landsat_frequency
+    - jrc_occurrence
+    - dam_cut_line
+    - upstream_seed
+    - common_grid
+    - source_validity_masks
+  required_for_validation_or_calibration:
+    - dahiti_surface_area
+    - swot_lake_area
+    - direct_altimetry
+    - design_full_supply_area
+    - design_level_terrain_candidate
+
+boundary_modes:
+  observed_connected_envelope:
+    enabled: true
+    design_level_threshold_applied: false
+    minimum_evidence_votes: 2
+    frequency_threshold: 0.25
+    jrc_occurrence_threshold: 10
+  design_level_terrain_conditioned:
+    enabled: false
+    status: DEM_CONDITIONED_BOUNDARY_DEFERRED_DATUM_PENDING
+    full_supply_level_m: 640
+    requires_approved_datum_transformation: true

@@ -1,0 +1,15 @@
+{
+  "version": "merowe_hypsometry_v1",
+  "built_utc": "2026-07-17T21:52:27.465632+00:00",
+  "git_commit": "7eca61f",
+  "method": "JRC area x DAHITI altimetry; robust weighted quadratic A(H); FSL-anchored volume",
+  "n_paired_months": 36,
+  "n_level_bins": 4,
+  "level_range_m": [
+    290.019,
+    300.413
+  ],
+  "fsl_m": 300.0,
+  "gross_capacity_km3": 12.5,
+  "fit_A_of_H_r2": 0.9971
+}

@@ -1,0 +1,16 @@
+{
+  "version": "shiroro_hypsometry_v1",
+  "built_utc": "2026-08-31T19:11:25.636047+00:00",
+  "git_commit": "a03a8ee",
+  "area_source": "jrc",
+  "method": "JRC area x DAHITI altimetry; robust weighted quadratic A(H); FSL-anchored volume",
+  "n_paired_months": 93,
+  "n_level_bins": 18,
+  "level_range_m": [
+    362.909,
+    382.12800000000004
+  ],
+  "fsl_m": 382.9,
+  "gross_capacity_km3": 7,
+  "fit_A_of_H_r2": 0.968
+}

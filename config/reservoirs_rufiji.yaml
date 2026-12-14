@@ -1,0 +1,140 @@
+# INWO-Rufiji reservoir registry -- the Rufiji basin deployment of the INWO
+# observatory engine (Tanzania). Selected via INWO_RESERVOIRS; database via
+# INWO_DB=data/inwo_rufiji.sqlite. Same schema and semantics as the Nile
+# registry: bbox = [lon_min, lat_min, lon_max, lat_max] (EPSG:4326).
+#
+# Status legend: complete = quantity+quality ingested; scaffolded = AOI+altimetry
+# defined, pipeline pending; approximate AOI = bbox to be refined by first ingestion.
+
+quantity_comparisons:
+  minimum_valid_years_for_five_year_average: 3
+  default_seasonal_year_count: 6
+
+reservoirs:
+
+  MTERA:
+    dag_label: Mtera
+    display_name: Mtera Reservoir (Great Ruaha)
+    country: Tanzania
+    river: Great Ruaha
+    status: scaffolded                              # AOI + altimetry defined; quantity v1 + quality/SAR ingesting
+    bbox: [35.55, -7.30, 36.10, -6.85]              # ~610 km2 at FSL; approximate AOI -- refine
+    sar_water_prior_dilation_km: 0.0                # 1980 dam, fully inside the JRC GSW record -> strict prior
+    hypsometry:
+      # DAHITI-frame FSL: dedicated target 10519 seasonal maxima ~701.9 m vs
+      # the ~698.5 m design FSL => provider-datum offset ~+3.4 m (pending the
+      # formal datum audit; curve/kinematics stay in the DAHITI frame).
+      fsl_m: 701.9
+      dead_m: null                                  # design MOL ~690 m local (~693.3 DAHITI frame)
+      gross_capacity_km3: 3.2                        # design gross storage
+      dead_storage_km3: null
+      curve_version: mtera_hypsometry_v1            # JRC x DAHITI 10519; 64 pairs, R2=0.954, V(FSL)=3.2 (built 2026-08-30)
+      area_level_fallback:
+        enabled: true
+        policy: direct_altimetry_first_then_calibrated_area_no_extrapolation
+        sources:
+          - type: sentinel2_cross_calibrated_area
+            minimum_calibration_pairs: 24
+            maximum_calibration_rmse_m: 3.0
+            relative_area_uncertainty: 0.05
+            minimum_level_uncertainty_m: 0.5
+          - type: sentinel1_cross_calibrated_area   # cloud-independent backup
+            minimum_calibration_pairs: 24
+            maximum_calibration_rmse_m: 3.0
+            relative_area_uncertainty: 0.05
+            minimum_level_uncertainty_m: 0.5
+    routing:
+      downstream_asset_id: KIDATU                   # Great Ruaha cascade (no dam between)
+      river_distance_km: 160.0                      # approximate along-river; refine
+      nominal_lag_hours: 24.0                       # rough prior; heavily dispatch-regulated
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 10519, role: primary}            # dedicated 'Mtera, Reservoir'; 355 pts 2016-03..2026-08 (verified 2026-08-30)
+    quality:
+      ndci_bloom: 0.10
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true                        # seasonal inflow sediment; keep the screen for consistency
+      note: shallow storage reservoir with large seasonal drawdown; aquatic vegetation is a known local issue
+
+  KIDATU:
+    dag_label: Kidatu
+    display_name: Kidatu Reservoir (Great Ruaha)
+    country: Tanzania
+    river: Great Ruaha
+    status: scaffolded                              # small re-regulation pond; altimetry caveated -- observation-first
+    bbox: [36.80, -7.75, 37.05, -7.60]              # ~14 km pond above the 1975 dam -- refine
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      # VS 16571 (36.816E) sits near the pond's riverine head ~20 km above the
+      # dam; observed 446.8-451.7 m vs ~450 m design FSL. Whether it tracks
+      # POND level or river stage is pending validation -- treat any curve fit
+      # with caution and let the pairing gates decide.
+      fsl_m: 451.7
+      dead_m: null
+      gross_capacity_km3: 0.125                      # small regulation storage (design ~125 Mm3)
+      dead_storage_km3: null
+      # curve REFUSED 2026-08-30: classic JRC mode found only 2 level bins
+      # (7.5 km2 pond, narrow riverine VS range) -- observation-only asset
+      # until a validated pond gauge or SWOT product exists.
+    routing:
+      downstream_asset_id: JULIUS_NYERERE           # Great Ruaha -> Rufiji confluence -> JNR pool
+      river_distance_km: 180.0                      # approximate; refine
+      nominal_lag_hours: 48.0                       # rough prior; Kilombero dominates JNR inflow -- lag may not resolve
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 16571, role: primary, note: riverine-head VS ~20 km above dam; 102 pts 2018-12..2026-07 (verified 2026-08-30); pond-vs-river behavior pending validation}
+    quality:
+      ndci_bloom: 0.10
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: run-of-cascade pond; short residence time -> blooms unlikely, sediment passage dominant
+
+  JULIUS_NYERERE:
+    dag_label: J. Nyerere
+    display_name: Julius Nyerere Reservoir (Rufiji, Stiegler's Gorge)
+    country: Tanzania
+    river: Rufiji
+    status: complete                                # quantified via the DEM+optical+SAR hypsometric method (2026-08-31)
+    bbox: [36.85, -8.70, 37.95, -7.70]              # pool spans the Rufiji/Luwegu/Kilombero arms -- refine
+    # Filled 2022-2024, ENTIRELY beyond the JRC GSW v1.4 record (<=2021): the
+    # SAR prior needs generous room (GERD-style). Miombo woodland catchment --
+    # no Saharan radar-dark-sand false-water risk from the dilation.
+    sar_water_prior_dilation_km: 5.0
+    hypsometry:
+      # DAHITI-frame FSL: in-pool VS 23969 ceiling 183.71 m matches the ~184 m
+      # design FSL -- provider-datum offset appears SMALL here (unlike the
+      # Sudanese pools), pending the formal datum audit.
+      fsl_m: 184.0
+      dead_m: null                                  # design MOL ~163 m (unverified)
+      gross_capacity_km3: 34.0                       # ~32.7-34 km3 design gross; refine on calibration
+      dead_storage_km3: null
+      # QUANTIFIED via the GERD DEM+optical+SAR hypsometric method (no gauge):
+      # an SRTM area(elevation) storage curve within the SAR pool footprint,
+      # inverted against the minimum-fused Sentinel-2 + Sentinel-1 water area.
+      # Built by scripts/build_dem_quantity.py -> calibration/julius_nyerere/
+      # hypsometry_dem_v1.csv; kinematics estimate_method=DEM_HYPSOMETRIC_AREA.
+      # Reconstructs the 2022-2024 filling arc (136 m/28% -> 183 m/96%) with NO
+      # altimetry. Volume FSL-anchored to the 34 km3 design (SRTM geometric
+      # V(FSL)~25 km3 under-reads because SRTM images the year-2000 water
+      # surface, not bathymetry -- the documented GERD DEM caveat).
+      # An S2xVS altimetry curve was RETRACTED earlier: VS 23969 is river stage,
+      # not pool level (see altimetry note); SWOT LakeSP remains the future
+      # direct-level path.
+      curve_version: julius_nyerere_hypsometry_dem_v1
+    routing:
+      downstream_asset_id: null                     # terminal (lower Rufiji -> delta)
+      modeled_downstream: false
+    altimetry:
+      # 23969 is a lower-Great-Ruaha RIVER VS whose annual cycle (178.5-183.7,
+      # returning to pre-dam minima every dry season post-fill) proves it sits
+      # ABOVE the pool's backwater reach: it measures river/floodplain stage,
+      # NOT reservoir level (validated against the steady ~1,000 km2 SAR pool
+      # 2024+). role=context only -- NEVER a pool-level source. The dedicated
+      # Rufiji VSs 16683/16938 drowned in early 2023 (pre-fill history only).
+      # SWOT LakeSP is the documented path to a real pool level.
+      dahiti: {id: 23969, role: context, note: riverine flood-stage VS above the pool; NOT pool level; 99 pts 2018-12..2026-08 (re-validated 2026-08-31)}
+    quality:
+      ndci_bloom: 0.10
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true                        # sediment-laden Rufiji floodwater; screen bloom like the Nile river reservoirs
+      note: Quantity from the DEM+optical+SAR hypsometric method (no altimetry gauge); pool ~183 m / ~96% full, steady since 2024. Drowned-vegetation decay and floating mats are expected early-reservoir phenomena; SWOT LakeSP is the future direct pool-level path

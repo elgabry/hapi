@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link href="/brand.css" rel="stylesheet"/>
+<link href="/maplibre-gl.css" rel="stylesheet"/>
+<title>Map — Hapi</title>
+<style>
+  :root{--bg:#080c14;--panel:#0e1524;--line:#1c2b45;--cyan:#22d3ee;--ink:#cfe3f5;--muted:#6d829e;
+        --mono:'DejaVu Sans Mono',ui-monospace,Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:13px}
+  header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);
+         background:linear-gradient(90deg,#0b1220,transparent)}
+  header h1{font-size:15px;letter-spacing:2px;margin:0;color:#eaf4ff;text-transform:uppercase;font-weight:600}
+  header h1 span{color:var(--cyan)}
+  nav{display:flex;gap:6px;margin-left:10px;flex-wrap:wrap}
+  nav a{font-size:11px;letter-spacing:1px;padding:5px 11px;border:1px solid var(--line);border-radius:4px;
+        color:var(--muted);text-decoration:none;text-transform:uppercase}
+  nav a.on{color:#04121f;background:var(--cyan);border-color:var(--cyan);font-weight:700}
+  #wrap{position:relative;height:calc(100vh - 52px)}
+  #map{position:absolute;inset:0}
+  .panel{position:absolute;top:14px;left:14px;z-index:5;width:266px;background:#0b1220ee;border:1px solid var(--line);
+         border-radius:8px;padding:12px 14px;box-shadow:0 8px 28px #000a}
+  .panel h2{font-size:10px;letter-spacing:1.5px;color:var(--muted);margin:0 0 8px;text-transform:uppercase}
+  .row{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:11.5px}
+  .row input[type=range]{flex:1}
+  .row label{cursor:pointer;display:flex;align-items:center;gap:6px}
+  .mono{font-variant-numeric:tabular-nums}
+  .legend{margin-top:10px;border-top:1px solid var(--line);padding-top:9px}
+  .bar{height:11px;border-radius:3px;margin:5px 0 3px;
+       background:linear-gradient(90deg,#b2182b,#ef8a62,#0b1220,#67a9cf,#2166ac)}
+  .lg{display:flex;justify-content:space-between;font-size:9.5px;color:var(--muted)}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid #fff6;vertical-align:middle;margin-right:5px}
+  .sev{display:flex;flex-wrap:wrap;gap:9px;margin-top:8px;font-size:10px;color:var(--muted)}
+  .note{font-size:9.5px;color:#4a5d78;line-height:1.5;margin-top:9px}
+  .maplibregl-popup-content{background:#0b1220;color:var(--ink);border:1px solid var(--line);
+       font-family:var(--mono);font-size:11.5px;border-radius:6px}
+  .maplibregl-popup-content b{color:var(--cyan)}
+  .maplibregl-popup-tip{border-top-color:#0b1220}
+</style>
+</head>
+<body>
+<header>
+  <h1>Map <span>· GIS</span></h1>
+  <nav>
+    <a href="/">Basin Kinematics</a>
+    <a href="/quantity.html">Water Quantity</a>
+    <a href="/quality.html">Water Quality</a>
+    <a href="/alarms.html">Alarms</a>
+    <a href="/climate.html">Climate</a>
+    <a href="/map.html" class="on">Map</a>
+  </nav>
+</header>
+<div id="wrap">
+  <div id="map"></div>
+  <div class="panel">
+    <h2>Layers</h2>
+    <div class="row"><label><input type="checkbox" id="tGrace" checked> GRACE storage (mascon)</label></div>
+    <div class="row"><label><input type="checkbox" id="tRes" checked> Reservoirs · alarms</label></div>
+    <div class="row"><label><input type="checkbox" id="tWQ" checked> Water-quality hotspots <span id="wqMonth" style="color:var(--muted);font-size:10px"></span></label></div>
+    <div class="row"><label><input type="checkbox" id="tBasin" checked> Basin outline</label></div>
+    <div class="row"><label><input type="checkbox" id="tSta"> In-situ stations</label></div>
+    <h2 style="margin-top:12px">GRACE month</h2>
+    <div class="row"><input type="range" id="mSlider" min="0" max="0" value="0"><span class="mono" id="mLabel">—</span></div>
+    <div class="legend">
+      <div style="font-size:10px;color:var(--muted)">Total water storage anomaly (cm)</div>
+      <div class="bar"></div>
+      <div class="lg"><span>−40 (deficit)</span><span>0</span><span>+40 (surplus)</span></div>
+      <div class="sev">
+        <span><i class="dot" style="background:#ef4444"></i>critical</span>
+        <span><i class="dot" style="background:#f5a623"></i>warning</span>
+        <span><i class="dot" style="background:#22d3ee"></i>info</span>
+        <span><i class="dot" style="background:#34d399"></i>nominal</span>
+      </div>
+      <div style="font-size:9.5px;color:var(--muted);margin-top:9px">Water-quality hotspot · local anomaly score (relative, uncalibrated)</div>
+      <div class="bar" style="background:linear-gradient(90deg,#2dd4bf,#f5d90a,#f5a623,#ef4444)"></div>
+      <div class="lg"><span>lower</span><span>higher</span></div>
+    </div>
+    <div class="note" id="note">GRACE is basin-scale (mascon resolution) — never per-reservoir. Data read-only.</div>
+  </div>
+</div>
+<script src="/maplibre-gl.js"></script>
+<script>
+// Free, no-API-key dark basemap (Esri World Dark Gray). ArcGIS uses {z}/{y}/{x}.
+const BASE=['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'];
+const style={version:8,sources:{base:{type:'raster',tiles:BASE,tileSize:256,attribution:'Basemap © Esri'}},
+             layers:[{id:'base',type:'raster',source:'base'}]};
+const map=new maplibregl.Map({container:'map',style,center:[31,13],zoom:3.3,attributionControl:true});
+map.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-right');
+const GRACE_COLOR=['interpolate',['linear'],['coalesce',['get','twsa_cm'],0],
+  -40,'#b2182b',-20,'#ef8a62',-6,'#fddbc7',0,'#132033',6,'#d1e5f0',20,'#67a9cf',40,'#2166ac'];
+const SEV_COLOR=['match',['get','sev'],'critical','#ef4444','warning','#f5a623','info','#22d3ee','#34d399'];
+// Water-quality hotspot severity by local anomaly score (unitless; low->severe).
+const WQ_COLOR=['interpolate',['linear'],['coalesce',['get','local_score'],0],
+  0,'#2dd4bf',0.02,'#f5d90a',0.06,'#f5a623',0.12,'#ef4444'];
+let months=[], RES=null, GRACE_FC=null, WQSUM={}, mTimer=null;
+function resPopupHTML(p){
+  let h=`<b>${p.name}</b><br>Level: ${p.level_m??'—'} m · Filled: ${p.percent_filled??'—'}%<br>Alarm: ${p.sev||'—'}`;
+  const w=WQSUM[p.id]; const pct=x=>(x==null?'—':(x*100).toFixed(1)+'%');
+  if(w) h+=`<br><span style="color:#6d829e;font-size:10px">WQ ${w.date||''}: turbid ${pct(w.turbid_frac)} · screened bloom ${pct(w.bloom_scr_frac)} · hotspots ${w.hotspot_area_km2??'—'} km²</span>`;
+  return h;
+}
+
+async function j(u){const r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.json();}
+
+// GRACE geometry is fetched ONCE (~1 MB); the month slider then only pulls the
+// small /grace-values payload (a few KB) and re-colours in place -- so a slow
+// client never re-downloads the polygons on every slider move.
+async function loadGraceGeometry(){
+  const d=await j('/api/v1/map/grace-geometry');
+  months=d.months||[];
+  GRACE_FC=d.featurecollection;
+  document.getElementById('mSlider').max=Math.max(0,months.length-1);
+  map.addSource('grace',{type:'geojson',data:GRACE_FC});
+  map.addLayer({id:'grace-fill',type:'fill',source:'grace',
+    paint:{'fill-color':GRACE_COLOR,'fill-opacity':0.55}});
+  map.addLayer({id:'grace-line',type:'line',source:'grace',
+    paint:{'line-color':'#274863','line-width':0.4}});
+}
+async function setGraceMonth(month){
+  const d=await j('/api/v1/map/grace-values'+(month?('?month='+encodeURIComponent(month)):''));
+  const idx=months.indexOf(d.month);
+  if(idx>=0) document.getElementById('mSlider').value=idx;
+  document.getElementById('mLabel').textContent=d.month;
+  if(!GRACE_FC) return;
+  const V=d.values||{};
+  GRACE_FC.features.forEach(f=>{const v=V[String(f.properties.mascon_id)];
+    f.properties.twsa_cm=(v===undefined?null:v);});
+  const src=map.getSource('grace'); if(src) src.setData(GRACE_FC);
+}
+async function loadWaterQuality(){
+  const d=await j('/api/v1/map/water-quality');   // fixed latest-month snapshot (own cadence)
+  WQSUM=d.reservoir_summary||{};
+  const el=document.getElementById('wqMonth'); if(el&&d.month) el.textContent='· '+d.month;
+  map.addSource('wq',{type:'geojson',data:d.featurecollection});
+  map.addLayer({id:'wq-halo',type:'circle',source:'wq',
+    paint:{'circle-radius':['interpolate',['linear'],['coalesce',['get','area_km2'],0],0,6,1,14,3,26],
+           'circle-color':WQ_COLOR,'circle-opacity':0.16}});
+  map.addLayer({id:'wq-pt',type:'circle',source:'wq',
+    paint:{'circle-radius':4.5,'circle-color':WQ_COLOR,
+           'circle-stroke-color':'#04121f','circle-stroke-width':0.8,'circle-opacity':0.95}});
+  map.on('click','wq-pt',e=>{const p=e.features[0].properties;
+    new maplibregl.Popup().setLngLat(e.lngLat).setHTML(
+      `<b>WQ hotspot · ${p.reservoir_id}</b><br>local score: ${p.local_score??'—'} · area: ${p.area_km2??'—'} km²`+
+      `<br><span style="color:#6d829e;font-size:10px">screened local anomaly · not a field sample</span>`).addTo(map);});
+  map.on('mouseenter','wq-pt',()=>map.getCanvas().style.cursor='pointer');
+  map.on('mouseleave','wq-pt',()=>map.getCanvas().style.cursor='');
+}
+
+async function loadOverlays(){
+  // basin outline
+  try{const b=await j('/gis/nile_basin.geojson');
+    map.addSource('basin',{type:'geojson',data:b});
+    map.addLayer({id:'basin-line',type:'line',source:'basin',paint:{'line-color':'#39d0e6','line-width':1.4,'line-opacity':0.7}});
+  }catch(e){}
+  // in-situ stations (hidden by default)
+  try{const s=await j('/gis/insitu_stations.geojson');
+    map.addSource('sta',{type:'geojson',data:s});
+    map.addLayer({id:'sta-pt',type:'circle',source:'sta',layout:{visibility:'none'},
+      paint:{'circle-radius':3.4,'circle-color':'#a78bfa','circle-stroke-color':'#fff','circle-stroke-width':0.5}});
+  }catch(e){}
+  // reservoirs coloured by alarm severity
+  try{
+    const [res,al]=await Promise.all([j('/api/v1/map/reservoirs'),j('/api/v1/alarms')]);
+    const rank={critical:3,warning:2,info:1,ok:0}; const worst={};
+    (al.alarms||[]).forEach(a=>{if(!(a.asset_id in worst)||rank[a.severity]>rank[worst[a.asset_id]])worst[a.asset_id]=a.severity;});
+    res.features.forEach(f=>{f.properties.sev=worst[f.properties.id]||'ok';});
+    RES=res;
+    map.addSource('res',{type:'geojson',data:res});
+    map.addLayer({id:'res-pt',type:'circle',source:'res',
+      paint:{'circle-radius':7,'circle-color':SEV_COLOR,'circle-stroke-color':'#eaf6ff','circle-stroke-width':1.4,'circle-opacity':0.95}});
+    map.on('click','res-pt',e=>{
+      new maplibregl.Popup().setLngLat(e.lngLat).setHTML(resPopupHTML(e.features[0].properties)).addTo(map);
+    });
+    map.on('mouseenter','res-pt',()=>map.getCanvas().style.cursor='pointer');
+    map.on('mouseleave','res-pt',()=>map.getCanvas().style.cursor='');
+  }catch(e){}
+}
+
+function vis(id,on){if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on?'visible':'none');}
+
+// Fly to an anomaly passed by the Alarms page (?asset= / ?lon=&lat= / ?hotspots=).
+function focusFromQuery(){
+  const q=new URLSearchParams(location.search);
+  let hs=[]; try{hs=JSON.parse(q.get('hotspots')||'[]');}catch(e){}
+  const lon=parseFloat(q.get('lon')), lat=parseFloat(q.get('lat')), asset=q.get('asset');
+  const HLON=h=>+(h.longitude!==undefined?h.longitude:h.lon);
+  const HLAT=h=>+(h.latitude!==undefined?h.latitude:h.lat);
+  if(hs.length){
+    const fc={type:'FeatureCollection',features:hs.map(h=>({type:'Feature',
+      geometry:{type:'Point',coordinates:[HLON(h),HLAT(h)]},properties:{}}))};
+    map.addSource('hotspots',{type:'geojson',data:fc});
+    map.addLayer({id:'hotspots-halo',type:'circle',source:'hotspots',
+      paint:{'circle-radius':18,'circle-color':'#ff2d2d','circle-opacity':0.22}});
+    map.addLayer({id:'hotspots-pt',type:'circle',source:'hotspots',
+      paint:{'circle-radius':6,'circle-color':'#ff5a5a','circle-stroke-color':'#fff','circle-stroke-width':1.6}});
+    map.flyTo({center:[HLON(hs[0]),HLAT(hs[0])],zoom:9,duration:1600});
+    if(q.get('name')) new maplibregl.Popup().setLngLat([HLON(hs[0]),HLAT(hs[0])])
+      .setHTML(`<b>${q.get('name')}</b><br>satellite anomaly focus`).addTo(map);
+  }else if(!isNaN(lon)&&!isNaN(lat)){
+    map.flyTo({center:[lon,lat],zoom:9,duration:1600});
+  }else if(asset && RES){
+    const f=(RES.features||[]).find(x=>x.properties.id===asset);
+    if(f){ map.flyTo({center:f.geometry.coordinates,zoom:8,duration:1600});
+      new maplibregl.Popup().setLngLat(f.geometry.coordinates).setHTML(resPopupHTML(f.properties)).addTo(map); }
+  }
+}
+
+map.on('load',async()=>{
+  try{await loadGraceGeometry(); await setGraceMonth();}
+  catch(e){document.getElementById('note').textContent='GRACE layer unavailable: '+e.message;}
+  await loadOverlays();
+  try{await loadWaterQuality();}catch(e){document.getElementById('note').textContent='Water-quality layer unavailable: '+e.message;}
+  try{focusFromQuery();}catch(e){}
+  document.getElementById('mSlider').addEventListener('input',e=>{
+    const m=months[+e.target.value];
+    if(m) document.getElementById('mLabel').textContent=m;      // label tracks the drag instantly
+    clearTimeout(mTimer); mTimer=setTimeout(()=>{ if(m) setGraceMonth(m); },150);   // fetch on pause
+  });
+  document.getElementById('tGrace').addEventListener('change',e=>{vis('grace-fill',e.target.checked);vis('grace-line',e.target.checked);});
+  document.getElementById('tRes').addEventListener('change',e=>vis('res-pt',e.target.checked));
+  document.getElementById('tWQ').addEventListener('change',e=>{vis('wq-pt',e.target.checked);vis('wq-halo',e.target.checked);});
+  document.getElementById('tBasin').addEventListener('change',e=>vis('basin-line',e.target.checked));
+  document.getElementById('tSta').addEventListener('change',e=>vis('sta-pt',e.target.checked));
+});
+</script>
+</body>
+</html>

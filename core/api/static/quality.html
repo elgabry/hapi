@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link href="/brand.css" rel="stylesheet"/>
+<title>Water Quality Dashboard — Hapi</title>
+<style>
+  :root{--bg:#080c14;--panel:#0e1524;--panel2:#111a2e;--line:#1c2b45;--cyan:#22d3ee;--teal:#2dd4bf;
+        --ink:#cfe3f5;--muted:#6d829e;--amber:#f5a623;--red:#ef4444;--green:#34d399;
+        --mono:'DejaVu Sans Mono',ui-monospace,Menlo,Consolas,monospace;}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#0d1830,var(--bg));color:var(--ink);
+       font-family:var(--mono);font-size:13px}
+  header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);
+         background:linear-gradient(90deg,#0b1220,transparent)}
+  header h1{font-size:15px;letter-spacing:2px;margin:0;color:#eaf4ff;text-transform:uppercase;font-weight:600}
+  header h1 span{color:var(--cyan)}
+  nav{display:flex;gap:6px;margin-left:6px}
+  nav a{font-size:11px;letter-spacing:1px;padding:5px 11px;border:1px solid var(--line);border-radius:4px;
+        color:var(--muted);text-decoration:none;text-transform:uppercase}
+  nav a.on{color:#04121f;background:var(--cyan);border-color:var(--cyan);font-weight:700}
+  .tag{font-size:10px;letter-spacing:1px;padding:3px 8px;border:1px solid var(--line);border-radius:3px;color:var(--muted)}
+  .tag.live{color:var(--teal);border-color:#164a44}
+  .wrap{padding:16px 22px;max-width:1180px;margin:0 auto}
+  .sel{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .sel button{font-family:var(--mono);font-size:12px;letter-spacing:1px;padding:8px 14px;border-radius:5px;
+              border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+  .sel button.on{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 0 1px #22d3ee44 inset}
+  .chart-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:-4px 0 14px;padding:9px 11px;
+                  border:1px solid var(--line);border-radius:6px;background:#0b1220}
+  .chart-controls label,.chart-controls .ctl-label{font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .chart-controls select,.chart-controls button{font-family:var(--mono);font-size:11px;padding:5px 8px;border:1px solid var(--line);
+                  border-radius:4px;background:var(--panel);color:var(--ink);cursor:pointer}
+  .chart-controls button.on,.chart-controls button:hover{border-color:var(--cyan);color:var(--cyan)}
+  .range-label{font-size:10px;color:var(--muted);margin-left:auto}
+  .chart-panel[hidden]{display:none}
+  #verdict{border-radius:6px;padding:12px 16px;margin-bottom:14px;font-size:14px;font-weight:600;letter-spacing:.5px;
+           border:1px solid var(--line);display:flex;align-items:center;gap:12px}
+  #verdict .ic{font-size:20px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:14px}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+  .card .k{font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .card .v{font-size:24px;font-weight:700;margin-top:4px}
+  .card .u{font-size:11px;color:var(--muted)}
+  .asof{font-size:9.5px;color:#4a5d78;margin-top:6px;letter-spacing:.3px}
+  .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-bottom:14px}
+  .panel h2{font-size:11px;letter-spacing:2px;color:var(--muted);margin:0 0 4px;text-transform:uppercase}
+  .panel .sub{font-size:11px;color:var(--muted);margin-bottom:8px}
+  .same-month-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+  .same-month-controls label{font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .same-month-controls select{font-family:var(--mono);font-size:11px;padding:6px 9px;border:1px solid var(--line);
+                              border-radius:4px;background:var(--panel);color:var(--ink)}
+  .same-month-meta,.same-month-note{font-size:10px;color:var(--muted);margin:5px 0}
+  .same-month-note{color:#d8ad66}
+  .lg{display:flex;gap:16px;font-size:11px;color:var(--muted);margin-top:4px}
+  .lg b{color:var(--ink)}.dot{display:inline-block;width:10px;height:3px;margin-right:5px;vertical-align:middle}
+  svg{width:100%;height:auto;display:block}
+  .ax{stroke:#122036;stroke-width:1}.axt{font:10px var(--mono);fill:var(--muted)}
+  .honesty{font-size:11px;color:var(--muted);line-height:1.5;border-left:2px solid var(--amber);padding:6px 10px;background:#160f04}
+  .curve-point-marker{pointer-events:none}.curve-point-hit{cursor:crosshair;pointer-events:all}
+  .chart-tooltip{position:fixed;z-index:1000;max-width:330px;padding:9px 11px;border:1px solid #31516d;
+                 border-radius:5px;background:#050a12ee;color:#e7f4ff;font:11px/1.5 var(--mono);
+                 white-space:pre-line;pointer-events:none;box-shadow:0 8px 28px #000b}
+  .chart-tooltip[hidden]{display:none}
+</style>
+</head>
+<body data-product-page="quality">
+<header>
+  <h1>Water <span>Quality</span></h1>
+  <nav>
+    <a href="/">Basin Kinematics</a>
+    <a href="/quantity.html">Water Quantity</a>
+    <a href="/quality.html" class="on">Water Quality</a>
+    <a href="/alarms.html">Alarms</a>
+    <a href="/gis.html">GIS / Raster</a>
+    <a href="/basin_storage.html">Basin Storage</a>
+    <a href="/climate.html">Climate</a>
+    <a href="/northern_lakes.html">Northern Lakes</a>
+  </nav>
+  <span style="flex:1"></span>
+  <span class="tag live">Sentinel-2 · NDCI / FAI</span>
+  <span class="tag" id="meta"></span>
+</header>
+
+<div class="wrap">
+  <div class="sel" id="sel"></div>
+  <div class="chart-controls" aria-label="Chart view controls">
+    <label for="metricSelect">Show</label>
+    <select id="metricSelect"><option value="all">All indicators</option><option value="bloom">Bloom fraction</option><option value="turbidity">Turbidity</option><option value="ndci">Mean NDCI</option><option value="hotspots">Localized hotspots</option><option value="wst">Surface temperature</option></select>
+    <span class="ctl-label">Range</span>
+    <button data-range="0" class="on">All</button><button data-range="60">5y</button><button data-range="24">2y</button><button data-range="12">1y</button>
+    <button id="zoomOut" title="Show a longer period">−</button><button id="zoomIn" title="Show a shorter period">+</button>
+    <span class="range-label" id="rangeLabel">All history</span>
+    <span class="ctl-label" id="qresLabel" hidden style="margin-left:auto">Resolution</span>
+    <span id="qresToggle" hidden>
+      <button class="on" data-qres="monthly" title="Monthly composite (stable product)">Monthly</button>
+      <button data-qres="observations" title="Per Sentinel-2 scene — real acquisition instants; hollow = low clear-water coverage; cloudy gaps stay gaps">Scenes</button>
+    </span>
+  </div>
+  <div id="verdict"></div>
+  <div class="cards" id="cards"></div>
+
+  <div class="panel" id="qualitySameMonthPanel">
+    <h2>Same-month across all years</h2>
+    <div class="sub">Compare one selected water-quality indicator in the same calendar month for the selected reservoir.</div>
+    <div class="same-month-controls">
+      <label for="qualitySameMonthMetric">Indicator</label><select id="qualitySameMonthMetric"></select>
+      <label for="qualitySameMonthSelect">Month</label><select id="qualitySameMonthSelect"></select>
+    </div>
+    <div class="same-month-meta" id="qualitySameMonthMeta"></div>
+    <svg id="qualitySameMonthChart" viewBox="0 0 1100 280" preserveAspectRatio="none" role="img" aria-label="Selected water-quality indicator for the same month across all years"></svg>
+    <div class="same-month-note" id="qualitySameMonthNote"></div>
+  </div>
+
+  <div class="panel chart-panel" data-metric="bloom">
+    <h2>Bloom fraction — raw vs turbidity-screened</h2>
+    <div class="sub">The gap between the two lines is the suspended-sediment false positive removed by the screen.</div>
+    <svg id="bloomChart" viewBox="0 0 1100 300" preserveAspectRatio="none"></svg>
+    <div class="lg"><span><span class="dot" style="background:#f5a623"></span><b>Raw bloom</b> (NDCI&gt;0.10 &amp; FAI&gt;0)</span>
+      <span><span class="dot" style="background:#34d399"></span><b>Screened bloom</b> (turbid pixels removed)</span></div>
+  </div>
+  <div class="panel chart-panel" data-metric="turbidity">
+    <h2>Turbidity — fraction of water that is sediment-laden</h2>
+    <svg id="turbChart" viewBox="0 0 1100 240" preserveAspectRatio="none"></svg>
+  </div>
+  <div class="panel chart-panel" data-metric="turbidity">
+    <h2>External validation — CLMS Lake Water Quality turbidity vs in-house proxy</h2>
+    <div id="lwqValidNote" style="font-size:11px;color:var(--muted);margin:-4px 0 10px;line-height:1.5"></div>
+    <svg id="lwqValidChart" viewBox="0 0 1100 240" preserveAspectRatio="none"></svg>
+    <div class="legend" style="display:flex;gap:16px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);margin-top:8px">
+      <span><span class="dot" style="background:#a78bfa"></span><b>In-house proxy</b> (S2 red-reflectance, left axis)</span>
+      <span><span class="dot" style="background:#fb923c"></span><b>CLMS turbidity · MERIS</b> 2002–2012 (right axis)</span>
+      <span><span class="dot" style="background:#34d399"></span><b>CLMS turbidity · OLCI</b> 2016– (right axis)</span>
+    </div>
+  </div>
+  <div class="panel chart-panel" data-metric="ndci">
+    <h2>NDCI (mean) — chlorophyll / bloom proxy</h2>
+    <svg id="ndciChart" viewBox="0 0 1100 240" preserveAspectRatio="none"></svg>
+  </div>
+  <div class="panel chart-panel" data-metric="hotspots">
+    <h2>Localized hotspots — lake-wide mean vs peak-local NDCI</h2>
+    <div class="sub">When the grey mean flatlines but the red peak-local (95th-pct) line spikes, a dense LOCAL bloom (e.g. Wadi Halfa) is being washed out by the reservoir average.</div>
+    <svg id="hotspotChart" viewBox="0 0 1100 260" preserveAspectRatio="none"></svg>
+    <div class="lg"><span><span class="dot" style="background:#6d829e"></span><b>Lake-wide mean NDCI</b></span>
+      <span><span class="dot" style="background:#ef4444"></span><b>Peak local (95th-pct) NDCI</b></span></div>
+  </div>
+  <div class="panel chart-panel" data-metric="wst">
+    <h2>Water-surface temperature (°C) — Landsat / Sentinel-3</h2>
+    <div class="sub">Observed thermal retrieval over the water surface (never modelled or interpolated). Shore-contaminated / low-water-fraction scenes are flagged and excluded; the <em>Land</em> SST product runs warm over water on cloudy daytime scenes.</div>
+    <div class="chart-controls" id="wstControls" aria-label="WST resolution" hidden style="margin:0 0 10px">
+      <span class="ctl-label">Resolution</span>
+      <button class="on" data-wstres="monthly" title="Monthly roll-up (clean scenes only)">Monthly</button>
+      <button data-wstres="observations" title="Per satellite overpass — real acquisition instants; cloudy scenes flagged">Observations</button>
+    </div>
+    <svg id="wstChart" viewBox="0 0 1100 240" preserveAspectRatio="none"></svg>
+  </div>
+  <div class="honesty" id="honest"></div>
+</div>
+<div id="qualityTooltip" class="chart-tooltip" role="tooltip" hidden></div>
+
+<script src="/quantity-seasonal.js?v=interactive-curves-v3"></script>
+<script>
+const SVG="http://www.w3.org/2000/svg";
+const QS=window.QuantitySeasonal;
+function el(t,a){const e=document.createElementNS(SVG,t);for(const k in a)e.setAttribute(k,a[k]);return e;}
+function multiChart(svgId,pts,keys,{refs=[],pctY=false,markers=false,hollowKey=null}={}){
+  const svg=document.getElementById(svgId);svg.innerHTML="";
+  const W=1100,H=svg.viewBox.baseVal.height,pL=54,pR=16,pT=14,pB=26;
+  let all=[]; keys.forEach(k=>pts.forEach(p=>{if(p[k.k]!=null)all.push(p[k.k]);}));
+  refs.forEach(r=>all.push(r.v));
+  if(!all.length){svg.appendChild(el("text",{x:W/2,y:H/2,class:"axt","text-anchor":"middle"})).textContent="no data";return;}
+  let ymin=Math.min(...all,0),ymax=Math.max(...all); const pad=(ymax-ymin)*0.08||0.01; ymax+=pad;
+  const xs=pts.map(p=>+new Date(p.date)),xmin=Math.min(...xs),xmax=Math.max(...xs);
+  const px=x=>pL+(x-xmin)/(xmax-xmin||1)*(W-pL-pR), py=y=>pT+(ymax-y)/(ymax-ymin||1)*(H-pT-pB);
+  for(let i=0;i<=4;i++){const v=ymin+(ymax-ymin)*i/4,y=py(v);
+    svg.appendChild(el("line",{x1:pL,y1:y,x2:W-pR,y2:y,class:"ax"}));
+    const t=el("text",{x:pL-6,y:y+3,class:"axt","text-anchor":"end"});t.textContent=pctY?(v*100).toFixed(0)+"%":v.toFixed(2);svg.appendChild(t);}
+  const y0=new Date(xmin).getFullYear(),y1=new Date(xmax).getFullYear();
+  for(let yr=y0;yr<=y1;yr+=(y1-y0>12?4:2)){const x=px(+new Date(yr+"-01-01"));if(x<pL)continue;
+    svg.appendChild(el("line",{x1:x,y1:pT,x2:x,y2:H-pB,class:"ax"}));
+    const t=el("text",{x:x,y:H-8,class:"axt","text-anchor":"middle"});t.textContent=yr;svg.appendChild(t);}
+  refs.forEach(r=>{const y=py(r.v);svg.appendChild(el("line",{x1:pL,y1:y,x2:W-pR,y2:y,stroke:r.c||"#5a4210","stroke-dasharray":"4 4"}));
+    const t=el("text",{x:W-pR,y:y-3,class:"axt","text-anchor":"end",fill:r.c||"#8a7"});t.textContent=r.label;svg.appendChild(t);});
+  keys.forEach(k=>{const v=pts.filter(p=>p[k.k]!=null);
+    if(markers){
+      // Per-scene mode: individual markers at real acquisition instants --
+      // never a line across cloudy gaps (honesty rule). Hollow marker = the
+      // scene saw too little clear water to be lake-representative.
+      v.forEach(p=>{const X=px(+new Date(p.date)),Y=py(p[k.k]);
+        const c=el("circle",{cx:X,cy:Y,r:2.4,fill:(hollowKey&&p[hollowKey])?"none":k.c,
+          stroke:k.c,"stroke-width":1.1});
+        const t=el("title",{});t.textContent=`${p.date.slice(0,16).replace("T"," ")}\n${k.k}: ${p[k.k]}`+
+          (p.valid_fraction!=null?`\nclear-water coverage ${(p.valid_fraction*100).toFixed(0)}%`:``)+
+          (p.scene_id?`\n${p.scene_id}`:``);
+        c.appendChild(t);svg.appendChild(c);});
+      return;
+    }
+    let d="";
+    v.forEach((p,i)=>{d+=(i?"L":"M")+px(+new Date(p.date))+" "+py(p[k.k])+" ";});
+    if(k.fill){svg.appendChild(el("path",{d:d+`L ${px(xmax)} ${py(ymin)} L ${px(xmin)} ${py(ymin)} Z`,fill:k.c,"fill-opacity":0.12}));}
+    svg.appendChild(el("path",{d:d,fill:"none",stroke:k.c,"stroke-width":k.w||1.8}));});
+}
+
+const QUALITY_METRICS={
+  bloom_frac:{label:"Raw bloom fraction",unit:"%",colour:"#f5a623",percent:true},
+  bloom_scr_frac:{label:"Screened bloom fraction",unit:"%",colour:"#34d399",percent:true},
+  turbid_frac:{label:"Turbidity fraction",unit:"%",colour:"#a78bfa",percent:true},
+  ndci_mean:{label:"Mean NDCI",unit:"index",colour:"#22d3ee"},
+  max_local_bloom_density:{label:"Peak local NDCI",unit:"index",colour:"#ef4444"},
+  hotspot_area_km2:{label:"Hotspot area",unit:"km²",colour:"#fb7185"},
+};
+let CURRENT=null,rangeMonths=0,qualitySameMonth=new Date().getUTCMonth()+1;
+// Observed WST panel: monthly roll-up (default) or per-overpass observations.
+let selectedId=null,WST=null,wstRes="monthly",wstOBS=null,LWQT=null;
+// Page-level S2 resolution: "monthly" composite (default) or per-scene
+// "observations" (schema v18). The same-month panel, verdict and summary stay
+// monthly-derived (the stable product); only the time-series charts switch.
+let qresMode="monthly",QOBS=null;
+function activeQSeries(){return qresMode==="observations"&&QOBS?QOBS.series:(CURRENT?CURRENT.series:[]);}
+function setupQresToggle(){
+  const show=!!(CURRENT&&CURRENT.observations_available);
+  document.getElementById("qresLabel").hidden=!show;
+  document.getElementById("qresToggle").hidden=!show;
+  document.querySelectorAll("[data-qres]").forEach(b=>b.classList.toggle("on",b.dataset.qres===qresMode));
+}
+function moveQualityTooltip(event){const tooltip=document.getElementById("qualityTooltip"),margin=10;let left=event.clientX+14,top=event.clientY+14;if(left+tooltip.offsetWidth+margin>window.innerWidth)left=Math.max(margin,event.clientX-tooltip.offsetWidth-14);if(top+tooltip.offsetHeight+margin>window.innerHeight)top=Math.max(margin,event.clientY-tooltip.offsetHeight-14);tooltip.style.left=`${left}px`;tooltip.style.top=`${top}px`;}
+function showQualityTooltip(event,text){const tooltip=document.getElementById("qualityTooltip");tooltip.textContent=text;tooltip.hidden=false;moveQualityTooltip(event);}
+function hideQualityTooltip(){document.getElementById("qualityTooltip").hidden=true;}
+function qualitySameMonthTooltip(point,metric){
+  const value=metric.percent?`${(point.value*100).toFixed(2)}%`:`${Number(point.value).toLocaleString("en-GB",{maximumFractionDigits:3})} ${metric.unit}`;
+  const lines=[CURRENT.name,metric.label,`Date: ${point.date||`${point.year}-${String(point.selected_month).padStart(2,"0")}`}`,`Value: ${value}`,`Source: ${point.source||"Sentinel-2"}`];
+  if(point.n_scenes!=null)lines.push(`Scenes: ${point.n_scenes}`);
+  return lines.join("\n");
+}
+function renderQualitySameMonth(){
+  const svg=document.getElementById("qualitySameMonthChart"),W=1100,H=280,pL=62,pR=18,pT=18,pB=40;svg.innerHTML="";hideQualityTooltip();
+  if(!CURRENT)return;
+  const key=document.getElementById("qualitySameMonthMetric").value,metric=QUALITY_METRICS[key];
+  const points=QS.sameMonthPoints(CURRENT.series,qualitySameMonth,{dateKey:"date",valueKey:key});
+  const available=points.filter(point=>point.value!=null),first=points[0]?.year,last=points.at(-1)?.year;
+  document.getElementById("qualitySameMonthMeta").textContent=points.length?`${QS.MONTHS.en[qualitySameMonth-1]} · ${available.length} of ${points.length} years available · ${first}–${last}`:"No record available";
+  document.getElementById("qualitySameMonthNote").textContent=points.length&&available.length<points.length?`${points.length-available.length} missing year(s) remain explicit gaps; values are not interpolated.`:"";
+  if(!available.length){svg.appendChild(el("text",{x:W/2,y:H/2,class:"axt","text-anchor":"middle"})).textContent="NO VALID OBSERVATIONS FOR THIS MONTH";return;}
+  let low=Math.min(...available.map(point=>point.value)),high=Math.max(...available.map(point=>point.value));
+  if(metric.percent)low=Math.min(0,low);const padding=(high-low||Math.max(1,Math.abs(high)*.05))*.08;low-=metric.percent?0:padding;high+=padding;
+  const px=year=>pL+(year-first)/(last-first||1)*(W-pL-pR),py=value=>pT+(high-value)/(high-low||1)*(H-pT-pB);
+  for(let i=0;i<=4;i++){const value=low+(high-low)*i/4,y=py(value);svg.appendChild(el("line",{x1:pL,y1:y,x2:W-pR,y2:y,class:"ax"}));const label=el("text",{x:pL-7,y:y+3,class:"axt","text-anchor":"end"});label.textContent=metric.percent?`${(value*100).toFixed(0)}%`:value.toFixed(Math.abs(high-low)>50?0:2);svg.appendChild(label);}
+  QS.yearAxisTicks(first,last).forEach(year=>{const x=px(year);svg.appendChild(el("line",{x1:x,y1:pT,x2:x,y2:H-pB,class:"ax"}));const label=el("text",{x,y:H-14,class:"axt","text-anchor":"middle"});label.textContent=year;svg.appendChild(label);});
+  QS.splitYearPoints(points).forEach(segment=>{const d=segment.map((point,index)=>`${index?"L":"M"}${px(point.year).toFixed(1)} ${py(point.value).toFixed(1)}`).join(" ");svg.appendChild(el("path",{d,fill:"none",stroke:metric.colour,"stroke-width":2.2}));});
+  available.forEach(point=>{const text=qualitySameMonthTooltip(point,metric),x=px(point.year),y=py(point.value);svg.appendChild(el("circle",{cx:x,cy:y,r:3,fill:metric.colour,stroke:"#e6f7ff","stroke-width":.6,class:"curve-point-marker"}));const hit=el("circle",{cx:x,cy:y,r:9,fill:"transparent",class:"curve-point-hit"});hit.addEventListener("mouseenter",event=>showQualityTooltip(event,text));hit.addEventListener("mousemove",moveQualityTooltip);hit.addEventListener("mouseleave",hideQualityTooltip);svg.appendChild(hit);});
+}
+function initializeQualitySameMonthControls(){
+  const metric=document.getElementById("qualitySameMonthMetric");metric.innerHTML=Object.entries(QUALITY_METRICS).map(([key,item])=>`<option value="${key}">${item.label}</option>`).join("");metric.value="ndci_mean";metric.onchange=renderQualitySameMonth;
+  const month=document.getElementById("qualitySameMonthSelect");month.innerHTML=QS.MONTHS.en.map((label,index)=>`<option value="${index+1}">${label}</option>`).join("");month.value=qualitySameMonth;month.onchange=()=>{qualitySameMonth=Number(month.value);renderQualitySameMonth();};
+}
+function visibleSeries(series){
+  if(!rangeMonths||!series.length)return series;
+  const end=new Date(series[series.length-1].date), start=new Date(end);
+  start.setMonth(start.getMonth()-rangeMonths);
+  return series.filter(p=>+new Date(p.date)>=+start);
+}
+function syncMetric(){
+  const metric=document.getElementById("metricSelect").value;
+  document.querySelectorAll(".chart-panel").forEach(p=>p.hidden=metric!=="all"&&p.dataset.metric!==metric);
+}
+function syncRange(pts){
+  document.querySelectorAll("[data-range]").forEach(b=>b.classList.toggle("on",+b.dataset.range===rangeMonths));
+  document.getElementById("rangeLabel").textContent=!rangeMonths?"All history":(pts.length?pts[0].date.slice(0,7)+" – "+pts[pts.length-1].date.slice(0,7):"No data");
+}
+function setRange(months){
+  if(!CURRENT)return;
+  const total=Math.max(1,Math.round((+new Date(CURRENT.series.at(-1).date)-+new Date(CURRENT.series[0].date))/(30.44*864e5)));
+  rangeMonths=months<=0||months>=total?0:months; renderQualityCharts();
+}
+function renderQualityCharts(){
+  if(!CURRENT)return;
+  const q=CURRENT, obsMode=qresMode==="observations"&&!!QOBS;
+  const pts=visibleSeries(activeQSeries()); syncRange(pts);
+  const mo={markers:obsMode,hollowKey:"low_coverage"};
+  multiChart("bloomChart",pts,[{k:"bloom_frac",c:"#f5a623",fill:!obsMode},{k:"bloom_scr_frac",c:"#34d399",w:2}],{pctY:true,...mo});
+  multiChart("turbChart",pts,[{k:"turbid_frac",c:"#a78bfa",fill:!obsMode}],{pctY:true,...mo});
+  multiChart("ndciChart",pts,[{k:"ndci_mean",c:"#22d3ee",fill:!obsMode}],
+    {refs:[{v:q.ndci_bloom_threshold,label:"bloom "+q.ndci_bloom_threshold,c:"#8a7"}],...mo});
+  multiChart("hotspotChart",pts,[{k:"ndci_mean",c:"#6d829e"},{k:"max_local_bloom_density",c:"#ef4444",w:2}],
+    {refs:[{v:q.ndci_bloom_threshold,label:"bloom "+q.ndci_bloom_threshold,c:"#8a7"}],...mo});
+  renderQualitySameMonth();
+  renderLwqValidation();
+  renderWST();
+}
+// External CLMS turbidity vs the in-house S2 red-reflectance proxy -- dual axis
+// (physical NTU on the right, the proxy on the left) so the agreement is visible
+// without implying the two share units. CLMS split by sensor era; low-coverage
+// months break the line; the 2012-2016 Envisat->Sentinel-3 gap shows as a gap.
+function renderLwqValidation(){
+  const svg=document.getElementById("lwqValidChart"),note=document.getElementById("lwqValidNote");
+  if(!svg)return; svg.innerHTML="";
+  const clms=(LWQT&&LWQT.series)?LWQT.series:[];
+  if(!clms.length){
+    note.textContent="No CLMS lake-mask coverage for this reservoir (off the CGLOPS fixed lake mask).";
+    svg.appendChild(el("text",{x:550,y:120,class:"axt","text-anchor":"middle"})).textContent="no external turbidity data";return;}
+  const proxy=(CURRENT?CURRENT.series:[]).filter(p=>p.red_mean!=null)
+    .map(p=>({t:+new Date(p.date.slice(0,7)+"-01"),v:p.red_mean})).sort((a,b)=>a.t-b.t);
+  const cl=clms.map(p=>({t:+new Date(p.month+"-01"),v:p.turbidity,meris:p.sensor.indexOf("MERIS")>=0,low:p.low_coverage}));
+  const W=1100,H=240,pL=52,pR=52,pT=16,pB=26;
+  const ts=cl.map(p=>p.t).concat(proxy.map(p=>p.t)),xmin=Math.min(...ts),xmax=Math.max(...ts);
+  const px=t=>pL+(t-xmin)/(xmax-xmin||1)*(W-pL-pR);
+  const pv=proxy.map(p=>p.v),lmax=(pv.length?Math.max(...pv):1)*1.08||1,lpy=v=>pT+(lmax-v)/(lmax||1)*(H-pT-pB);
+  const cv=cl.filter(p=>!p.low).map(p=>p.v),rmax=(cv.length?Math.max(...cv):1)*1.08||1,rpy=v=>pT+(rmax-v)/(rmax||1)*(H-pT-pB);
+  for(let i=0;i<=4;i++){const y=pT+(H-pT-pB)*i/4;
+    svg.appendChild(el("line",{x1:pL,y1:y,x2:W-pR,y2:y,class:"ax"}));
+    const lt=el("text",{x:pL-6,y:y+3,class:"axt","text-anchor":"end",fill:"#a78bfa"});lt.textContent=(lmax-lmax*i/4).toFixed(3);svg.appendChild(lt);
+    const rt=el("text",{x:W-pR+6,y:y+3,class:"axt","text-anchor":"start",fill:"#7f9"});rt.textContent=(rmax-rmax*i/4).toFixed(0);svg.appendChild(rt);}
+  const y0=new Date(xmin).getFullYear(),y1=new Date(xmax).getFullYear();
+  for(let yr=y0;yr<=y1;yr+=(y1-y0>12?4:2)){const x=px(+new Date(yr+"-01-01"));if(x<pL)continue;
+    svg.appendChild(el("line",{x1:x,y1:pT,x2:x,y2:H-pB,class:"ax"}));
+    const t=el("text",{x:x,y:H-8,class:"axt","text-anchor":"middle"});t.textContent=yr;svg.appendChild(t);}
+  const lx=el("text",{x:pL-6,y:pT-4,class:"axt","text-anchor":"end",fill:"#a78bfa"});lx.textContent="proxy";svg.appendChild(lx);
+  const rx=el("text",{x:W-pR+6,y:pT-4,class:"axt","text-anchor":"start",fill:"#7f9"});rx.textContent="NTU";svg.appendChild(rx);
+  if(proxy.length){let d="";proxy.forEach((p,i)=>{d+=(i?"L":"M")+px(p.t)+" "+lpy(p.v)+" ";});
+    svg.appendChild(el("path",{d,fill:"none",stroke:"#a78bfa","stroke-width":1.8}));}
+  const seg=(pts,color)=>{let d="",on=false;pts.forEach(p=>{if(p.low){on=false;return;}d+=(on?"L":"M")+px(p.t)+" "+rpy(p.v)+" ";on=true;});if(d)svg.appendChild(el("path",{d,fill:"none",stroke:color,"stroke-width":1.6}));};
+  seg(cl.filter(p=>p.meris),"#fb923c"); seg(cl.filter(p=>!p.meris),"#34d399");
+  const v=LWQT.validation||{};
+  note.innerHTML=v.available
+    ? `Independent CLMS turbidity (physical NTU, right axis) tracks the in-house S2 red-reflectance proxy (left axis) — <b style="color:#2dd4bf">Spearman&nbsp;ρ&nbsp;=&nbsp;${v.spearman_vs_red_mean}</b> over ${v.n_overlap_months} overlap months. Two sensor eras bridged by the CGLOPS Calimnos CDR, never cross-calibrated; the 2012–2016 Envisat→Sentinel-3 gap shows as a break.`
+    : `CLMS turbidity shown for ${clms.length} months; too little overlap with the in-house proxy here to score a rank correlation.`;
+}
+document.querySelectorAll("[data-qres]").forEach(button=>button.onclick=async()=>{
+  const mode=button.dataset.qres;if(mode===qresMode)return;
+  const requestedId=selectedId;
+  if(mode==="observations"&&!QOBS){
+    let data;
+    try{data=await fetch(`/api/v1/reservoir/${requestedId}/quality?resolution=observations`).then(r=>r.json());}
+    catch(error){return;}
+    if(requestedId!==selectedId)return;    // reservoir switched mid-fetch
+    QOBS=data;
+  }
+  qresMode=mode;
+  document.querySelectorAll("[data-qres]").forEach(b=>b.classList.toggle("on",b.dataset.qres===mode));
+  renderQualityCharts();
+});
+// --- Observed water-surface temperature (already-stored thermal record) ---
+function wstSeries(){return wstRes==="observations"&&wstOBS?wstOBS.series:(WST?WST.series:[]);}
+function setupWstToggle(){
+  const controls=document.getElementById("wstControls"),available=!!(WST&&WST.observations_available);
+  controls.hidden=!(WST&&WST.series&&WST.series.length);
+  controls.querySelectorAll("[data-wstres]").forEach(b=>{
+    b.classList.toggle("on",b.dataset.wstres===wstRes);
+    if(b.dataset.wstres==="observations")b.disabled=!available;});
+}
+function renderWST(){
+  const svg=document.getElementById("wstChart");if(!svg)return;
+  const data=wstSeries();
+  if(!data||!data.length){svg.innerHTML="";svg.appendChild(el("text",{x:550,y:120,class:"axt","text-anchor":"middle"})).textContent="no WST data";return;}
+  multiChart("wstChart",visibleSeries(data),[{k:"wst_c",c:"#fb923c",fill:true}]);
+}
+async function loadWST(id){
+  wstRes="monthly";wstOBS=null;WST=null;
+  try{WST=await fetch(`/api/v1/reservoir/${id}/wst`).then(r=>r.json());}catch(error){WST=null;}
+  if(id!==selectedId)return;
+  setupWstToggle();renderWST();
+}
+async function loadLwqTurbidity(id){
+  LWQT=null;
+  try{LWQT=await fetch(`/api/v1/reservoir/${id}/lwq_turbidity`).then(r=>r.json());}catch(error){LWQT=null;}
+  if(id!==selectedId)return;            // reservoir switched mid-fetch
+  renderLwqValidation();
+}
+document.querySelectorAll("[data-wstres]").forEach(button=>button.onclick=async()=>{
+  const mode=button.dataset.wstres;if(mode===wstRes)return;
+  const requestedId=selectedId;
+  if(mode==="observations"&&!wstOBS){
+    let data;try{data=await fetch(`/api/v1/reservoir/${requestedId}/wst?resolution=observations`).then(r=>r.json());}catch(error){return;}
+    if(requestedId!==selectedId)return;wstOBS=data;
+  }
+  wstRes=mode;
+  document.querySelectorAll("[data-wstres]").forEach(other=>other.classList.toggle("on",other.dataset.wstres===mode));
+  renderWST();
+});
+document.getElementById("metricSelect").onchange=syncMetric;
+document.querySelectorAll("[data-range]").forEach(b=>b.onclick=()=>setRange(+b.dataset.range));
+document.getElementById("zoomIn").onclick=()=>setRange(rangeMonths?Math.max(6,Math.floor(rangeMonths/2)):24);
+document.getElementById("zoomOut").onclick=()=>setRange(rangeMonths?rangeMonths*2:0);
+async function load(id){
+  selectedId=id;qresMode="monthly";QOBS=null;LWQT=null;
+  const q=await fetch(`/api/v1/reservoir/${id}/quality`).then(r=>r.json());
+  const s=q.summary;
+  document.getElementById("meta").textContent=`${q.n} months · ${q.river}`;
+  const V=document.getElementById("verdict"),sed=s.sediment_dominated;
+  V.style.background=sed?"#2a1206":"#08221c"; V.style.borderColor=sed?"#5a2a10":"#164a44";
+  V.style.color=sed?"#f5a623":"#2dd4bf";
+  V.innerHTML=`<span class="ic">${sed?"⚠":"✓"}</span><span>${q.name}: ${s.verdict}`+
+    (s.screen_collapse_ratio!=null?` &nbsp;<span style="color:var(--muted)">(raw ${(s.bloom_raw_max*100).toFixed(1)}% → screened ${(s.bloom_scr_max*100).toFixed(1)}% = ${(s.screen_collapse_ratio*100).toFixed(0)}% survives)</span>`:``)+`</span>`;
+  const L=q.latest, span=`S2 · ${q.series[0].date.slice(0,7)}–${q.series[q.series.length-1].date.slice(0,7)}`;
+  const now=`as of ${L.date} · Sentinel-2`;
+  const pk=s.peak_local_density, ha=s.peak_hotspot_area_km2;
+  document.getElementById("cards").innerHTML=[
+    ["Lake-wide avg NDCI",L.ndci_mean!=null?L.ndci_mean.toFixed(3):"—","latest month",now],
+    ["Peak Local Hotspot",pk!=null?`<span style="color:#ef4444">${pk.toFixed(3)}</span>`:"—",
+       `95th-pct NDCI · ${ha!=null?ha.toFixed(1):0} km² @ ${(s.peak_hotspot_date||'—').slice(0,7)}`,span],
+    ["Screened bloom max",`<span style="color:${sed?'#f5a623':'#34d399'}">${(s.bloom_scr_max*100).toFixed(1)}%</span>`,"lake-wide, sediment removed",span],
+    ["Turbidity (avg)",(s.turbid_avg*100).toFixed(0)+"%","of water-time",span],
+    ["Screen applied",q.turbidity_screen?"YES":"no",q.river,"config"],
+  ].map(c=>`<div class="card"><div class="k">${c[0]}</div><div class="v">${c[1]}</div><div class="u">${c[2]}</div><div class="asof">${c[3]}</div></div>`).join("");
+  CURRENT=q;
+  const latestMonth=Number(String(q.latest.date).slice(5,7));
+  if(Number.isInteger(latestMonth)&&latestMonth>=1&&latestMonth<=12){qualitySameMonth=latestMonth;document.getElementById("qualitySameMonthSelect").value=latestMonth;}
+  renderQualityCharts();
+  setupQresToggle();
+  loadWST(id);
+  loadLwqTurbidity(id);
+  document.getElementById("honest").innerHTML=
+    `<b style="color:#f5a623">Data integrity:</b> Sentinel-2 monthly NDCI/FAI over the water surface. `+
+    `<b>Raw bloom</b> = NDCI&gt;${q.ndci_bloom_threshold} &amp; FAI&gt;0; <b>screened</b> excludes turbid pixels `+
+    `(red&gt;0.08 or red&gt;green). On the Blue Nile (GERD, Roseires) the raw signal is largely sediment `+
+    `false positives. All real satellite obs — <b>not yet validated against in-situ chl-a</b> (no field data ingested).`;
+  document.querySelectorAll(".sel button").forEach(b=>b.classList.toggle("on",b.dataset.id===id));
+}
+initializeQualitySameMonthControls();
+fetch("/api/v1/reservoirs").then(r=>r.json()).then(list=>{
+  document.getElementById("sel").innerHTML=list.map(r=>`<button data-id="${r.asset_id}">${r.name}</button>`).join("");
+  document.querySelectorAll(".sel button").forEach(b=>b.onclick=()=>load(b.dataset.id));
+  load(list[0].asset_id);
+}).catch(()=>{document.getElementById("sel").innerHTML='<span class="tag" style="color:#f5a623">API offline — start: uvicorn core.api.app:app</span>';});
+</script>
+<div class="inwo-brand" aria-label="Hapi — African Water Observatory. Developed and operated by NRIAG and ADMiR">
+  <div class="inwo-brand__project"><div class="inwo-brand__abbr">Hapi</div><div class="inwo-brand__full">African Water Observatory</div></div>
+  <div class="inwo-brand__kicker">Developed and operated by</div>
+  <div class="inwo-brand__lockup"><img class="inwo-brand__nriag" src="/assets/NRIAG_header.png" alt="NRIAG"/><span class="inwo-brand__divider" aria-hidden="true"></span><img class="inwo-brand__admir" src="/assets/ADMiR_header.png" alt="ADMiR"/></div>
+  <div class="inwo-brand__label">NRIAG | ADMiR</div>
+</div>
+<script src="/product-dates.js?v=1"></script>
+<script src="/platform-brand.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+# Hapi -- Zambezi Basin: the zambezi deployment of the INWO observatory
+# engine. Selected via INWO_RESERVOIRS; database via INWO_DB=data/inwo_zambezi.sqlite.
+# bbox = [lon_min, lat_min, lon_max, lat_max] (EPSG:4326).
+#
+# Every asset here ships at status 'observed': the DAHITI satellite water
+# level is real and ingested, fsl_m is the OBSERVED altimetry ceiling (DAHITI
+# frame; design FSL / datum audit pending), and gross_capacity_km3 is a
+# documented design value or null. Storage curves, water quality and SAR area
+# for these basins are documented follow-ups (no fabricated data).
+
+quantity_comparisons:
+  minimum_valid_years_for_five_year_average: 3
+  default_seasonal_year_count: 6
+
+reservoirs:
+
+  CHIUTA:
+    dag_label: Lake Chiuta
+    display_name: Lake Chiuta (Malawi-Mozambique border)
+    country: Malawi
+    river: Lujenda
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [35.75, -15.05, 35.98, -14.55]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 631.37                              # OBSERVED altimetry ceiling 2002-08-11..2026-05-05 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 173, role: assimilation}   # 600 pts 2002-08-11..2026-05-05; level 625.7..631.37 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Closed/semi-closed border lake near Lake Chilwa with no through-flow into the Zambezi cascade (intermittent spill toward the Lujenda/Rovuma); hydrologically detached, altimetry level only.
+
+  MALAWI:
+    dag_label: Lake Malawi
+    display_name: Lake Malawi / Nyasa (Shire River headwater lake)
+    country: Malawi
+    river: Shire
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [33.9, -14.5, 35.3, -9.4]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 475.99                              # OBSERVED altimetry ceiling 1992-10-14..2026-07-23 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: MALOMBE
+      nominal_lag_hours: 72                   # rough physical prior; refine
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 23, role: assimilation}   # 987 pts 1992-10-14..2026-07-23; level 473.0..475.99 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Very large trans-boundary rift lake draining south via the Shire River to Lake Malombe; natural lake with altimetry level only, no storage curve.
+
+  MALOMBE:
+    dag_label: Lake Malombe
+    display_name: Lake Malombe (upper Shire River)
+    country: Malawi
+    river: Shire
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [35.1, -14.75, 35.35, -14.45]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 476.82                              # OBSERVED altimetry ceiling 2018-12-05..2026-08-25 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 13261, role: assimilation}   # 171 pts 2018-12-05..2026-08-25; level 473.81..476.82 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Small shallow lake on the Shire just below Lake Malawi's outlet; drains down the Shire to the Zambezi (no listed member downstream), altimetry level only.
+
+  KARIBA:
+    dag_label: Lake Kariba
+    display_name: Lake Kariba (Kariba Dam, Zambezi River)
+    country: Zambia
+    river: Zambezi
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [26.4, -18.1, 29.05, -16.5]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 487.19                              # OBSERVED altimetry ceiling 1992-11-22..2026-08-02 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 180.6                 # design gross (Kariba Dam)
+      dead_storage_km3: null
+      curve_version: kariba_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: CAHORA_BASSA
+      nominal_lag_hours: 120                   # rough physical prior; refine
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 31, role: assimilation}   # 2053 pts 1992-11-22..2026-08-02; level 475.12..487.19 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Large Zambezi impoundment on the Zambia-Zimbabwe border; DAHITI supplies altimetry level only, no local storage curve fitted yet.
+
+  CAHORA_BASSA:
+    dag_label: Cahora Bassa
+    display_name: Lake Cahora Bassa (Cahora Bassa Dam, Zambezi River)
+    country: Mozambique
+    river: Zambezi
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [30.6, -16.05, 32.9, -15.2]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 326.88                              # OBSERVED altimetry ceiling 2002-01-19..2026-08-28 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 55.8                 # design gross (Cahora Bassa Dam)
+      dead_storage_km3: null
+      curve_version: cahora_bassa_hypsometry_v1                # JRC GSW area x DAHITI altimetry, FSL-anchored
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 209, role: assimilation}   # 1005 pts 2002-01-19..2026-08-28; level 305.53..326.88 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Zambezi reservoir in Mozambique fed by Kariba releases plus the Luangwa; terminal within this list (Zambezi continues to the delta), altimetry level only so far.
+

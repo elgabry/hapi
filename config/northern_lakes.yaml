@@ -1,0 +1,260 @@
+version: 1
+configuration_id: inwo-northern-lakes-2026-08-18
+
+# Three geometry concepts are intentionally separate. The query AOI is only
+# for catalog discovery. Whole-lake MVP analytics use the reproducible
+# provisional boundary. The authoritative boundary remains externally gated.
+lakes:
+  - id: manzala
+    name:
+      en: Lake Manzala
+      ar: "بحيرة المنزلة"
+    asset_type: coastal_lagoon
+    enabled: true
+    geometry:
+      crs: EPSG:4326
+      query_aoi:
+        status: QUERY_AOI_ONLY
+        bbox: [31.795889, 31.117556, 32.243056, 31.398250]
+        external_buffer_m: 2000
+        analytical_area_use: PROHIBITED
+        source: "Eissa et al. (2026), Scientific Reports, study-area coordinate envelope"
+        doi: "10.1038/s41598-026-45115-x"
+      provisional_monitoring_boundary:
+        status: AUTHORIZED_FOR_MVP_DEVELOPMENT
+        geometry_role: PROVISIONAL_MONITORING_BOUNDARY
+        source_class: DERIVED
+        boundary_version: v1
+        boundary_path: data/lakes/manzala/boundaries/manzala_provisional_monitoring_boundary_v1.gpkg
+        metadata_path: data/lakes/manzala/boundaries/manzala_provisional_monitoring_boundary_v1.metadata.json
+        uncertainty_path: data/lakes/manzala/boundaries/manzala_boundary_uncertainty_v1.tif
+        method_id: MANZALA_MULTIYEAR_WATER_WETLAND_ENVELOPE_V1
+        processing_version: inwo-manzala-boundary-1.0.0
+        approved_geometry_checksum: 305d077daaf20d5f1c8418c926ab14aeb04be6c3d1a402af5599073aaeb5b701
+        baseline_start: "2017-01-01"
+        baseline_end: "2025-12-31"
+        seed_point: [32.03, 31.25]
+        input_datasets:
+          - JRC/GSW1_4/GlobalSurfaceWater
+          - COPERNICUS/S1_GRD
+          - COPERNICUS/S2_SR_HARMONIZED
+          - LANDSAT/LC09/C02/T1_L2
+          - LANDSAT/LC08/C02/T1_L2
+        boundary_generation:
+          export:
+            destination: drive
+            drive_folder: INWO_Manzala
+            file_name_prefix: manzala_provisional_boundary
+            earth_engine_asset_root: null
+            cloud_storage_bucket: null
+            drive_local_sync_path: null
+            local_input_dir: data/lakes/manzala/boundary_generation/inputs
+            nodata: -9999
+          drive_download:
+            enabled: true
+            folder_name: INWO_Manzala
+            folder_id: null
+            shared_drive_id: null
+            poll_interval_seconds: 15
+            appearance_timeout_seconds: 600
+            chunk_size_bytes: 8388608
+          visual_qc_reference_exports:
+            drive_folder: INWO_Manzala_QC
+            crs: EPSG:32636
+            nodata: -9999
+            recent_period: ["2025-10-01", "2026-01-01"]
+            sentinel1_period: ["2025-10-01", "2026-01-01"]
+            landsat_historical_period: ["2017-01-01", "2018-01-01"]
+            wet_season_period: ["2025-01-01", "2025-04-01"]
+            dry_season_period: ["2025-06-01", "2025-10-01"]
+            scale_m:
+              sentinel2: 10
+              sentinel1: 10
+              jrc: 30
+              landsat: 30
+              wet_season: 10
+              dry_season: 10
+              recent: 10
+        generation_parameters:
+          jrc_occurrence_min_percent: 15
+          sentinel1_vv_water_max_db: -16.5
+          sentinel2_mndwi_min: 0.0
+          landsat_mndwi_min: 0.0
+          wetland_ndvi_min: 0.20
+          wetland_mndwi_min: -0.25
+          minimum_source_votes: 2
+          minimum_temporal_water_frequency: 0.10
+          bridge_break_radius_m: 120
+          shoreline_restore_buffer_m: 450
+          minimum_component_area_km2: 0.25
+          uncertainty_vote_fraction_low: 0.25
+          uncertainty_vote_fraction_high: 0.75
+          export_scale_m: 30
+          export_crs: EPSG:32636
+          export_tile_scale: 4
+          composite_period: ANNUAL
+          task_poll_interval_seconds: 15
+          task_timeout_seconds: 7200
+          pilot_start: "2021-10-01"
+          pilot_end: "2021-12-31"
+        approved_for:
+          - MVP whole-lake analytics
+        not_approved_for:
+          - official legal boundary
+          - official lake area
+          - administrative decisions
+          - final ecological zoning
+          - causal analysis
+      authoritative_boundary:
+        status: PENDING_EXTERNAL_APPROVAL
+        geometry_role: AUTHORITATIVE_BOUNDARY
+        boundary_version: null
+        boundary_path: null
+        source: null
+        valid_from: null
+    monitoring_start:
+      sentinel1: "2014-10-03"
+      sentinel2: "2015-06-27"
+      landsat: "1984-03-16"
+      jrc: "1984-03-16"
+    analysis:
+      whole_lake_mvp_status: AUTHORIZED
+      water_extent: true
+      water_quality: true
+      aquatic_vegetation: true
+      thermal: true
+      rainfall: true
+      meteorology: true
+      drains_and_outlets: false
+      drain_outlet_module: SCHEMA_READY_DATA_PENDING
+      named_monitoring_zones: false
+      salinity: disabled
+      field_validation: true
+    datasets:
+      sentinel1:
+        collection: COPERNICUS/S1_GRD
+        source_class: SATELLITE_RETRIEVAL
+      sentinel2:
+        collection: COPERNICUS/S2_SR_HARMONIZED
+        historical_collection: COPERNICUS/S2_HARMONIZED
+        historical_collection_level: L1C_TOA
+        historical_collection_start: "2015-06-27"
+        surface_reflectance_start: "2017-03-28"
+        source_class: SATELLITE_RETRIEVAL
+      landsat:
+        collections:
+          - LANDSAT/LC09/C02/T1_L2
+          - LANDSAT/LC08/C02/T1_L2
+          - LANDSAT/LE07/C02/T1_L2
+          - LANDSAT/LT05/C02/T1_L2
+        source_class: SATELLITE_RETRIEVAL
+      jrc:
+        collection: JRC/GSW1_4/GlobalSurfaceWater
+        source_class: STATIC_REFERENCE
+        current_observation_use: false
+      era5_land:
+        collection: ECMWF/ERA5_LAND/MONTHLY_AGGR
+        source_class: REANALYSIS
+      imerg:
+        collection: NASA/GPM_L3/IMERG_MONTHLY_V07
+        source_class: SATELLITE_RETRIEVAL
+      chirps:
+        collection: UCSB-CHG/CHIRPS/DAILY
+        source_class: SATELLITE_RETRIEVAL
+      landsat_wst:
+        source_class: SATELLITE_RETRIEVAL
+      sentinel3_wst:
+        product: SL_2_LST___
+        source_class: SATELLITE_RETRIEVAL
+    reference_periods:
+      same_month_previous_year: true
+      previous_five_same_months: true
+      long_term_monthly_climatology:
+        start_year: null
+        end_year: null
+        status: SCIENTIFIC_DECISION_REQUIRED
+    quality_thresholds:
+      minimum_valid_water_fraction: 0.20
+      maximum_cloud_fraction: 0.80
+      minimum_scene_count: 1
+      minimum_reference_years: 3
+      sentinel1_water_method:
+        method_id: S1_VV_FIXED_THRESHOLD_PROVISIONAL_V1
+        vv_max_db: -16.5
+        status: PROVISIONAL
+      sentinel2_water_method:
+        method_id: S2_MNDWI_AWEI_PROVISIONAL_V1
+        mndwi_min: 0.0
+        status: PROVISIONAL
+      turbidity_method:
+        method_id: SATELLITE_RED_REFLECTANCE_PROXY_V1
+        unit: dimensionless_reflectance
+        calibration_status: NOT_FIELD_CALIBRATED
+        operational_status: PROVISIONAL
+      vegetation_classification:
+        method_id: PROVISIONAL_REMOTE_SENSING_CLASSIFICATION_V1
+        ndvi_candidate_min: 0.20
+        mndwi_mixed_min: -0.25
+        status: PROVISIONAL_REMOTE_SENSING_CLASSIFICATION
+      status: PROVISIONAL_MVP_AUTHORIZED
+    alerts:
+      mode: BASELINE_COLLECTION_ONLY
+      thresholds_status: PENDING_SCIENTIFIC_APPROVAL
+      enabled: false
+      system_data_health_alerts: true
+    calibration:
+      field_status: NOT_YET_INTEGRATED
+      chlorophyll_status: UNAVAILABLE
+      suspended_sediment_status: UNAVAILABLE
+      salinity_operational_product: DISABLED
+      salinity_research_module: CONFIGURATION_READY
+    update:
+      poll_daily: true
+      incremental_only: true
+      historical_monthly:
+        start_month: "1984-03"
+        end_policy: CURRENT_MONTH
+        primary_source: LANDSAT_COLLECTION_2_LEVEL_2
+        current_month_fallback_source: COPERNICUS/S2_SR_HARMONIZED
+        selection_method: BEST_AVAILABLE_VALID_OBSERVATION_BY_MONTH
+        gap_policy: EXPLICIT_NULL_NO_INTERPOLATION
+        materialize_historical_rasters: false
+      historical_sentinel2_monthly:
+        start_month: "2015-06"
+        end_policy: CURRENT_MONTH
+        early_source: COPERNICUS/S2_HARMONIZED
+        early_source_level: L1C_TOA
+        early_source_end_month: "2017-03"
+        primary_source: COPERNICUS/S2_SR_HARMONIZED
+        primary_source_level: L2A_SURFACE_REFLECTANCE
+        output_variables: [ndci, aquatic_vegetation_candidate_area_km2]
+        gap_policy: EXPLICIT_NULL_NO_INTERPOLATION
+        cross_level_status: SEPARATE_SOURCE_AND_METHOD_PROVENANCE
+        materialize_historical_rasters: false
+      production_activation_status: DAILY_INCREMENTAL_ENABLED
+      production_activation:
+        status: DAILY_INCREMENTAL_ENABLED
+        cutover_date: 2026-08-01
+        process_pre_cutover_backlog: false
+      earth_engine_transfer:
+        synchronous_download_max_bytes: 33554432
+        large_raster_method: drive_export
+        drive_folder: INWO_Manzala
+        drive_folder_id: null
+        shared_drive_id: null
+        drive_poll_interval_seconds: 15
+        drive_appearance_timeout_seconds: 600
+        drive_chunk_size_bytes: 8388608
+        task_poll_interval_seconds: 15
+        task_timeout_seconds: 7200
+        file_dimensions: 4096
+        crs: EPSG:32636
+        nodata: -9999
+    scientific_decisions_required:
+      - authoritative_manzala_boundary
+      - approved_named_monitoring_zones
+      - approved_drain_and_outlet_geometries
+      - field_calibrated_turbidity_method
+      - validated_vegetation_classes
+      - operational_alert_thresholds
+      - salinity_operational_method

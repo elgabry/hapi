@@ -1,0 +1,223 @@
+# Bounded Earth Engine execution controls for the river-recession study.
+# Catalog access is verified.  The bounded AOI-area Pilot is defined below,
+# and exactly one repaired first-output artifact is explicitly authorized for
+# fail-closed host execution.  No later output or period is authorized here.
+
+schema_version: "1.0"
+study_id: river_recession_sudan
+processing_version: rr_ee_pilot_v3
+
+authorization:
+  earth_engine_access: APPROVED
+  earth_engine_account: USE_EXISTING_INWO_CONFIGURATION
+  processing_mode: EARTH_ENGINE_SERVER_SIDE
+  catalog_queries: APPROVED
+  pilot_dry_run: APPROVED
+  pilot_export_execution: JUNE_2026_FIRST_OUTPUT_HOST_CANARY_AUTHORIZED
+  pilot_execution_state: JUNE_2026_FIRST_OUTPUT_HOST_CANARY_AUTHORIZED
+  pilot_export_scope: LIMITED_KHARTOUM_AOI_ONLY
+  authorized_output_count: 1
+  authorized_internal_job_id: c421c1b6cbc724257238cdc2
+  authorized_execution_phase: JUNE_2026_FIRST_OUTPUT
+  automatic_phase_advance: false
+  next_period_enabled: false
+  automatic_retry: false
+  materialization_mode: LOCAL_BOUNDED_COG
+  june_2026_remainder: NOT_AUTHORIZED
+  june_2025_execution: NOT_AUTHORIZED
+  other_aoi_execution: NOT_AUTHORIZED
+  sentinel_1_valid_mask: NOT_AUTHORIZED
+  sentinel_2_outputs: NOT_AUTHORIZED
+  jrc_outputs: NOT_AUTHORIZED
+  landsat_processing: NOT_AUTHORIZED
+  area_only_pilot: APPROVED
+  approved_initial_reach_id: khartoum_confluence
+  approved_initial_periods: ["2026-06"]
+  planned_but_not_authorized_periods: ["2025-06"]
+  final_river_width_analysis: BLOCKED_BY_AUTHORITATIVE_GEOMETRY
+  raw_full_archive_download: NOT_APPROVED
+  local_raw_archive_download: PROHIBITED
+  production_earth_engine_asset_mutation: PROHIBITED
+
+implementation:
+  status: JUNE_2026_FIRST_OUTPUT_HOST_CANARY_AUTHORIZED
+  authentication_rule: reuse_existing_INWO_initialization_only
+  parallel_authentication_path_allowed: false
+  credentials_must_not_be_logged: true
+  server_side_reduction_required: true
+  raw_scene_export_allowed: false
+  production_database_access_required: false
+  production_database_mutation_allowed: false
+
+analysis_input:
+  policy: PINNED_SNAPSHOT_ONLY
+  snapshot_id: RR_SNAPSHOT_20260718_A
+  path: outputs/river_recession/snapshots/inwo_production_20260718T170346Z_89a189bf.sqlite
+  sha256: 00e048e881f209de50816a7363ad2e4a5132c70ce6e84fe769df60388d41889f
+  schema_hash: f0c47b4a6a5f85f928132fd02a36ac92e768927589e8a59dbea7f6d7ac412085
+  created_at_utc: "2026-07-18T17:03:54Z"
+  source_production_sha256: 89a189bf5b99c1aae8e0e15ba67fb423fd340a2dd57900af19b47c3cf2eec072
+  source_git_head: f9050e40fdec37884af50aef93fbb5848eecc383
+  manifest: outputs/river_recession/manifest/inwo_snapshot_manifest.yaml
+  integrity_status: VERIFIED
+  execution_preflight_status: PASSED
+
+live_production_database:
+  role: INFORMATIONAL_ONLY
+  prohibited_as_analysis_input: true
+  mutation_allowed: false
+  change_classification: LEGITIMATE_SCHEMA_UPDATE
+
+operational_limits:
+  maximum_concurrent_exports: 1
+  maximum_aoi_area_km2: 1500
+  maximum_export_pixels: 50000000
+  maximum_date_range_days_per_task: 31
+  maximum_retries: 0
+  retry_backoff_seconds: [60, 300, 900]
+  minimum_poll_interval_seconds: 120
+  maximum_local_download_bytes_per_output: 2147483648
+  maximum_pilot_local_bytes: 16106127360
+  task_timeout_seconds: 7200
+  daily_processing_batch_tasks: 12
+  quota_action: QUOTA_BLOCKED
+  storage_stop_status: INSUFFICIENT_STORAGE
+  maximum_local_analysis_storage_gb: 45
+  storage_reserve_gb: 20
+
+khartoum_area_only_pilot:
+  study_aoi_id: khartoum_confluence
+  area_method: EE_PIXEL_AREA_SUM
+  area_crs: EPSG:32636
+  area_crs_scope: KHARTOUM_PILOT_ONLY
+  note: UTM Zone 36N is approved only for this bounded Khartoum AOI.
+  future_aoi_rule: APPROVED_LOCAL_PROJECTED_CRS_OR_REVIEWED_BASIN_SCALE_METHOD_REQUIRED
+  area_reduction:
+    sensor_scales_m:
+      Sentinel-1: 10
+      Sentinel-2: 20
+      JRC-GSW: 30
+    comparison_scales_m:
+      S1_S2: 20
+      WITH_JRC: 30
+    tile_scale: 4
+    pixel_count_times_scale_squared: PROHIBITED_AS_PRODUCTION_AREA_METHOD
+    reproject_for_area_only: PROHIBITED
+  first_output_raster_qc:
+    file_opens: REQUIRED
+    crs: EPSG:32636
+    resolution_m: 10
+    band_count: 1
+    dtype: uint8
+    nodata: 255
+    permitted_classes: [0, 1, 255]
+    valid_pixel_count_gt_zero: REQUIRED
+    all_nodata: PROHIBITED
+    water_pixel_count_le_valid_pixel_count: REQUIRED
+    bounds_intersect_approved_aoi: REQUIRED
+    source_scene_ids: REQUIRED
+    orbit_pass_and_relative_orbit: REQUIRED
+    server_pixel_area_qc: REQUIRED
+    water_area_le_valid_area: REQUIRED
+    failed_output_action: QUARANTINE_AND_STOP_NO_RETRY
+
+export_policy:
+  destination: GOOGLE_DRIVE_EXISTING_INWO_PATTERN
+  pilot_destination: DIRECT_LIMITED_DOWNLOAD_TO_LOCAL_QC
+  direct_limited_download_for_qc: APPROVED_FOR_BOUNDED_KHARTOUM_PILOT_ONLY
+  earth_engine_asset_creation: NOT_APPROVED_BY_DEFAULT
+  google_cloud_storage_export: NOT_CONFIGURED
+  asset_creation_default: false
+  overwrite_existing_assets: false
+  delete_existing_assets: false
+  require_idempotency_check: true
+  require_output_checksum: true
+  require_task_log: true
+  task_log: outputs/river_recession/logs/earth_engine_tasks.csv
+  local_outputs_allowed:
+    - clipped sensor-specific water masks for approved Pilot sites
+    - bounded Pilot composites required for QC
+    - statistical tables
+    - thumbnails and preview PNG files
+    - limited GeoTIFF files for explicitly approved periods
+    - metadata and quality-control records
+  prohibited:
+    - full raw-scene archive
+    - all-band exports
+    - full-Sudan Sentinel-resolution exports
+    - unbounded export batches
+    - permanent monthly assets when server-side statistics are sufficient
+
+geometry_gates:
+  required_for_area_only_aoi_pilot: false
+  required_for_final_width_chainage_and_cross_sections: true
+  hydrorivers_qc: outputs/river_recession/qc/hydrorivers_source_qc.json
+  centerline: outputs/river_recession/vectors/river_centerline.gpkg
+  centerline_manifest: outputs/river_recession/metadata/river_centerline_manifest.json
+  cross_sections: outputs/river_recession/cross_sections/cross_sections.gpkg
+  pilot_geometry_approval: outputs/river_recession/metadata/pilot_geometry_approval.json
+  required_approval_status: APPROVED_FOR_PILOT
+
+catalog_inputs:
+  coverage_table: outputs/river_recession/tables/earth_engine_catalog_coverage.csv
+  monthly_availability_table: outputs/river_recession/tables/earth_engine_monthly_availability.csv
+  catalog_qc: outputs/river_recession/qc/earth_engine_catalog_qc.json
+  current_status: COMPLETE_QC_PASSED
+  aoi_collection_pairs: 80
+  monthly_rows: 22890
+  failed_queries: 0
+
+collections:
+  Sentinel-1_GRD:
+    collection_ids: [COPERNICUS/S1_GRD]
+    bands: [VV, VH, angle]
+    scale_m: 10
+    source_class: SATELLITE_RETRIEVAL
+    pilot_rules:
+      instrument_mode: IW
+      primary_polarization: VV
+      separate_orbit_passes: true
+      separate_relative_orbits: true
+      threshold_method: OTSU_PER_AOI_PERIOD
+      morphology: DISABLED_FOR_INITIAL_PILOT
+  Sentinel-2_SR_Harmonized:
+    collection_ids: [COPERNICUS/S2_SR_HARMONIZED]
+    bands: [B2, B3, B4, B8, B11, B12, SCL, QA60]
+    scale_m: 20
+    source_class: SATELLITE_RETRIEVAL
+    pilot_methods:
+      - method_id: S2_MNDWI_FIXED_ZERO_PILOT
+        formula: (B3-B11)/(B3+B11)
+        threshold_method: FIXED_ZERO_PILOT_CANDIDATE
+      - method_id: S2_AWEI_SH_FIXED_ZERO_EXPERIMENTAL
+        formula: B2+2.5*B3-1.5*(B8+B11)-0.25*B12
+        threshold_method: FIXED_ZERO_PILOT_CANDIDATE
+        production_selection_status: SCIENTIFIC_DECISION_REQUIRED
+  Landsat_Collection_2_Level_2:
+    collection_ids:
+      - LANDSAT/LT04/C02/T1_L2
+      - LANDSAT/LT05/C02/T1_L2
+      - LANDSAT/LE07/C02/T1_L2
+      - LANDSAT/LC08/C02/T1_L2
+      - LANDSAT/LC09/C02/T1_L2
+    bands: [SR_B2, SR_B3, SR_B4, SR_B5, SR_B6, QA_PIXEL, QA_RADSAT]
+    scale_m: 30
+    source_class: SATELLITE_RETRIEVAL
+    note: Sensor-specific band mappings must be resolved in the execution implementation.
+  JRC_Global_Surface_Water_Monthly:
+    collection_ids: [JRC/GSW1_4/MonthlyHistory]
+    bands: [water]
+    scale_m: 30
+    source_class: SATELLITE_RETRIEVAL
+    role: historical_water_envelope_context_only
+
+task_states:
+  - PLANNED
+  - SUBMITTED
+  - RUNNING
+  - COMPLETED
+  - FAILED
+  - CANCELLED
+  - QUOTA_BLOCKED
+  - AUTH_BLOCKED
+  - VALIDATION_FAILED

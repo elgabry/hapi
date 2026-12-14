@@ -1,0 +1,2 @@
+dataset_id,region_id,dataset_version,period_start,period_end,reason
+grace_regional_twsa,nile_basin,JPL_RL06_V04_MASCON,2004-03,2004-03,grace_monthly_dropout_no_solution

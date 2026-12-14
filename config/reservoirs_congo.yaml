@@ -1,0 +1,232 @@
+# Hapi -- Congo Basin: the congo deployment of the INWO observatory
+# engine. Selected via INWO_RESERVOIRS; database via INWO_DB=data/inwo_congo.sqlite.
+# bbox = [lon_min, lat_min, lon_max, lat_max] (EPSG:4326).
+#
+# Every asset here ships at status 'observed': the DAHITI satellite water
+# level is real and ingested, fsl_m is the OBSERVED altimetry ceiling (DAHITI
+# frame; design FSL / datum audit pending), and gross_capacity_km3 is a
+# documented design value or null. Storage curves, water quality and SAR area
+# for these basins are documented follow-ups (no fabricated data).
+
+quantity_comparisons:
+  minimum_valid_years_for_five_year_average: 3
+  default_seasonal_year_count: 6
+
+reservoirs:
+
+  NZILO:
+    dag_label: Nzilo
+    display_name: Lake Nzilo (Nzilo/Delcommune Dam, Lualaba River)
+    country: Democratic Republic of the Congo
+    river: Lualaba River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [25.65, -10.95, 25.95, -10.7]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 1268.22                              # OBSERVED altimetry ceiling 2008-12-30..2026-07-27 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # unknown
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: UPEMBA
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 13235, role: assimilation}   # 120 pts 2008-12-30..2026-07-27; level 1264.01..1268.22 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Hydroelectric reservoir on the upper Lualaba (Nzilo/Delcommune Dam, DRC) whose outflow enters the Upemba depression ~40 km downstream; no documented gross storage value found, so capacity is null; altimetry level only.
+
+  TUMBA:
+    dag_label: Tumba
+    display_name: Lake Tumba
+    country: Democratic Republic of the Congo
+    river: Congo River (Irebu channel)
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [17.7, -1.15, 18.35, -0.45]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 301.1                              # OBSERVED altimetry ceiling 2002-06-15..2026-08-19 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 136, role: assimilation}   # 193 pts 2002-06-15..2026-08-19; level 296.27..301.1 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Shallow cuvette lake (DRC) connected to the main Congo River via the Irebu channel; altimetry level only, no downstream member in this list.
+
+  MAI_NDOMBE:
+    dag_label: Mai-Ndombe
+    display_name: Lake Mai-Ndombe
+    country: Democratic Republic of the Congo
+    river: Fimi-Lukenie River (to the Kasai)
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [18.0, -2.75, 18.75, -1.65]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 295.1                              # OBSERVED altimetry ceiling 2002-07-01..2026-08-10 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 135, role: assimilation}   # 331 pts 2002-07-01..2026-08-10; level 291.05..295.1 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Large seasonally fluctuating cuvette lake (DRC) draining via the Fimi/Lukenie to the Kasai; altimetry level only, no downstream member in this list.
+
+  UPEMBA:
+    dag_label: Upemba
+    display_name: Lake Upemba
+    country: Democratic Republic of the Congo
+    river: Lualaba River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [26.1, -8.85, 26.75, -8.3]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 568.0                              # OBSERVED altimetry ceiling 2002-07-06..2026-07-27 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 13230, role: assimilation}   # 303 pts 2002-07-06..2026-07-27; level 565.36..568.0 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Lualaba floodplain lake in the DRC Kamalondo/Upemba depression; altimetry level only, no downstream member in this list (Congo continues below the depression).
+
+  BANGWEULU:
+    dag_label: Bangweulu
+    display_name: Lake Bangweulu
+    country: Zambia
+    river: Luapula River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [29.3, -11.7, 30.4, -10.9]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 1167.09                              # OBSERVED altimetry ceiling 2002-05-26..2026-08-02 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: MWERU
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 177, role: assimilation}   # 296 pts 2002-05-26..2026-08-02; level 1164.31..1167.09 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Shallow Zambian lake-and-swamp complex drained by the Luapula into Lake Mweru; altimetry level only and extensive wetland makes a single virtual station only a partial gauge.
+
+  MWERU:
+    dag_label: Mweru
+    display_name: Lake Mweru
+    country: Zambia
+    river: Luvua River (from Luapula inflow)
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [28.35, -9.6, 29.1, -8.5]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 926.98                              # OBSERVED altimetry ceiling 1992-10-21..2026-07-30 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 217, role: assimilation}   # 932 pts 1992-10-21..2026-07-30; level 923.23..926.98 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Trans-boundary lake (DRC/Zambia) fed by the Luapula and drained by the Luvua to the Lualaba/Congo; altimetry level only, no downstream member in this list.
+
+  EDWARD:
+    dag_label: Edward
+    display_name: Lake Edward
+    country: Democratic Republic of the Congo
+    river: Semliki River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [29.2, -0.7, 29.95, 0.15]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 915.67                              # OBSERVED altimetry ceiling 2002-07-13..2026-07-21 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 86, role: assimilation}   # 435 pts 2002-07-13..2026-07-21; level 913.95..915.67 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Albertine rift lake (DRC/Uganda) that drains NORTH via the Semliki into Lake Albert and thence the Nile, so it exits the Congo basin -- terminal in this list; altimetry level only.
+
+  KIVU:
+    dag_label: Kivu
+    display_name: Lake Kivu
+    country: Rwanda
+    river: Ruzizi River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [28.8, -2.55, 29.55, -1.5]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 1462.56                              # OBSERVED altimetry ceiling 2002-07-31..2026-07-30 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: TANGANYIKA
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 87, role: assimilation}   # 357 pts 2002-07-31..2026-07-30; level 1460.62..1462.56 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Rift lake on the Rwanda/DRC border draining south via the Ruzizi into Lake Tanganyika; altimetry level only, no storage curve yet.
+
+  TANGANYIKA:
+    dag_label: Tanganyika
+    display_name: Lake Tanganyika
+    country: Tanzania
+    river: Lukuga River (outlet to Lualaba/Congo)
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [29.0, -8.9, 31.2, -3.3]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 773.83                              # OBSERVED altimetry ceiling 1992-10-21..2026-07-30 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: null                 # natural lake -- no design capacity
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 25, role: assimilation}   # 823 pts 1992-10-21..2026-07-30; level 769.63..773.83 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Vast trans-boundary rift lake (DRC/Tanzania/Zambia/Burundi) draining west via the Lukuga to the Lualaba; altimetry level only, no storage curve and no downstream member in this list (Lukuga confluence is below Upemba).
+

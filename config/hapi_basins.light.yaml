@@ -1,0 +1,74 @@
+# Hapi -- African Water Observatory: PUBLIC (light) basin deployment registry.
+#
+# Variant of config/hapi_basins.yaml for the Tier-2 public web build
+# (core/api/app_light.py). Selected via the HAPI_BASINS_YAML env var. It points
+# each basin at the SLIM, read-only snapshot published by publish_light_db.py
+# (data/inwo_<basin>_light.sqlite) instead of the on-prem authoritative DB, and
+# the Nile dashboard link is same-origin (/index.html) rather than a localhost
+# port. The portal aggregates every basin READ-ONLY; it never writes.
+
+platform:
+  name: Hapi
+  tagline: African Water Observatory
+  note: >-
+    Named for Hapi, the ancient Egyptian divinity of the annual flood.
+    Constituent basins run the INWO observatory engine; Hapi presents them
+    as one continental platform.
+
+basins:
+  nile:
+    label: Nile Basin (INWO)
+    description: Blue Nile, White Nile and Main Nile -- 8 waterbodies from Lake Victoria and Lake Tana to Lake Nasser.
+    reservoirs: reservoirs.yaml
+    database: data/inwo_light.sqlite
+    dashboard_url: /index.html
+  rufiji:
+    label: Rufiji Basin
+    description: Great Ruaha cascade and the Julius Nyerere Reservoir (Stiegler's Gorge), Tanzania.
+    reservoirs: config/reservoirs_rufiji.yaml
+    database: data/inwo_rufiji_light.sqlite
+  zambezi:
+    label: Zambezi Basin
+    description: "Southern-Africa Zambezi and Shire system: the Zambezi mainstem reservoirs Kariba and Cahora Bassa plus the Lake Malawi/Nyasa headwater lakes (Malawi, Malombe, Chiuta)."
+    reservoirs: config/reservoirs_zambezi.yaml
+    database: data/inwo_zambezi_light.sqlite
+  volta:
+    label: Volta Basin
+    description: "West African Volta system: Lake Volta (Akosombo Dam, Ghana) fed by the White Volta, on which sits the upstream Bagré Reservoir (Burkina Faso)."
+    reservoirs: config/reservoirs_volta.yaml
+    database: data/inwo_volta_light.sqlite
+  niger:
+    label: Niger Basin
+    description: "West/Central African Niger River system and adjacent basins: the Niger main-stem cascade (Kainji, Jebba) plus tributary reservoirs (Shiroro on the Kaduna, Lagdo on the Benue, Goronyo on the Rima, Selingue on the Sankarani), the Lake Chad-basin Tiga reservoir, and the coastal Oyan (Ogun) and Mangbeto/Nangbeto (Mono) dams."
+    reservoirs: config/reservoirs_niger.yaml
+    database: data/inwo_niger_light.sqlite
+  senegal:
+    label: Senegal Basin
+    description: Upper Senegal River system in West Africa; principal monitored water body is the Manantali reservoir on the Bafing River (Mali), a headwater tributary of the Senegal River.
+    reservoirs: config/reservoirs_senegal.yaml
+    database: data/inwo_senegal_light.sqlite
+  orange:
+    label: Orange Basin
+    description: "Orange-Vaal River system (South Africa): Gariep and Vanderkloof on the Orange main stem; Sterkfontein, Vaal and Bloemhof on the Vaal tributary; plus two Limpopo-basin outliers (Loskop, Vaalkop) carried in this DAHITI set."
+    reservoirs: config/reservoirs_orange.yaml
+    database: data/inwo_orange_light.sqlite
+  chad:
+    label: Lake Chad Basin
+    description: Endorheic Sahelian basin centred on Lake Chad, fed principally by the Chari-Logone river system; no outlet.
+    reservoirs: config/reservoirs_chad.yaml
+    database: data/inwo_chad_light.sqlite
+  congo:
+    label: Congo Basin
+    description: "Congo (Zaire) River system: Great Lakes rift lakes (Tanganyika, Kivu, Edward), the Luapula-Mweru-Luvua and upper Lualaba chain (Bangweulu, Mweru, Upemba, Nzilo Reservoir), and the central cuvette lakes Mai-Ndombe and Tumba."
+    reservoirs: config/reservoirs_congo.yaml
+    database: data/inwo_congo_light.sqlite
+  rift:
+    label: East African Rift Basin
+    description: Rift Valley lakes and hydropower reservoirs of the Ethiopian and Kenyan rift plus the Albertine (Nile) rift -- Lakes Turkana, Abaya, Chamo, Ziway, Naivasha, Baringo, Albert and Kyoga, with the Gibe/Omo, Tana (Seven Forks) and Finchaa reservoir cascades.
+    reservoirs: config/reservoirs_rift.yaml
+    database: data/inwo_rift_light.sqlite
+  limpopo:
+    label: Limpopo Basin
+    description: "Southern Mozambique reservoirs: Massingir on the Rio dos Elefantes (Olifants), the principal Limpopo tributary; Chicamba on the Revue River, which actually belongs to the adjacent Buzi coastal basin, not the Limpopo."
+    reservoirs: config/reservoirs_limpopo.yaml
+    database: data/inwo_limpopo_light.sqlite

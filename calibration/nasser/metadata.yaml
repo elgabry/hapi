@@ -1,0 +1,21 @@
+version: "nasser_hypsometry_v1"
+built_utc: "2026-07-09T11:33:06.116856+00:00"
+git_commit: "03a5c4e"
+method: "JRC GSW MonthlyHistory area x altimetry level; robust weighted quadratic A(H); hydrostatic dV=A dH; absolute anchor V(FSL)=gross capacity"
+roi: "Lake Nasser (Egypt) UNION Lake Nubia (Sudan); Toshka excluded"
+inputs:
+  levels: ["data/altimetry/hydroweb_nasser.csv", "data/altimetry/dahiti_nasser_210.csv"]
+  areas: "calibration/nasser/jrc_monthly_area.csv (JRC/GSW1_4/MonthlyHistory)"
+  coverage_min: 0.9
+external_anchor:
+  FSL_m: 182.0
+  gross_capacity_km3: 162.0
+  note: "absolute datum only; A(H) shape is observational"
+n_paired_months: 149
+n_level_bins: 19
+level_range_m: [170.48999999999998, 181.70676923076923]
+area_range_km2: [3510.2797131640623, 6882.869274335294]
+fit_A_of_H:
+  rmse_km2: 157.5
+  r2: 0.9584
+  poly_coef_high_to_low: [10.819069729008827, -3584.768480621158, 300830.24682039797]

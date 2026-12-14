@@ -1,0 +1,450 @@
+# --- appended 2026-07-07T12:14:45.568533+00:00 ---
+v2:
+  created_utc: '2026-07-07T12:14:45.534007+00:00'
+  git_commit: f0a5290
+  baseline_csv: data/output_corrected/gerd_timeseries_corrected.csv
+  fusion_method:
+  - minimum
+  altimetry_merge:
+    DAHITI:
+      included: true
+      offset_m: 0.0
+      n_overlap_pairs: 116
+      n_obs: 116
+    _merge:
+      reference: DAHITI
+      n_pooled_obs: 110
+      n_consensus_months: 75
+      period: 2018-11-15 to 2025-11-15
+  fit:
+    n_pairs_used: 48
+    observed_level_range_m:
+    - 562.22
+    - 639.95
+    bin_width_m: 5.0
+    n_bins: 15
+    splice_below_m: 563.0699999999999
+    splice_scale_vs_v1: 1.143
+    extrapolated_above_m: 637.71
+  qc:
+    ratio_threshold: 0.6
+    counts:
+      ok: 48
+      sensor_collapse: 10
+      pre_filling: 4
+  volume_leg:
+    source: "SRTM (pre-dam, Feb 2000) grouped-histogram hypsometry, volume shape scaled\
+      \ by 0.7870 to the 74 km\xB3 design capacity anchor (raw integral was 94.0 km\xB3\
+      )"
+    fsl_volume_km3: 74.0
+    fsl_volume_raw_dem_km3: 94.02
+    caveats:
+    - "SRTM(EGM96) vs DAHITI frame offset assumed 0; see audit \xA74.3.8"
+    - "elevation-band DEM areas include disconnected terrain; volume anchored to design\
+      \ capacity \u2014 replace with connectivity-constrained hypsometry"
+  scores:
+    fit:
+      n: 48
+      rmse_m: 6.4
+      mae_m: 3.78
+      bias_m: -1.25
+    legacy_v1_same_pairs:
+      n: 48
+      rmse_m: 9.15
+      mae_m: 7.71
+      bias_m: -5.79
+    loyo_cv:
+      pooled:
+        n: 48
+        rmse_m: 6.89
+        mae_m: 4.38
+        bias_m: -0.63
+      per_year:
+        2020:
+          n: 5
+          rmse_m: 4.57
+        2021:
+          n: 7
+          rmse_m: 5.75
+        2022:
+          n: 11
+          rmse_m: 9.32
+        2023:
+          n: 8
+          rmse_m: 10.76
+        2024:
+          n: 8
+          rmse_m: 1.94
+        2025:
+          n: 9
+          rmse_m: 1.89
+  notes: "FSL design area (1874 km\xB2) deliberately NOT used as an anchor for area_detected:\
+    \ baseline diagnosis showed sensors read ~20% below geometric area at high levels;\
+    \ the design point belongs to the geometric (DEM) leg."
+
+# --- appended 2026-07-07T16:20:12.665389+00:00 ---
+v3:
+  created_utc: '2026-07-07T16:20:12.641857+00:00'
+  git_commit: 6d7dd3b
+  baseline_csv: data/output_phase5/gerd_timeseries_corrected.csv
+  fusion_method:
+  - minimum
+  altimetry_merge:
+    DAHITI:
+      included: true
+      offset_m: 0.0
+      n_overlap_pairs: 116
+      n_obs: 116
+    _merge:
+      reference: DAHITI
+      n_pooled_obs: 110
+      n_consensus_months: 75
+      period: 2018-11-15 to 2025-11-15
+  fit:
+    n_pairs_used: 52
+    observed_level_range_m:
+    - 561.04
+    - 639.95
+    bin_width_m: 5.0
+    n_bins: 15
+    splice_below_m: 562.26
+    splice_scale_vs_v1: 1.0705
+    extrapolated_above_m: 637.675
+  qc:
+    ratio_threshold: 0.6
+    counts:
+      ok: 52
+      sensor_collapse: 6
+      pre_filling: 4
+  volume_leg:
+    source: "SRTM (pre-dam, Feb 2000) grouped-histogram hypsometry, volume shape scaled\
+      \ by 0.7870 to the 74 km\xB3 design capacity anchor (raw integral was 94.0 km\xB3\
+      )"
+    fsl_volume_km3: 74.0
+    fsl_volume_raw_dem_km3: 94.02
+    caveats:
+    - "SRTM(EGM96) vs DAHITI frame offset assumed 0; see audit \xA74.3.8"
+    - "elevation-band DEM areas include disconnected terrain; volume anchored to design\
+      \ capacity \u2014 replace with connectivity-constrained hypsometry"
+  scores:
+    fit:
+      n: 52
+      rmse_m: 6.23
+      mae_m: 3.62
+      bias_m: -0.79
+    legacy_v1_same_pairs:
+      n: 52
+      rmse_m: 9.88
+      mae_m: 7.73
+      bias_m: -6.5
+    loyo_cv:
+      pooled:
+        n: 52
+        rmse_m: 7.21
+        mae_m: 4.62
+        bias_m: 0.0
+      per_year:
+        2020:
+          n: 5
+          rmse_m: 3.91
+        2021:
+          n: 10
+          rmse_m: 3.98
+        2022:
+          n: 11
+          rmse_m: 9.1
+        2023:
+          n: 8
+          rmse_m: 10.25
+        2024:
+          n: 8
+          rmse_m: 2.32
+        2025:
+          n: 10
+          rmse_m: 8.22
+  notes: "FSL design area (1874 km\xB2) deliberately NOT used as an anchor for area_detected:\
+    \ baseline diagnosis showed sensors read ~20% below geometric area at high levels;\
+    \ the design point belongs to the geometric (DEM) leg."
+
+# --- appended 2026-07-07T20:43:36.505477+00:00 ---
+v4:
+  created_utc: '2026-07-07T20:43:36.465415+00:00'
+  git_commit: 50da5bc
+  baseline_csv: data/output_phase5/gerd_timeseries_corrected.csv
+  fusion_method:
+  - minimum
+  altimetry_merge:
+    DAHITI:
+      included: true
+      offset_m: 0.0
+      n_overlap_pairs: 147
+      n_obs: 147
+    ICESat-2:
+      included: true
+      offset_m: 0.07440315347650994
+      n_overlap_pairs: 34
+      n_obs: 46
+    _merge:
+      reference: DAHITI
+      n_pooled_obs: 187
+      n_consensus_months: 85
+      period: 2018-11-15 to 2026-06-15
+  fit:
+    n_pairs_used: 62
+    observed_level_range_m:
+    - 560.6643567899904
+    - 639.8523685699074
+    bin_width_m: 5.0
+    n_bins: 15
+    splice_below_m: 561.82
+    splice_scale_vs_v1: 1.0921
+    extrapolated_above_m: 637.3353624957966
+  qc:
+    ratio_threshold: 0.6
+    counts:
+      ok: 62
+      sensor_collapse: 6
+      pre_filling: 4
+  volume_leg:
+    source: "SRTM (pre-dam, Feb 2000) grouped-histogram hypsometry, volume shape scaled\
+      \ by 0.7870 to the 74 km\xB3 design capacity anchor (raw integral was 94.0 km\xB3\
+      )"
+    fsl_volume_km3: 74.0
+    fsl_volume_raw_dem_km3: 94.02
+    caveats:
+    - "SRTM(EGM96) vs DAHITI frame offset assumed 0; see audit \xA74.3.8"
+    - "elevation-band DEM areas include disconnected terrain; volume anchored to design\
+      \ capacity \u2014 replace with connectivity-constrained hypsometry"
+  scores:
+    fit:
+      n: 62
+      rmse_m: 5.02
+      mae_m: 2.97
+      bias_m: -0.14
+    legacy_v1_same_pairs:
+      n: 62
+      rmse_m: 9.87
+      mae_m: 7.98
+      bias_m: -7.09
+    loyo_cv:
+      pooled:
+        n: 62
+        rmse_m: 6.16
+        mae_m: 3.81
+        bias_m: 0.32
+      per_year:
+        2020:
+          n: 5
+          rmse_m: 4.09
+        2021:
+          n: 10
+          rmse_m: 4.16
+        2022:
+          n: 11
+          rmse_m: 3.1
+        2023:
+          n: 9
+          rmse_m: 7.6
+        2024:
+          n: 9
+          rmse_m: 2.47
+        2025:
+          n: 12
+          rmse_m: 10.74
+        2026:
+          n: 6
+          rmse_m: 2.21
+    curve_sigma_m: 6.0
+    median_area_noise_term_m: 1.41
+  notes: "FSL design area (1874 km\xB2) deliberately NOT used as an anchor for area_detected:\
+    \ baseline diagnosis showed sensors read ~20% below geometric area at high levels;\
+    \ the design point belongs to the geometric (DEM) leg."
+
+# --- appended 2026-07-07T21:02:00.680094+00:00 ---
+v5:
+  created_utc: '2026-07-07T21:02:00.646400+00:00'
+  git_commit: 30cfcd1
+  baseline_csv: data/output_phase5_wetfix/gerd_timeseries_corrected.csv
+  fusion_method:
+  - minimum
+  altimetry_merge:
+    DAHITI:
+      included: true
+      offset_m: 0.0
+      n_overlap_pairs: 147
+      n_obs: 147
+    ICESat-2:
+      included: true
+      offset_m: 0.07440315347650994
+      n_overlap_pairs: 34
+      n_obs: 46
+    _merge:
+      reference: DAHITI
+      n_pooled_obs: 187
+      n_consensus_months: 85
+      period: 2018-11-15 to 2026-06-15
+  fit:
+    n_pairs_used: 62
+    observed_level_range_m:
+    - 560.6643567899904
+    - 639.8523685699074
+    bin_width_m: 5.0
+    n_bins: 15
+    splice_below_m: 561.82
+    splice_scale_vs_v1: 1.0921
+    extrapolated_above_m: 637.3353624957966
+  qc:
+    ratio_threshold: 0.6
+    counts:
+      ok: 62
+      sensor_collapse: 6
+      pre_filling: 4
+  volume_leg:
+    source: "SRTM (pre-dam, Feb 2000) grouped-histogram hypsometry, volume shape scaled\
+      \ by 0.7870 to the 74 km\xB3 design capacity anchor (raw integral was 94.0 km\xB3\
+      )"
+    fsl_volume_km3: 74.0
+    fsl_volume_raw_dem_km3: 94.02
+    caveats:
+    - "SRTM(EGM96) vs DAHITI frame offset assumed 0; see audit \xA74.3.8"
+    - "elevation-band DEM areas include disconnected terrain; volume anchored to design\
+      \ capacity \u2014 replace with connectivity-constrained hypsometry"
+  scores:
+    fit:
+      n: 62
+      rmse_m: 2.65
+      mae_m: 1.61
+      bias_m: 0.5
+    legacy_v1_same_pairs:
+      n: 62
+      rmse_m: 8.42
+      mae_m: 6.81
+      bias_m: -5.78
+    loyo_cv:
+      pooled:
+        n: 62
+        rmse_m: 4.97
+        mae_m: 2.75
+        bias_m: 1.04
+      per_year:
+        2020:
+          n: 5
+          rmse_m: 0.69
+        2021:
+          n: 10
+          rmse_m: 2.45
+        2022:
+          n: 11
+          rmse_m: 2.39
+        2023:
+          n: 9
+          rmse_m: 4.25
+        2024:
+          n: 9
+          rmse_m: 1.75
+        2025:
+          n: 12
+          rmse_m: 9.98
+        2026:
+          n: 6
+          rmse_m: 1.77
+    curve_sigma_m: 4.8
+    median_area_noise_term_m: 1.28
+  notes: "FSL design area (1874 km\xB2) deliberately NOT used as an anchor for area_detected:\
+    \ baseline diagnosis showed sensors read ~20% below geometric area at high levels;\
+    \ the design point belongs to the geometric (DEM) leg."
+
+# --- appended 2026-07-08T07:09:41.882871+00:00 ---
+v6:
+  created_utc: '2026-07-08T07:09:41.859470+00:00'
+  git_commit: befba03
+  baseline_csv: data/output_phase5_wetfix/gerd_timeseries_corrected.csv
+  fusion_method:
+  - minimum
+  altimetry_merge:
+    DAHITI:
+      included: true
+      offset_m: 0.0
+      n_overlap_pairs: 147
+      n_obs: 147
+    ICESat-2:
+      included: true
+      offset_m: 0.07440315347650994
+      n_overlap_pairs: 34
+      n_obs: 46
+    _merge:
+      reference: DAHITI
+      n_pooled_obs: 183
+      n_consensus_months: 83
+      period: 2018-11-15 to 2026-06-15
+  fit:
+    n_pairs_used: 61
+    observed_level_range_m:
+    - 560.6643567899904
+    - 639.8543573334935
+    bin_width_m: 5.0
+    n_bins: 15
+    splice_below_m: 561.82
+    splice_scale_vs_v1: 1.0921
+    extrapolated_above_m: 637.3359088817933
+  qc:
+    ratio_threshold: 0.6
+    counts:
+      ok: 61
+      sensor_collapse: 6
+      pre_filling: 4
+  volume_leg:
+    source: "SRTM (pre-dam, Feb 2000) grouped-histogram hypsometry, volume shape scaled\
+      \ by 0.7870 to the 74 km\xB3 design capacity anchor (raw integral was 94.0 km\xB3\
+      )"
+    fsl_volume_km3: 74.0
+    fsl_volume_raw_dem_km3: 94.02
+    caveats:
+    - "SRTM(EGM96) vs DAHITI frame offset assumed 0; see audit \xA74.3.8"
+    - "elevation-band DEM areas include disconnected terrain; volume anchored to design\
+      \ capacity \u2014 replace with connectivity-constrained hypsometry"
+  scores:
+    fit:
+      n: 61
+      rmse_m: 2.34
+      mae_m: 1.45
+      bias_m: 0.4
+    legacy_v1_same_pairs:
+      n: 61
+      rmse_m: 8.43
+      mae_m: 6.83
+      bias_m: -6.07
+    loyo_cv:
+      pooled:
+        n: 61
+        rmse_m: 4.67
+        mae_m: 2.3
+        bias_m: 1.28
+      per_year:
+        2020:
+          n: 5
+          rmse_m: 0.58
+        2021:
+          n: 10
+          rmse_m: 1.24
+        2022:
+          n: 11
+          rmse_m: 1.88
+        2023:
+          n: 8
+          rmse_m: 1.98
+        2024:
+          n: 9
+          rmse_m: 1.76
+        2025:
+          n: 12
+          rmse_m: 9.99
+        2026:
+          n: 6
+          rmse_m: 1.77
+    curve_sigma_m: 4.49
+    median_area_noise_term_m: 1.29
+  notes: "FSL design area (1874 km\xB2) deliberately NOT used as an anchor for area_detected:\
+    \ baseline diagnosis showed sensors read ~20% below geometric area at high levels;\
+    \ the design point belongs to the geometric (DEM) leg."
+

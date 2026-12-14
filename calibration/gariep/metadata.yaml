@@ -1,0 +1,16 @@
+{
+  "version": "gariep_hypsometry_v1",
+  "built_utc": "2026-08-31T19:15:11.479884+00:00",
+  "git_commit": "a03a8ee",
+  "area_source": "jrc",
+  "method": "JRC area x DAHITI altimetry; robust weighted quadratic A(H); FSL-anchored volume",
+  "n_paired_months": 50,
+  "n_level_bins": 7,
+  "level_range_m": [
+    1247.299,
+    1258.5935
+  ],
+  "fsl_m": 1260.04,
+  "gross_capacity_km3": 5.34,
+  "fit_A_of_H_r2": 0.9979
+}

@@ -1,0 +1,214 @@
+version: 1
+policy: FAIL_CLOSED_UNLESS_EXACT_MATCH_OR_APPROVED_TRANSFORM
+
+target_datums:
+  GERD:
+    datum_id: GERD_PRODUCTION_VERTICAL_DATUM_PENDING
+    datum_type: UNKNOWN_PENDING_FORMAL_SELECTION
+    tide_system: UNKNOWN
+    realization: null
+    approval_status: PENDING_SCIENTIFIC_APPROVAL
+
+source_datums:
+  dahiti_27208:
+    source: DAHITI
+    target_id: 27208
+    reported_datum_id: DAHITI_PROVIDER_SPECIFIC_REFERENCE_27208
+    datum_type: PROVIDER_SPECIFIC
+    tide_system: UNKNOWN
+    provider_document: PENDING_DAHITI_TARGET_METADATA_AUDIT
+    eligible_for_verification: false
+  dahiti_48956:
+    source: DAHITI
+    target_id: 48956
+    reported_datum_id: DAHITI_PROVIDER_SPECIFIC_REFERENCE_48956
+    datum_type: PROVIDER_SPECIFIC
+    tide_system: UNKNOWN
+    provider_document: PENDING_LOCAL_DESIGN_DATUM_SPEC   # was PENDING_DAHITI_TARGET_METADATA_AUDIT
+    # Jebel Aulia: DAHITI-frame max 381.76 m vs 377.2 m local design FSL => +4.56 m.
+    # AUDIT 2026-11-19 (docs/reports/absolute_datum_ja_sennar_2026-11.md): the
+    # offset is a LOCAL-ENGINEERING-DATUM vs GEOID systematic, NOT a DAHITI error
+    # -- EGM2008-frame SWOT independently places the full pool ~+4.2 m above the
+    # 377.2 m design FSL too (JA SWOT floodplain-contaminated/unstable, so a weak
+    # tie; Sennar is the cleaner case). DAHITI is ~geoid-referenced. Served levels
+    # are frame-consistent and need NO correction. What's pending is the ABSOLUTE
+    # pin of the local design datum (design-doc datum spec + EGM2008 tie), external.
+    eligible_for_verification: false
+  dahiti_2:
+    source: DAHITI
+    target_id: 2
+    reported_datum_id: DAHITI_PROVIDER_SPECIFIC_REFERENCE_2
+    datum_type: PROVIDER_SPECIFIC
+    tide_system: UNKNOWN
+    provider_document: PENDING_DAHITI_TARGET_METADATA_AUDIT
+    eligible_for_verification: false
+  dahiti_17764:
+    source: DAHITI
+    target_id: 17764
+    reported_datum_id: DAHITI_PROVIDER_SPECIFIC_REFERENCE_17764
+    datum_type: PROVIDER_SPECIFIC
+    tide_system: UNKNOWN
+    provider_document: PENDING_LOCAL_DESIGN_DATUM_SPEC   # was PENDING_DAHITI_TARGET_METADATA_AUDIT
+    # Sennar: DAHITI-frame max 426.54 m vs 421.7 m local design FSL => +4.84 m.
+    # AUDIT 2026-11-19 (docs/reports/absolute_datum_ja_sennar_2026-11.md): a
+    # LOCAL-DATUM vs GEOID systematic, NOT a DAHITI error -- EGM2008-frame SWOT
+    # sits ~+1.1 m below DAHITI (std 0.80 m, n=165) => DAHITI ~geoid-referenced;
+    # the same ~+4.5 m appears in two reservoirs 300 km apart (regional datum, not
+    # a per-target quirk). Served levels frame-consistent, NO correction. Pending =
+    # absolute pin of the local design datum (external design-doc spec + EGM2008 tie).
+    eligible_for_verification: false
+  dahiti_110:
+    source: DAHITI
+    target_id: 110
+    reported_datum_id: DAHITI_PROVIDER_SPECIFIC_REFERENCE_110
+    datum_type: PROVIDER_SPECIFIC
+    tide_system: UNKNOWN
+    provider_document: PENDING_DAHITI_TARGET_METADATA_AUDIT
+    eligible_for_verification: false
+  dahiti_10519:
+    source: DAHITI
+    target_id: 10519
+    reported_datum_id: DAHITI_PROVIDER_SPECIFIC_REFERENCE_10519
+    datum_type: PROVIDER_SPECIFIC
+    tide_system: UNKNOWN
+    provider_document: PENDING_DAHITI_TARGET_METADATA_AUDIT
+    eligible_for_verification: false
+  dahiti_16571:
+    source: DAHITI
+    target_id: 16571
+    reported_datum_id: DAHITI_PROVIDER_SPECIFIC_REFERENCE_16571
+    datum_type: PROVIDER_SPECIFIC
+    tide_system: UNKNOWN
+    provider_document: PENDING_DAHITI_TARGET_METADATA_AUDIT
+    eligible_for_verification: false
+  dahiti_23969:
+    source: DAHITI
+    target_id: 23969
+    reported_datum_id: DAHITI_PROVIDER_SPECIFIC_REFERENCE_23969
+    datum_type: PROVIDER_SPECIFIC
+    tide_system: UNKNOWN
+    provider_document: PENDING_DAHITI_TARGET_METADATA_AUDIT
+    eligible_for_verification: false
+
+  # --- CONTINENTAL DAHITI targets: EGM2008-geoid VERIFIED via ICESat-2 ATL13 ---
+  # 2026-11-24 (scripts/verify_continental_datum_atl13.py,
+  # docs/reports/continental_datum_atl13_2026-11.md): ATL13 v007 ht_ortho
+  # (EGM2008 mean-tide orthometric) lake-median agrees with the DAHITI record to
+  # <=0.6 m at all three tested lakes -> DAHITI IS GEOID-REFERENCED and needs NO
+  # offset (confirming the JA/Sennar SWOT finding). The "tens of metres off"
+  # datum suspicion in the 2026-11-24 portal audit was a FALSE POSITIVE from
+  # imprecise encyclopedic lake elevations, not a DAHITI error. Served DAHITI-
+  # frame levels are already geodetically correct; NO transformations: entry is
+  # added and no served value changes.
+  #
+  # FLEET-WIDE EXTENSION 2026-11-25: the check was run for ALL 48 continental
+  # DAHITI assimilation lakes (9 basins). Window-matched (DAHITI median over the
+  # ATL13 2023-2026 epoch, not all-time avg): 24 verified <1 m, 9 marginal 1-2 m
+  # (within the ~1-1.4 m ATL13-DAHITI scatter), 13 residual >=2 m, 2 non-matchable.
+  # The 13 residuals were adversarially adjudicated -> 12 method artifacts (10
+  # reservoir-drawdown sampling, VAALKOP wrong-body refid [secondary refid matches
+  # DAHITI 0.56 m], CHAD spatial heterogeneity); TURKANA, the one flagged as a
+  # possible offset, was CLEARED by a time-matched check (median -0.53 m, std
+  # 0.12 m, n=13). RESULT: ZERO genuine datum offsets across the continental fleet
+  # -> DAHITI geoid-referenced everywhere; no transforms, no value changes. The 3
+  # entries below stay as the formally-pinned exemplars; the full per-lake table
+  # is in the report.
+  #
+  # NILE TARGETS 2026-11-28 (same tool, --basin nile): 5 of 8 confirm geoid
+  # (NASSER +0.02, SENNAR +0.13, VICTORIA -0.18, TANA -0.73, JA -1.40 within
+  # scatter); ROSEIRES -5 m is drawdown (time-matched -0.43 m); GERD (-144 m, pool
+  # ABSENT from ATL13 mask -> ATL13 reads the downstream river) and MEROWE (-60 m,
+  # reach-trap refid -> below-dam river) are mask/reach limits, NOT datum. SENNAR
+  # & JA independently reconfirm the JA/Sennar audit via ICESat-2: DAHITI is
+  # geoid-referenced; their ~+4.5 m is local-design-datum vs geoid, not a DAHITI
+  # error. ZERO genuine datum offsets on the Nile either.
+  dahiti_136:                      # Lake Tumba (congo)
+    source: DAHITI
+    target_id: 136
+    reported_datum_id: EGM2008_GEOID_VERIFIED_VIA_ATL13_V007
+    datum_type: ORTHOMETRIC
+    tide_system: MEAN_TIDE
+    provider_document: docs/reports/continental_datum_atl13_2026-11.md
+    geoid_verification: {method: icesat2_atl13_v007_ht_ortho, atl13_m: 298.73, dahiti_m: 298.2, diff_m: 0.53, n_points: 3837, date: "2026-11-24"}
+    eligible_for_verification: false
+  dahiti_177:                      # Lake Bangweulu (congo)
+    source: DAHITI
+    target_id: 177
+    reported_datum_id: EGM2008_GEOID_VERIFIED_VIA_ATL13_V007
+    datum_type: ORTHOMETRIC
+    tide_system: MEAN_TIDE
+    provider_document: docs/reports/continental_datum_atl13_2026-11.md
+    geoid_verification: {method: icesat2_atl13_v007_ht_ortho, atl13_m: 1165.22, dahiti_m: 1165.3, diff_m: -0.08, n_points: 14971, date: "2026-11-24"}
+    eligible_for_verification: false
+  dahiti_25:                       # Lake Tanganyika (congo) -- method control
+    source: DAHITI
+    target_id: 25
+    reported_datum_id: EGM2008_GEOID_VERIFIED_VIA_ATL13_V007
+    datum_type: ORTHOMETRIC
+    tide_system: MEAN_TIDE
+    provider_document: docs/reports/continental_datum_atl13_2026-11.md
+    geoid_verification: {method: icesat2_atl13_v007_ht_ortho, atl13_m: 771.74, dahiti_m: 771.4, diff_m: 0.34, n_points: 54152, date: "2026-11-24"}
+    eligible_for_verification: false
+
+  atl13_v007_ht_ortho:
+    source: ICESat-2
+    product: ATL13
+    release: "007"
+    variable: ht_ortho
+    reported_datum_id: EGM2008_MEAN_TIDE
+    datum_type: ORTHOMETRIC
+    tide_system: MEAN_TIDE
+    provider_document: https://doi.org/10.5067/ATLAS/ATL13.007
+    eligible_for_verification: false
+    # PROMOTION RATIFICATION 2026-11-19: DECLINED. ATL13 stays validation-only
+    # (NO transformations: entry, never assimilated). Three grounds, the first
+    # structural: (1) DAHITI already assimilates ATL13 -> promoting it would
+    # DOUBLE-COUNT DAHITI's own input, not add an independent source (unlike
+    # SWOT); (2) std vs DAHITI 1.0-1.4 m, >=2x the 0.5 m stability bar; (3) Tana/
+    # Nasser have <10 DAHITI-coincident pairs. See
+    # docs/reports/atl13_promotion_ratification_2026-11.md for reopen criteria.
+  atl13_v007_ht_water_surf:
+    source: ICESat-2
+    product: ATL13
+    release: "007"
+    variable: ht_water_surf
+    reported_datum_id: WGS84_ELLIPSOID
+    datum_type: ELLIPSOIDAL
+    tide_system: PROVIDER_DEFINED
+    provider_document: https://doi.org/10.5067/ATLAS/ATL13.007
+    eligible_for_verification: false
+  swot_lakesp_d_wse:
+    source: SWOT
+    product: SWOT_L2_HR_LakeSP_D
+    variable: wse
+    reported_datum_id: WGS84_ELLIPSOID_PROVIDER_CORRECTED
+    datum_type: ELLIPSOIDAL
+    tide_system: PROVIDER_DEFINED
+    provider_document: https://doi.org/10.5067/SWOT-LAKESP-D
+    eligible_for_verification: false
+
+transformations:
+  # APPROVED EMPIRICAL harmonisations to the DAHITI frame (the served frame),
+  # ratified 2026-11-16 (user-directed) from the inter-source datum audit
+  # (docs/reports/altimetry_datum_audit_2026-11.md, scripts/audit_altimetry_datums.py).
+  # These are NOT formal provider-geodetic transforms (the absolute per-provider
+  # datum stays PENDING, eligible_for_verification: false above) -- they are
+  # measured, stable (std <= 0.5 m) offsets that bring a validation source onto
+  # the existing DAHITI assimilation frame so it can be fused. offset_m is ADDED
+  # to the source level (= -median(source - DAHITI) from the audit). Applied by
+  # scripts/apply_altimetry_promotions.py (idempotent) -> datum_offset_m +
+  # fusion_role='assimilation' on the station; DAHITI itself is the frame
+  # (offset 0). Reversible. Fused levels verified sub-metre-stable vs
+  # DAHITI-only (Nasser mean |d| 0.11 m, Tana 0.06 m).
+  - {reservoir: NASSER_NUBIA, source: C3S,      offset_m: -0.184, audit_median_src_minus_dahiti_m: 0.184,  audit_std_m: 0.298, basis: empirical_inter_source_audit}
+  - {reservoir: NASSER_NUBIA, source: Hydroweb, offset_m: -0.172, audit_median_src_minus_dahiti_m: 0.172,  audit_std_m: 0.291, basis: empirical_inter_source_audit}
+  - {reservoir: NASSER_NUBIA, source: SWOT,     offset_m: +0.571, audit_median_src_minus_dahiti_m: -0.571, audit_std_m: 0.393, basis: empirical_inter_source_audit}
+  - {reservoir: TANA,         source: C3S,      offset_m: -1.205, audit_median_src_minus_dahiti_m: 1.205,  audit_std_m: 0.140, basis: empirical_inter_source_audit}
+  - {reservoir: TANA,         source: SWOT,     offset_m: -0.258, audit_median_src_minus_dahiti_m: 0.258,  audit_std_m: 0.213, basis: empirical_inter_source_audit}
+  - {reservoir: VICTORIA,     source: C3S,      offset_m: -0.051, audit_median_src_minus_dahiti_m: 0.051,  audit_std_m: 0.104, basis: empirical_inter_source_audit}
+  - {reservoir: VICTORIA,     source: SWOT,     offset_m: -0.060, audit_median_src_minus_dahiti_m: 0.060,  audit_std_m: 0.147, basis: empirical_inter_source_audit}
+
+reservoir_associations:
+  GERD:
+    swot_prior_lake_ids: []
+    approval_status: PENDING_HUMAN_SCIENTIFIC_REVIEW

@@ -1,0 +1,13 @@
+date,level_m,tolerance_m,description
+2020-07,564,5,First filling start (DAHITI: 564.2m)
+2020-08,568,5,First filling peak (DAHITI: 566.9-569.2m)
+2021-07,573,5,Second filling start (DAHITI: 572.9m)
+2021-08,582,5,Second filling peak (DAHITI: 582.8m)
+2022-08,603,5,Third filling peak (DAHITI: 603.2m)
+2022-09,606,5,Third filling max (DAHITI: 605.8m)
+2023-09,622,5,Fourth filling peak (DAHITI: 619-623m)
+2023-10,623,5,Fourth filling max (DAHITI: 623.8m)
+2024-09,638,5,Fifth filling peak (DAHITI: 637.6m)
+2024-10,638,5,Near FSL (DAHITI: 637.7m)
+2025-01,636,5,Dry season (DAHITI: 636.0m)
+2025-09,640,5,Wet season peak (DAHITI: 639.9m)

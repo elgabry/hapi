@@ -1,0 +1,16 @@
+{
+  "version": "volta_hypsometry_v1",
+  "built_utc": "2026-08-31T19:20:50.071831+00:00",
+  "git_commit": "a03a8ee",
+  "area_source": "jrc",
+  "method": "JRC area x DAHITI altimetry; robust weighted quadratic A(H); FSL-anchored volume",
+  "n_paired_months": 63,
+  "n_level_bins": 10,
+  "level_range_m": [
+    72.115,
+    83.1265
+  ],
+  "fsl_m": 84.69,
+  "gross_capacity_km3": 148,
+  "fit_A_of_H_r2": 0.9806
+}

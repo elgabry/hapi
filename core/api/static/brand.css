@@ -1,0 +1,42 @@
+.inwo-brand{position:fixed;left:0;bottom:0;z-index:20;width:238px;padding:10px 12px 9px;
+  background:#0e1524f2;border:1px solid var(--line);border-left:0;border-bottom:0;border-radius:0 6px 0 0;
+  box-shadow:0 -4px 18px #0007;text-align:center}
+.inwo-brand__project{padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid #233450}
+.inwo-brand__abbr{color:var(--cyan);font-size:19px;font-weight:800;letter-spacing:2px;line-height:1}
+.inwo-brand__full{color:#cfe3f5;font-size:9px;letter-spacing:.55px;line-height:1.35;margin-top:4px;text-transform:uppercase}
+.inwo-brand__kicker{font-size:9px;letter-spacing:1.35px;color:#8da2bd;text-transform:uppercase}
+.inwo-brand__lockup{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0 5px}
+.inwo-brand__label{color:var(--cyan);font-size:14px;font-weight:700;letter-spacing:1px}
+/* three-wave glyph stays blue, "Hapi" wordmark stays white -- on every tab */
+.inwo-brand__abbr .glyph{color:var(--cyan)}
+.inwo-brand__abbr .brandname{color:#fff}
+/* active subsystem (INWO / a basin), shown just under the NRIAG|ADMiR lockup;
+   fixed white -- never inherits the cyan link colour of the clickable lockup */
+.inwo-brand__subsystem{margin-top:8px;padding-top:8px;border-top:1px solid #233450;
+  color:#fff;font-size:9px;font-weight:600;letter-spacing:.55px;line-height:1.35;text-transform:uppercase}
+.inwo-brand:hover .inwo-brand__subsystem,
+a.inwo-brand:hover .inwo-brand__subsystem{color:#fff}
+.inwo-brand__nriag{width:43px;height:43px;object-fit:contain}
+.inwo-brand__divider{width:1px;height:34px;background:#30435f}
+.inwo-brand__admir{width:128px;height:31px;object-fit:contain;background:#f7fafc;border-radius:4px;padding:3px 5px}
+.inwo-product-dates{position:fixed;right:14px;bottom:14px;z-index:25;width:286px;padding:10px 11px;
+  color:#cfe3f5;background:#071a2cf2;border:1px solid #1d5877;border-radius:7px;
+  box-shadow:0 6px 24px #0009,inset -3px 0 0 var(--cyan);backdrop-filter:blur(5px);
+  font-family:var(--mono);text-align:left}
+.inwo-product-dates__title{padding-bottom:6px;border-bottom:1px solid #1d4965;color:var(--cyan);
+  font-size:9px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+.inwo-product-dates__row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  padding:6px 0;border-bottom:1px solid #17344b;font-size:9px}
+.inwo-product-dates__row span{min-width:0}
+.inwo-product-dates__row b{display:block;color:#dcecff;font-weight:600;line-height:1.25}
+.inwo-product-dates__row small{display:block;margin-top:2px;color:#7890aa;font-size:8px;line-height:1.25}
+.inwo-product-dates__row time{flex:none;color:#e8f7ff;font-size:10px;font-weight:700;letter-spacing:.2px}
+.inwo-product-dates__note{padding-top:6px;color:#6f879f;font-size:7.5px;letter-spacing:.35px}
+.inwo-product-dates__state{padding:9px 0;color:#8da2bd;font-size:9px}
+.inwo-product-dates__state--error{color:#f5a623}
+html[dir="rtl"] .inwo-product-dates{right:auto;left:14px;text-align:right;
+  box-shadow:0 6px 24px #0009,inset 3px 0 0 var(--cyan)}
+body[data-product-page="gis"] .inwo-product-dates{bottom:68px}
+@media (max-width:640px){.inwo-brand{width:210px;padding:8px}.inwo-brand__nriag{width:36px;height:36px}.inwo-brand__admir{width:112px;height:28px}}
+@media (max-width:640px){.inwo-product-dates{right:8px;bottom:8px;width:min(286px,calc(100vw - 16px))}
+  html[dir="rtl"] .inwo-product-dates{left:8px;right:auto}}

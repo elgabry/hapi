@@ -1,0 +1,55 @@
+# INWO GRACE raster/tile rendering config (INWO-GRACE-RASTER-001b)
+#
+# Versioned rendering parameters for the GRACE TWSA tile endpoint
+# (/api/v1/tiles/grace/twsa/{YYYY-MM}/{z}/{x}/{y}.png). Kept in versioned config
+# (NOT hard-coded in the router) so the fixed cross-month colour scale can be
+# re-tuned without a code change and cited in a publication.
+#
+# SCIENTIFIC INTEGRITY (binding, mirrors the API + the M0 guardrails):
+#   * TWSA is Total Water Storage Anomaly (SATELLITE_RETRIEVAL, cm equivalent
+#     water thickness, baseline 2004.0-2009.999) -- NEVER groundwater.
+#   * The colour scale is FIXED across ALL months and symmetric about zero so a
+#     given colour means the same anomaly in every month (no per-month
+#     re-normalisation that would fake temporal comparability).
+#   * Rendering is NEAREST-neighbour only: a display pixel takes the value of the
+#     single native 0.5 deg mascon cell it falls in. NO bilinear/cubic
+#     interpolation, NO smoothing, NO temporal fill. CRI is a coastal leakage
+#     correction, NOT downscaling: display_grid_degrees (0.5) and
+#     effective_support_degrees (~3.0) are DISTINCT and never conflated.
+#   * Missing months render fully transparent (never the previous month, never an
+#     interpolated frame). Outside the Africa clip is transparent (NaN nodata).
+
+version: 1
+
+twsa:
+  # Fixed symmetric zero-centred limit (cm EWH). A pixel value of +limit renders
+  # at the positive-extreme colour, -limit at the negative-extreme colour, 0 at
+  # the neutral midpoint; values are clamped into [-limit, +limit] for colour
+  # only (the underlying data / identify value is NEVER clamped).
+  #
+  # PROPOSED from a robust record-wide quantile of the committed CRI regional
+  # TWSA series (2002-04..2026-05): the ~99.5th percentile of |TWSA| of the
+  # area-averaged regional means is ~38 cm; per-pixel (native mascon) anomalies
+  # are larger than the area-averaged means, so the limit is rounded up to 40 cm
+  # to give per-pixel headroom while staying a fixed, defensible, cross-month
+  # constant. Re-tune here (with a note) once the full per-pixel COG cube is
+  # available for a per-pixel quantile.
+  symmetric_limit_cm: 40.0
+  # Diverging blue(-)/white(0)/red(+) ramp control points as
+  # [value_fraction_of_limit, [R, G, B]] in the range [-1, 1]. Nearest-only
+  # sampling of the DATA; the COLOUR ramp is a piecewise-linear lookup (a legend
+  # transform, not a spatial resample).
+  colormap:
+    - [-1.0, [5, 48, 97]]      # strong negative (deep blue)
+    - [-0.5, [67, 147, 195]]
+    - [0.0, [247, 247, 247]]   # zero anomaly (near-white)
+    - [0.5, [214, 96, 77]]
+    - [1.0, [103, 0, 31]]      # strong positive (deep red)
+
+# Tile geometry: standard XYZ / WebMercator 256 px tiles.
+tile:
+  size_px: 256
+  # HTTP cache lifetime for a rendered tile (seconds). GRACE months are static
+  # once ingested, so tiles are long-cacheable; a missing month is also
+  # cacheable (its absence does not change until a rebuild).
+  cache_max_age_s: 86400

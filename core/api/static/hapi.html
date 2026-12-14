@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Hapi — African Water Observatory</title>
+<link rel="stylesheet" href="/static/brand.css"/>
+<link href="/static/maplibre-gl.css" rel="stylesheet"/>
+<script src="/static/maplibre-gl.js"></script>
+<style>
+:root{--bg:#070d18;--panel:#0b1220;--line:#263a57;--ink:#dbe7f3;--dim:#aab8ca;--amber:#f5a623;--cyan:#22d3ee;--green:#34d399}
+*{box-sizing:border-box}
+/* the [hidden] attribute must win over components with explicit display (.spot
+   grid, .climate flex, ...) -- otherwise hidden sections still render */
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+a{color:var(--cyan);text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+header h1{margin:0;font-size:30px;letter-spacing:.5px;cursor:pointer}
+/* Hapi wordmark: three-wave glyph always blue, "Hapi" always white */
+.glyph{color:var(--cyan)}
+.brandname{color:#ffffff}
+header .tag{color:var(--dim);margin-top:4px}
+header .note{color:var(--dim);font-size:12.5px;max-width:820px;margin-top:8px}
+.crumb{margin-top:18px;font-size:12.5px}
+.basinhead{margin-top:8px}
+.basinhead h2{margin:2px 0;font-size:22px}
+.basinhead .desc{color:var(--dim);font-size:13px;max-width:820px}
+/* continental stat strip */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:20px}
+.stat{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:12px 14px}
+.stat .v{font-size:26px;font-weight:700}
+.stat .k{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.6px;margin-top:2px}
+.stat .v.g{color:var(--green)} .stat .v.c{color:var(--cyan)} .stat .v.a{color:var(--amber)}
+/* map hero */
+.maptitle{margin:24px 0 8px;font-size:14px;color:var(--dim)}
+.mapwrap{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#04101d}
+#map{width:100%;height:500px}
+.legend{position:absolute;left:12px;bottom:12px;z-index:2;background:rgba(7,13,24,.86);border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:12px;color:var(--dim)}
+.legend .row{display:flex;align-items:center;gap:7px;margin:3px 0}
+.legend .dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1px #0009}
+.maplibregl-popup-content{background:#05233f;color:#dbeeff;border:1px solid var(--cyan);font:12px/1.45 system-ui;border-radius:6px;padding:9px 11px}
+.maplibregl-popup-content b{color:#eaf4ff}
+.maplibregl-popup-tip{border-top-color:#05233f;border-bottom-color:#05233f}
+/* basin cards */
+.basins{display:grid;grid-template-columns:repeat(auto-fit,minmax(430px,1fr));gap:18px;margin-top:24px}
+.basin{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px 18px;cursor:pointer;transition:border-color .15s,transform .15s}
+.basin:hover{border-color:var(--cyan);transform:translateY(-2px)}
+.basin h3{margin:0;font-size:17px;color:var(--ink)}
+.basin h3 .chev{float:right;color:var(--cyan)}
+.basin .desc{color:var(--dim);font-size:12.5px;margin:6px 0 10px}
+.assets{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.asset{display:flex;justify-content:space-between;border-bottom:1px dashed #16233a;padding:3px 0;font-size:12.5px}
+.asset .nm{color:var(--ink)}
+.asset .st{color:var(--dim)}
+.asset .st.kin{color:var(--green)}
+/* spotlight (basin-detail only) */
+.spot{margin-top:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:18px 20px;display:grid;grid-template-columns:1.1fr 1fr;gap:22px}
+.spot h2{margin:0 0 2px;font-size:20px}
+.spot .sub{color:var(--dim);font-size:12.5px}
+.kv{display:flex;gap:26px;margin:14px 0 6px;flex-wrap:wrap}
+.kv .v{font-size:24px;font-weight:700}
+.kv .k{color:var(--dim);font-size:11.5px;text-transform:uppercase;letter-spacing:.6px}
+.fillbar{height:10px;border-radius:6px;background:#0a1526;border:1px solid var(--line);overflow:hidden;margin-top:10px}
+.fillbar i{display:block;height:100%;background:linear-gradient(90deg,#0ea5b7,var(--cyan))}
+.spot .notebox{color:var(--dim);font-size:12px;margin-top:12px;border-left:3px solid var(--amber);padding-left:10px}
+.spark{width:100%;height:190px}
+/* long-term surface-area panel (Lake Chad, Sudd, ...) */
+.areapanel{margin-top:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px 18px}
+.areahead{font-size:13px;color:var(--ink);letter-spacing:.4px;margin-bottom:2px}
+.areasub{font-size:12px;color:var(--dim);margin-bottom:10px}
+.areachart{width:100%;height:250px}
+.arealeg{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-top:8px;align-items:center}
+.arealeg .sw{display:inline-block;width:13px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.arealeg .sw.jrc{background:rgba(34,211,238,.35);border:1px solid var(--cyan)}
+.arealeg .sw.sar{background:var(--amber)}
+.arealeg .areanote{margin-left:auto;color:#8da2bd}
+/* top nav (portal) */
+.topnav{margin-top:14px;display:flex;gap:8px}
+.topnav a{font-size:13px;letter-spacing:.5px;padding:5px 13px;border:1px solid var(--line);border-radius:6px;color:var(--ink);background:#0b1526}
+.topnav a:hover{border-color:var(--cyan)}
+.topnav a.on{background:#0b2c3a;border-color:var(--cyan);color:#fff}
+/* climate view */
+.climate{margin-top:20px}
+.climate .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{font-size:12.5px;padding:5px 12px;border:1px solid var(--line);border-radius:20px;color:var(--dim);background:var(--panel);cursor:pointer}
+.chip:hover{border-color:var(--cyan);color:var(--ink)}
+.chip.on{background:#0b2c3a;border-color:var(--cyan);color:#fff;font-weight:600}
+.climcard{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:16px 18px}
+.climcard h3{margin:0 0 2px;font-size:18px}
+.climcard .sub{color:var(--dim);font-size:12.5px;margin-bottom:10px}
+.climchart{width:100%;height:300px}
+.climleg{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-top:8px;align-items:center}
+.climleg .sw{display:inline-block;width:13px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.climleg .sw.temp{background:var(--amber)} .climleg .sw.pr{background:rgba(34,211,238,.4);border:1px solid var(--cyan)}
+.climkpi{display:flex;gap:26px;flex-wrap:wrap;margin:6px 0 12px}
+.climkpi .v{font-size:22px;font-weight:700}.climkpi .k{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.badge{font-size:11.5px;border:1px solid var(--line);border-radius:20px;padding:2px 10px;color:var(--dim)}
+.badge.warn{color:var(--amber);border-color:#5c4a1e}
+.badge.crit{color:#ff6b6b;border-color:#5c1e1e}
+/* detail asset table */
+.atable{margin-top:22px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.atable .row{display:grid;grid-template-columns:1.6fr 1fr 1fr 1.2fr 26px;gap:12px;padding:11px 16px;border-bottom:1px solid #101c30;align-items:center;cursor:pointer;font-size:13px}
+.atable .row:last-child{border-bottom:none}
+.atable .row:hover{background:#0e1a2c}
+.atable .row.head{color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.5px;cursor:default;background:#0a1424}
+.atable .row.sel{background:#10233a}
+.atable .row .st.kin{color:var(--green)}
+.atable .row .chev{color:var(--cyan);text-align:right}
+.dashlink{margin-top:16px;font-size:13px}
+.unavail{color:var(--amber)}
+footer{margin-top:34px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1 id="home"><span class="glyph">𓈗</span> <span class="brandname">Hapi</span> <span style="font-weight:400;color:var(--dim)">· African Water Observatory</span></h1>
+  <div class="tag" id="tagline">satellite water monitoring across Africa's river basins</div>
+  <div class="note" id="platnote"></div>
+  <nav class="topnav" id="topnav">
+    <a href="/" id="navMap">◉ Basins map</a>
+    <a href="/?view=climate" id="navClimate">Climate</a>
+  </nav>
+</header>
+
+<div class="crumb" id="crumb" hidden></div>
+<div class="basinhead" id="basinhead" hidden></div>
+
+<!-- ============ LANDING: continental stats + map + basin cards ============ -->
+<section id="landing" hidden>
+  <div class="stats" id="stats"></div>
+  <div class="maptitle" id="maptitle">Live status across African river basins — click any waterbody to open its basin.</div>
+  <div class="mapwrap">
+    <div id="map"></div>
+    <div class="legend">
+      <div class="row"><span class="dot" style="background:var(--green)"></span> quantified (storage curve)</div>
+      <div class="row"><span class="dot" style="background:var(--cyan)"></span> observed level (altimetry)</div>
+      <div class="row"><span class="dot" style="background:var(--amber)"></span> pool area only (SAR)</div>
+    </div>
+  </div>
+  <section class="basins" id="basins"></section>
+</section>
+
+<!-- ============ CLIMATE: continental + per-basin ERA5-Land ============ -->
+<section id="climate" class="climate" hidden>
+  <div class="chips" id="climChips"></div>
+  <div class="climcard">
+    <h3 id="climName">—</h3>
+    <div class="sub" id="climSub">ERA5-Land monthly reanalysis · air temperature and precipitation</div>
+    <div class="climkpi" id="climKpi"></div>
+    <svg id="climChart" class="climchart" viewBox="0 0 980 300" preserveAspectRatio="none"></svg>
+    <div class="climleg">
+      <span><i class="sw temp"></i> air temperature (2 m, °C)</span>
+      <span><i class="sw pr"></i> precipitation (mm/day)</span>
+      <span class="areanote" id="climNote" style="margin-left:auto;color:#8da2bd"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BASIN DETAIL: spotlight + asset table ============ -->
+<section class="spot" id="spot" hidden>
+  <div>
+    <h2 id="spotName">—</h2>
+    <div class="sub" id="spotSub">—</div>
+    <div class="kv">
+      <div><div class="v" id="spotLevel">—</div><div class="k" id="spotLevelK">observed level (altimetry)</div></div>
+      <div><div class="v" id="spotFsl">—</div><div class="k">full supply level</div></div>
+      <div><div class="v" id="spotDate">—</div><div class="k">latest observation</div></div>
+    </div>
+    <div class="fillbar"><i id="spotBar" style="width:0%"></i></div>
+    <div class="sub" id="spotBarLabel" style="margin-top:4px">—</div>
+    <div class="notebox" id="spotNote" hidden></div>
+  </div>
+  <div>
+    <svg class="spark" id="spotSpark" viewBox="0 0 560 190" preserveAspectRatio="none"></svg>
+    <div class="sub" style="text-align:center" id="sparkLabel">observed water level — full record</div>
+  </div>
+</section>
+<section id="areaPanel" class="areapanel" hidden>
+  <div class="areahead" id="areaHead">Surface area — satellite record</div>
+  <div class="areasub" id="areaSub">open-water extent; for a shrinking lake / wetland this is the meaningful climate metric</div>
+  <svg id="areaChart" class="areachart" viewBox="0 0 980 250" preserveAspectRatio="none"></svg>
+  <div class="arealeg">
+    <span><i class="sw jrc"></i> JRC Global Surface Water (monthly, 1984–2021)</span>
+    <span><i class="sw sar"></i> Sentinel-1 SAR (monthly, 2019–)</span>
+    <span class="areanote" id="areaNote"></span>
+  </div>
+</section>
+<section id="turbPanel" class="areapanel" hidden>
+  <div class="areahead" id="turbHead">Water turbidity — external validation</div>
+  <div class="areasub" id="turbSub">CLMS Lake Water Quality turbidity (NTU) vs the in-house Sentinel-2 red-reflectance proxy — the agreement shows where the proxy can be trusted</div>
+  <svg id="turbChart" class="areachart" viewBox="0 0 980 250" preserveAspectRatio="none"></svg>
+  <div class="arealeg">
+    <span><i class="sw" style="background:#a78bfa"></i> in-house S2 proxy (left)</span>
+    <span><i class="sw" style="background:#fb923c"></i> CLMS · MERIS 2002–2012 (NTU, right)</span>
+    <span><i class="sw" style="background:#34d399"></i> CLMS · OLCI 2016– (NTU, right)</span>
+    <span class="areanote" id="turbNote"></span>
+  </div>
+</section>
+<div id="detailBody" hidden></div>
+
+<a class="inwo-brand" href="/" aria-label="Hapi — African Water Observatory. Developed and operated by NRIAG and ADMiR" style="text-decoration:none">
+  <div class="inwo-brand__project"><div class="inwo-brand__abbr"><span class="glyph">𓈗</span> <span class="brandname">Hapi</span></div><div class="inwo-brand__full">African Water Observatory</div></div>
+  <div class="inwo-brand__kicker">Developed and operated by</div>
+  <div class="inwo-brand__lockup"><img class="inwo-brand__nriag" src="/assets/NRIAG_header.png" alt="NRIAG"/><span class="inwo-brand__divider" aria-hidden="true"></span><img class="inwo-brand__admir" src="/assets/ADMiR_header.png" alt="ADMiR"/></div>
+  <div class="inwo-brand__label">NRIAG | ADMiR</div>
+</a>
+</div>
+
+<script>
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=(v,d=2)=>v==null?"—":Number(v).toFixed(d);
+const $=id=>document.getElementById(id);
+const STATUS_COLOR={kinematic:"#34d399",observed:"#22d3ee",area_only:"#f5a623",configured:"#64748b"};
+document.getElementById("home").onclick=()=>{location.href="/";};
+
+let PLATFORM=null;
+fetch("/api/v1/hapi/platform").then(r=>r.json()).then(p=>{
+  PLATFORM=p;
+  $("tagline").textContent=p.platform.tagline||"";
+  $("platnote").textContent=p.platform.note||"";
+  route();
+});
+
+// The URL alone chooses the view:
+//   /                          -> continental landing (map + basin cards)
+//   /?basin=niger              -> Niger detail, first asset spotlighted
+//   /?basin=niger&asset=KAINJI -> Niger detail, Kainji spotlighted
+function route(){
+  const q=new URLSearchParams(location.search);
+  const basin=q.get("basin"), asset=q.get("asset"), view=q.get("view");
+  if(view==="climate") showClimate(q.get("region")||"africa");
+  else if(basin) showDetail(basin, asset);
+  else showLanding();
+}
+function hideAll(){
+  ["landing","spot","detailBody","areaPanel","climate","basinhead"].forEach(id=>$(id).hidden=true);
+}
+
+function statusText(s){return {kinematic:"quantified (storage curve active)",observed:"observed level (storage curve pending)",area_only:"pool area monitored (SAR) — level pending SWOT",configured:"configured"}[s]||s;}
+function assetRight(a){
+  return a.status==="kinematic"?`${fmt(a.percent_filled,0)}% · ${fmt(a.level_m,1)} m`
+    :a.status==="observed"?`${fmt(a.level_m,1)} m · observed`
+    :a.status==="area_only"?`${fmt(a.water_area_km2,0)} km² · SAR area`
+    :"configured";
+}
+
+/* ---------------- landing: stats + map + basin cards ---------------- */
+let MAP=null, MAP_READY=false;
+function showLanding(){
+  $("crumb").hidden=true; hideAll();
+  if($("topnav")) $("topnav").hidden=false;
+  $("navMap").classList.add("on"); $("navClimate").classList.remove("on");
+  $("landing").hidden=false;
+  fetch("/api/v1/hapi/basins").then(r=>r.json()).then(list=>{
+    renderStats(list);
+    renderBasins(list);
+    renderMap(list);
+  });
+}
+
+function renderStats(list){
+  const avail=list.filter(b=>b.available);
+  const bodies=avail.reduce((n,b)=>n+b.asset_count,0);
+  const quant=avail.reduce((n,b)=>n+b.kinematic_count,0);
+  const levelonly=avail.reduce((n,b)=>n+b.assets.filter(a=>a.status==="observed").length,0);
+  const crit=avail.reduce((n,b)=>n+(b.active_alarms?.critical||0),0);
+  const warn=avail.reduce((n,b)=>n+(b.active_alarms?.warning||0),0);
+  const cell=(v,k,cls="")=>`<div class="stat"><div class="v ${cls}">${v}</div><div class="k">${k}</div></div>`;
+  $("stats").innerHTML=
+    cell(avail.length,"river basins")+
+    cell(bodies,"waterbodies monitored")+
+    cell(quant,"quantified (storage)","g")+
+    cell(levelonly,"observed level only","c")+
+    cell((crit+warn)||"0","active alarms",crit?"a":"");
+}
+
+function renderBasins(list){
+  $("basins").innerHTML=list.map(b=>{
+    if(!b.available)return `<div class="basin" style="cursor:default"><h3>${esc(b.label)}</h3><div class="desc unavail">deployment not available on this node</div></div>`;
+    const al=b.active_alarms||{};
+    const badges=[
+      `<span class="badge">${b.kinematic_count}/${b.asset_count} quantified</span>`,
+      al.critical?`<span class="badge crit">${al.critical} critical</span>`:"",
+      al.warning?`<span class="badge warn">${al.warning} warnings</span>`:"",
+    ].join("");
+    const assets=b.assets.map(a=>
+      `<div class="asset"><span class="nm">${esc(a.label)}</span><span class="st ${a.status==="kinematic"?"kin":""}">${assetRight(a)}</span></div>`).join("");
+    return `<div class="basin" onclick="location.href='/?basin=${encodeURIComponent(b.basin_id)}'">
+      <h3>${esc(b.label)}<span class="chev">→</span></h3>
+      <div class="desc">${esc(b.description||"")}</div>
+      <div class="badges">${badges}</div><div class="assets">${assets}</div></div>`;
+  }).join("");
+}
+
+function assetsGeoJSON(list){
+  const feats=[];
+  for(const b of list){ if(!b.available) continue;
+    for(const a of b.assets){ if(a.lon==null||a.lat==null) continue;
+      feats.push({type:"Feature",geometry:{type:"Point",coordinates:[a.lon,a.lat]},
+        properties:{basin:b.basin_id,basinLabel:b.label,asset:a.asset_id,label:a.label,
+          status:a.status,color:STATUS_COLOR[a.status]||"#64748b",
+          detail:a.status==="area_only"?`${fmt(a.water_area_km2,0)} km² pool (SAR)`
+                :a.status==="kinematic"?`${fmt(a.percent_filled,0)}% · ${fmt(a.level_m,1)} m`
+                :a.level_m!=null?`${fmt(a.level_m,1)} m`:"configured"}});
+    }}
+  return {type:"FeatureCollection",features:feats};
+}
+
+function renderMap(list){
+  const data=assetsGeoJSON(list);
+  if(!MAP){
+    MAP=new maplibregl.Map({container:"map",
+      style:"https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+      center:[21,3],zoom:2.7,attributionControl:true});
+    MAP.addControl(new maplibregl.NavigationControl(),"top-right");
+    const pop=new maplibregl.Popup({offset:12,closeButton:false,closeOnClick:false});
+    MAP.on("load",()=>{
+      MAP.addSource("wb",{type:"geojson",data});
+      MAP.addLayer({id:"wb-halo",type:"circle",source:"wb",
+        paint:{"circle-radius":8,"circle-color":["get","color"],"circle-opacity":0.16}});
+      MAP.addLayer({id:"wb-dot",type:"circle",source:"wb",
+        paint:{"circle-radius":5,"circle-color":["get","color"],
+          "circle-stroke-width":1,"circle-stroke-color":"#04101d"}});
+      MAP_READY=true;
+      MAP.on("mouseenter","wb-dot",e=>{MAP.getCanvas().style.cursor="pointer";
+        const p=e.features[0].properties;
+        pop.setLngLat(e.lngLat).setHTML(`<b>${esc(p.label)}</b><br>${esc(p.basinLabel)}<br>${esc(p.detail)}`).addTo(MAP);});
+      MAP.on("mouseleave","wb-dot",()=>{MAP.getCanvas().style.cursor="";pop.remove();});
+      MAP.on("click","wb-dot",e=>{const p=e.features[0].properties;
+        location.href=`/?basin=${encodeURIComponent(p.basin)}&asset=${encodeURIComponent(p.asset)}`;});
+    });
+  }else{
+    MAP.resize();
+    if(MAP_READY&&MAP.getSource("wb")) MAP.getSource("wb").setData(data);
+  }
+}
+
+/* ---------------- climate view (continental + per-basin ERA5-Land) -------- */
+let CLIM_REGIONS=null;
+function showClimate(regionId){
+  hideAll(); $("crumb").hidden=false;
+  $("crumb").innerHTML=`<a href="/">← all basins (map)</a>`;
+  if($("topnav")) $("topnav").hidden=false;
+  $("navMap").classList.remove("on"); $("navClimate").classList.add("on");
+  $("climate").hidden=false;
+  const draw=()=>{
+    $("climChips").innerHTML=CLIM_REGIONS.map(r=>
+      `<span class="chip ${r.id===regionId?"on":""}" onclick="location.href='/?view=climate&region=${encodeURIComponent(r.id)}'">${esc(r.name)}</span>`).join("");
+    loadClimateRegion(regionId);
+  };
+  if(CLIM_REGIONS) draw();
+  else fetch("/api/v1/hapi/climate").then(r=>r.json()).then(d=>{
+    if(!d.available){ $("climName").textContent="Climate data not built on this node"; $("climChips").innerHTML=""; return; }
+    CLIM_REGIONS=d.regions; draw();
+  }).catch(()=>{});
+}
+function loadClimateRegion(regionId){
+  fetch(`/api/v1/hapi/climate/${encodeURIComponent(regionId)}`).then(r=>{if(!r.ok)throw 0;return r.json();}).then(d=>{
+    $("climName").textContent=`${d.region_name} · hydroclimate`;
+    const T=d.series["air_temperature_2m"]||[], P=d.series["precip_reanalysis"]||[];
+    // KPIs: latest-year means
+    const yr=m=>m.month.slice(0,4), last=T.length?yr(T[T.length-1]):null;
+    const tLast=T.filter(p=>yr(p)===last), pLast=P.filter(p=>yr(p)===last);
+    const mean=a=>a.length?a.reduce((s,p)=>s+p.value,0)/a.length:null;
+    const tm=mean(tLast), pm=mean(pLast);
+    $("climKpi").innerHTML=
+      (tm!=null?`<div><div class="v">${tm.toFixed(1)} °C</div><div class="k">mean air temp · ${last}</div></div>`:"")+
+      (pm!=null?`<div><div class="v">${(pm*30.4).toFixed(0)} mm/mo</div><div class="k">mean precipitation · ${last}</div></div>`:"")+
+      (d.series["vapour_pressure_deficit"]?`<div><div class="v">${mean(d.series["vapour_pressure_deficit"].filter(p=>yr(p)===last)).toFixed(2)} kPa</div><div class="k">mean VPD · ${last}</div></div>`:"");
+    drawClimateChart(T,P);
+    const cov=T.length?T[T.length-1].coverage:1;
+    $("climNote").textContent=`ERA5-Land reanalysis · ${T.length} months · land coverage ${(cov*100).toFixed(0)}%`;
+  }).catch(()=>{ $("climName").textContent="climate unavailable for this region"; });
+}
+function drawClimateChart(T,P){
+  const svg=$("climChart"); svg.innerHTML="";
+  const NS="http://www.w3.org/2000/svg",el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
+  if(!T.length&&!P.length) return;
+  const W=980,H=300,pl=46,pr=48,pt=14,pb=28;
+  const months=[...new Set([...T,...P].map(p=>p.month))].sort();
+  const t0=Date.parse(months[0]+"-01"), t1=Date.parse(months[months.length-1]+"-01");
+  const X=m=>pl+(Date.parse(m+"-01")-t0)/((t1-t0)||1)*(W-pl-pr);
+  const tv=T.map(p=>p.value), tlo=Math.floor(Math.min(...tv)-1), thi=Math.ceil(Math.max(...tv)+1);
+  const YT=v=>pt+(thi-v)/((thi-tlo)||1)*(H-pt-pb);
+  const pmax=Math.max(...P.map(p=>p.value),0.1)*1.15;
+  const YP=v=>pt+(1-v/pmax)*(H-pt-pb);
+  // left temp axis + gridlines
+  [tlo,(tlo+thi)/2,thi].forEach(v=>{svg.appendChild(el("line",{x1:pl,y1:YT(v),x2:W-pr,y2:YT(v),stroke:"#122036"}));
+    const t=el("text",{x:6,y:YT(v)+4,fill:"#f5a623","font-size":"10.5"});t.textContent=v.toFixed(0)+"°";svg.appendChild(t);});
+  // right precip axis labels
+  [0,pmax/2,pmax].forEach(v=>{const t=el("text",{x:W-pr+6,y:YP(v)+4,fill:"#22d3ee","font-size":"10.5"});t.textContent=v.toFixed(1);svg.appendChild(t);});
+  // x year labels
+  const yA=new Date(t0).getUTCFullYear(), yB=new Date(t1).getUTCFullYear();
+  for(let y=Math.ceil(yA/3)*3; y<=yB; y+=3){const x=X(y+"-01");
+    svg.appendChild(el("line",{x1:x,y1:pt,x2:x,y2:H-pb,stroke:"#0e1a2c"}));
+    const t=el("text",{x:x,y:H-8,fill:"#8da2bd","font-size":"10","text-anchor":"middle"});t.textContent=y;svg.appendChild(t);}
+  // precip filled area (cyan)
+  if(P.length){
+    const pts=P.map(p=>`${X(p.month).toFixed(1)} ${YP(p.value).toFixed(1)}`);
+    svg.appendChild(el("path",{d:`M ${X(P[0].month).toFixed(1)} ${YP(0).toFixed(1)} L `+pts.join(" L ")+` L ${X(P[P.length-1].month).toFixed(1)} ${YP(0).toFixed(1)} Z`,fill:"rgba(34,211,238,.16)",stroke:"none"}));
+    svg.appendChild(el("path",{d:"M "+pts.join(" L "),fill:"none",stroke:"#22d3ee","stroke-width":1.1,opacity:.85}));
+  }
+  // temperature line (amber)
+  if(T.length) svg.appendChild(el("path",{d:"M "+T.map(p=>`${X(p.month).toFixed(1)} ${YT(p.value).toFixed(1)}`).join(" L "),fill:"none",stroke:"#f5a623","stroke-width":1.5,"stroke-linejoin":"round"}));
+}
+
+/* ---------------- basin detail ---------------- */
+function showDetail(basinId, assetId){
+  hideAll();
+  if($("topnav")) $("topnav").hidden=true;
+  $("crumb").hidden=false; $("crumb").innerHTML=`<a href="/">← all basins (map)</a>`;
+  fetch(`/api/v1/hapi/basin/${basinId}`).then(r=>{if(!r.ok)throw 0;return r.json();}).then(b=>{
+    const al=b.active_alarms||{};
+    const badges=[
+      `<span class="badge">${b.kinematic_count}/${b.asset_count} quantified</span>`,
+      al.critical?`<span class="badge crit">${al.critical} critical</span>`:"",
+      al.warning?`<span class="badge warn">${al.warning} warnings</span>`:"",
+    ].join("");
+    $("basinhead").hidden=false;
+    $("basinhead").innerHTML=`<h2>${esc(b.label)}</h2><div class="desc">${esc(b.description||"")}</div><div class="badges">${badges}</div>`;
+
+    const rank={kinematic:0,observed:1,area_only:2,configured:3};
+    const ordered=b.assets.slice().sort((x,y)=>rank[x.status]-rank[y.status]);
+    const sel=assetId||(ordered[0]&&ordered[0].asset_id);
+    if(sel) loadSpotlight(basinId, sel);
+
+    const rows=b.assets.map(a=>{
+      const kin=a.status==="kinematic"?"kin":"";
+      return `<div class="row ${a.asset_id===sel?"sel":""}" onclick="location.href='/?basin=${encodeURIComponent(basinId)}&asset=${encodeURIComponent(a.asset_id)}'">
+        <div class="nm">${esc(a.label)}</div>
+        <div class="st ${kin}">${statusText(a.status)}</div>
+        <div>${a.level_m!=null?fmt(a.level_m,1)+" m":a.water_area_km2!=null?fmt(a.water_area_km2,0)+" km²":"—"}</div>
+        <div>${a.percent_filled!=null?fmt(a.percent_filled,1)+"% · "+fmt(a.volume_km3,1)+" km³":"—"}</div>
+        <div class="chev">→</div></div>`;
+    }).join("");
+    $("detailBody").hidden=false;
+    $("detailBody").innerHTML=`
+      <div class="atable">
+        <div class="row head"><div>waterbody</div><div>status</div><div>level / area</div><div>% filled · volume</div><div></div></div>
+        ${rows}
+      </div>
+      ${b.dashboard_url?`<div class="dashlink"><a href="${esc(b.dashboard_url)}">▸ open the live ${esc(b.label)} operational dashboard →</a></div>`:""}`;
+  }).catch(()=>{ $("detailBody").hidden=false; $("detailBody").innerHTML=`<div class="unavail" style="margin-top:20px">basin unavailable on this node</div>`; });
+}
+
+/* ---------------- spotlight (basin-detail view) ---------------- */
+function loadSpotlight(basin,assetId){
+  fetch(`/api/v1/hapi/asset/${basin}/${assetId}`).then(r=>{if(!r.ok)throw 0;return r.json();}).then(d=>{
+    const a=d.asset;
+    $("spot").hidden=false;
+    $("spotName").textContent=d.display_name;
+    $("spotSub").textContent=`${a.river||""} · ${d.country||""} · ${statusText(a.status)}`;
+    $("spotFsl").textContent=a.fsl_m!=null?`${fmt(a.fsl_m,1)} m`:"—";
+    if(a.status==="area_only"){
+      $("spotLevelK").textContent="pool area (SAR)";
+      $("spotLevel").textContent=a.water_area_km2!=null?`${fmt(a.water_area_km2,0)} km²`:"—";
+      $("spotDate").textContent=a.water_area_date||"—";
+      $("spotBar").style.width="0%";
+      $("spotBarLabel").textContent="reservoir-level altimetry unavailable — pool area is monitored; volume awaits a validated pool gauge (SWOT LakeSP)";
+    }else{
+      $("spotLevelK").textContent=d.level_source==="dem_hypsometric"?"DEM-derived level (optical+SAR)":"observed level (altimetry)";
+      $("spotLevel").textContent=a.level_m!=null?`${fmt(a.level_m)} m`:"—";
+      $("spotDate").textContent=a.latest_date||"—";
+      if(a.percent_filled!=null){
+        $("spotBar").style.width=Math.max(0,Math.min(100,a.percent_filled))+"%";
+        $("spotBarLabel").textContent=`${fmt(a.percent_filled,1)}% of ${fmt(a.gross_capacity_km3,1)} km³ gross capacity (${fmt(a.volume_km3,1)} km³)`;
+      }else if(a.level_m!=null&&a.fsl_m!=null&&d.levels.length){
+        const lo=Math.min(...d.levels.map(p=>p.level_m));
+        const pct=100*(a.level_m-lo)/(a.fsl_m-lo);
+        $("spotBar").style.width=Math.max(0,Math.min(100,pct))+"%";
+        $("spotBarLabel").textContent=`level position within the observed ${fmt(lo,1)}–${fmt(a.fsl_m,1)} m band — volume awaits the storage curve`;
+      }else{$("spotBar").style.width="0%";$("spotBarLabel").textContent="—";}
+    }
+    const nb=$("spotNote");
+    if(d.note){nb.hidden=false;nb.textContent=d.note;}else{nb.hidden=true;}
+    drawSpark(d.levels, d.level_source);
+    showAreaChart(basin, assetId, d.display_name);
+    showTurbidityOverlay(basin, assetId, d.display_name);
+  }).catch(()=>{});
+}
+
+/* ---- external turbidity validation overlay (CLMS vs in-house S2 proxy) ---- */
+function showTurbidityOverlay(basin, assetId, name){
+  fetch(`/api/v1/hapi/asset/${basin}/${assetId}/lwq_turbidity`).then(r=>r.json()).then(d=>{
+    if(!d.series || !d.series.length){ $("turbPanel").hidden=true; return; }
+    $("turbPanel").hidden=false;
+    $("turbHead").textContent=`Water turbidity — ${name}`;
+    const v=d.validation||{}, r=v.spearman_vs_red_mean;
+    $("turbNote").textContent = v.available
+      ? `Spearman ρ = ${r} vs the S2 proxy over ${v.n_overlap_months} months — `
+        + (r>=0.8?"proxy tracks turbidity well":r>=0.4?"moderate agreement":"weak: clear water, little turbidity signal")
+      : `CLMS turbidity ${d.series.length} months; too little proxy overlap to score a correlation`;
+    drawTurbidityOverlay(d.series, d.proxy||[]);
+  }).catch(()=>{ $("turbPanel").hidden=true; });
+}
+
+function drawTurbidityOverlay(series, proxy){
+  const svg=$("turbChart"); svg.innerHTML="";
+  const NS="http://www.w3.org/2000/svg",el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
+  const W=980,H=250,pl=50,pr=50,pt=14,pb=26;
+  const cl=series.map(p=>({t:Date.parse(p.month+"-01"),v:p.turbidity,meris:p.sensor.indexOf("MERIS")>=0,low:p.low_coverage}));
+  const px=proxy.map(p=>({t:Date.parse(p.month+"-01"),v:p.red_mean})).sort((a,b)=>a.t-b.t);
+  const ts=cl.map(p=>p.t).concat(px.map(p=>p.t)); if(!ts.length) return;
+  const t0=Math.min(...ts),t1=Math.max(...ts);
+  const X=t=>pl+(t-t0)/((t1-t0)||1)*(W-pl-pr);
+  const pv=px.map(p=>p.v),lmax=(pv.length?Math.max(...pv):1)*1.08||1, Ly=v=>pt+(1-v/lmax)*(H-pt-pb);
+  const cv=cl.filter(p=>!p.low).map(p=>p.v),rmax=(cv.length?Math.max(...cv):1)*1.08||1, Ry=v=>pt+(1-v/rmax)*(H-pt-pb);
+  for(let i=0;i<=3;i++){const y=pt+(H-pt-pb)*i/3;
+    svg.appendChild(el("line",{x1:pl,y1:y,x2:W-pr,y2:y,stroke:"#122036"}));
+    const lt=el("text",{x:8,y:y+4,fill:"#a78bfa","font-size":"10.5"});lt.textContent=(lmax*(1-i/3)).toFixed(3);svg.appendChild(lt);
+    const rt=el("text",{x:W-pr+6,y:y+4,fill:"#7fcf9f","font-size":"10.5"});rt.textContent=Math.round(rmax*(1-i/3));svg.appendChild(rt);}
+  const yA=new Date(t0).getUTCFullYear(),yB=new Date(t1).getUTCFullYear();
+  for(let y=Math.ceil(yA/4)*4;y<=yB;y+=4){const x=X(Date.parse(y+"-01-01"));
+    svg.appendChild(el("line",{x1:x,y1:pt,x2:x,y2:H-pb,stroke:"#0e1a2c"}));
+    const t=el("text",{x:x,y:H-8,fill:"#8da2bd","font-size":"10.5","text-anchor":"middle"});t.textContent=y;svg.appendChild(t);}
+  if(px.length)svg.appendChild(el("path",{d:"M "+px.map(p=>`${X(p.t).toFixed(1)} ${Ly(p.v).toFixed(1)}`).join(" L "),fill:"none",stroke:"#a78bfa","stroke-width":1.4}));
+  const seg=(pts,color)=>{let d="",on=false;pts.forEach(p=>{if(p.low){on=false;return;}d+=(on?"L ":"M ")+`${X(p.t).toFixed(1)} ${Ry(p.v).toFixed(1)} `;on=true;});if(d)svg.appendChild(el("path",{d,fill:"none",stroke:color,"stroke-width":1.5}));};
+  seg(cl.filter(p=>p.meris),"#fb923c"); seg(cl.filter(p=>!p.meris),"#34d399");
+}
+
+/* ---------------- long-term surface-area chart (area-defined waterbodies) --- */
+function showAreaChart(basin, assetId, name){
+  fetch(`/api/v1/hapi/asset/${basin}/${assetId}/surface-area`).then(r=>r.json()).then(d=>{
+    if(!d.has_data){ $("areaPanel").hidden=true; return; }
+    $("areaPanel").hidden=false;
+    $("areaHead").textContent=`Surface area — ${name}`;
+    $("areaSub").textContent=(d.jrc&&d.jrc.length)
+      ? "long-term open-water extent — the meaningful metric for a shrinking lake or wetland"
+      : "open-water surface extent from Sentinel-1 SAR";
+    drawAreaChart(d.jrc||[], d.sar||[]);
+    const all=(d.jrc||[]).concat(d.sar||[]);
+    const peak=all.reduce((m,p)=>p.area_km2>m.area_km2?p:m, all[0]);
+    const last=(d.sar&&d.sar.length?d.sar:d.jrc).slice(-1)[0];
+    $("areaNote").textContent=`peak ${Math.round(peak.area_km2).toLocaleString()} km² (${peak.date.slice(0,7)}) · latest ${Math.round(last.area_km2).toLocaleString()} km² (${last.date.slice(0,7)}) · open water only`;
+  }).catch(()=>{ $("areaPanel").hidden=true; });
+}
+
+function drawAreaChart(jrc, sar){
+  const svg=$("areaChart"); svg.innerHTML="";
+  const all=jrc.concat(sar); if(!all.length) return;
+  const NS="http://www.w3.org/2000/svg",el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
+  const W=980,H=250,pl=54,pr=12,pt=12,pb=26;
+  const ts=all.map(p=>Date.parse(p.date)), t0=Math.min(...ts), t1=Math.max(...ts);
+  const amax=Math.max(...all.map(p=>p.area_km2))*1.08||1;
+  const X=d=>pl+(Date.parse(d)-t0)/((t1-t0)||1)*(W-pl-pr);
+  const Y=v=>pt+(1-v/amax)*(H-pt-pb);
+  [0,amax/2,amax].forEach(v=>{svg.appendChild(el("line",{x1:pl,y1:Y(v),x2:W-pr,y2:Y(v),stroke:"#122036"}));
+    const t=el("text",{x:8,y:Y(v)+4,fill:"#aab8ca","font-size":"11"});t.textContent=Math.round(v).toLocaleString();svg.appendChild(t);});
+  const yA=new Date(t0).getUTCFullYear(), yB=new Date(t1).getUTCFullYear();
+  for(let y=Math.ceil(yA/5)*5; y<=yB; y+=5){const x=X(y+"-01-01");
+    svg.appendChild(el("line",{x1:x,y1:pt,x2:x,y2:H-pb,stroke:"#0e1a2c"}));
+    const t=el("text",{x:x,y:H-8,fill:"#8da2bd","font-size":"10.5","text-anchor":"middle"});t.textContent=y;svg.appendChild(t);}
+  if(jrc.length){
+    const pts=jrc.map(p=>`${X(p.date).toFixed(1)} ${Y(p.area_km2).toFixed(1)}`);
+    svg.appendChild(el("path",{d:`M ${X(jrc[0].date).toFixed(1)} ${Y(0).toFixed(1)} L `+pts.join(" L ")+` L ${X(jrc[jrc.length-1].date).toFixed(1)} ${Y(0).toFixed(1)} Z`,fill:"rgba(34,211,238,.15)",stroke:"none"}));
+    svg.appendChild(el("path",{d:"M "+pts.join(" L "),fill:"none",stroke:"#22d3ee","stroke-width":1.4,"stroke-linejoin":"round"}));
+  }
+  if(sar.length){
+    svg.appendChild(el("path",{d:"M "+sar.map(p=>`${X(p.date).toFixed(1)} ${Y(p.area_km2).toFixed(1)}`).join(" L "),fill:"none",stroke:"#f5a623","stroke-width":1.7,"stroke-linejoin":"round"}));
+  }
+}
+
+function drawSpark(levels, source){
+  const svg=$("spotSpark");svg.innerHTML="";
+  const label=$("sparkLabel");
+  if(!levels||levels.length<2){label.textContent="no validated pool-level record — SWOT LakeSP is the documented path";return;}
+  label.textContent = source==="dem_hypsometric"
+    ? "DEM-hypsometric water level (from optical + SAR area) — full record"
+    : "observed water level (altimetry) — full record";
+  const W=560,H=190,pl=46,pr=8,pt=10,pb=22;
+  const t0=Date.parse(levels[0].date),t1=Date.parse(levels[levels.length-1].date);
+  const vs=levels.map(p=>p.level_m),lo=Math.min(...vs),hi=Math.max(...vs),pad=(hi-lo)*.06||1;
+  const X=d=>pl+(Date.parse(d)-t0)/(t1-t0||1)*(W-pl-pr);
+  const Y=v=>pt+(hi+pad-v)/((hi-lo)+2*pad)*(H-pt-pb);
+  const NS="http://www.w3.org/2000/svg",el=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
+  [lo,hi].forEach(v=>{svg.appendChild(el("line",{x1:pl,y1:Y(v),x2:W-pr,y2:Y(v),stroke:"#122036"}));
+    const t=el("text",{x:4,y:Y(v)+4,fill:"#aab8ca","font-size":"10.5"});t.textContent=v.toFixed(1);svg.appendChild(t);});
+  const d="M "+levels.map(p=>`${X(p.date).toFixed(1)} ${Y(p.level_m).toFixed(1)}`).join(" L ");
+  svg.appendChild(el("path",{d,fill:"none",stroke:"#22d3ee","stroke-width":1.8,"stroke-linejoin":"round"}));
+  const last=levels[levels.length-1];
+  svg.appendChild(el("circle",{cx:X(last.date),cy:Y(last.level_m),r:3.4,fill:"#22d3ee"}));
+  [levels[0],last].forEach(p=>{const t=el("text",{x:X(p.date),y:H-6,fill:"#aab8ca","font-size":"10.5","text-anchor":p===last?"end":"start"});t.textContent=p.date.slice(0,7);svg.appendChild(t);});
+}
+</script>
+</body>
+</html>

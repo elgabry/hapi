@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Spatial GIS &amp; Raster — Hapi</title>
+<link href="/brand.css" rel="stylesheet"/>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet"/>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  :root{--bg:#080c14;--panel:#0e1524;--line:#1c2b45;--cyan:#22d3ee;--ink:#cfe3f5;--muted:#6d829e;--amber:#f5a623;
+        --mono:'DejaVu Sans Mono',ui-monospace,Menlo,Consolas,monospace;}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:13px}
+  header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);
+         background:linear-gradient(90deg,#0b1220,transparent)}
+  header h1{font-size:15px;letter-spacing:2px;margin:0;color:#eaf4ff;text-transform:uppercase;font-weight:600}
+  header h1 span{color:var(--cyan)}
+  nav{display:flex;gap:6px;margin-left:6px}
+  nav a{font-size:11px;letter-spacing:1px;padding:5px 11px;border:1px solid var(--line);border-radius:4px;
+        color:var(--muted);text-decoration:none;text-transform:uppercase}
+  nav a.on{color:#04121f;background:var(--cyan);border-color:var(--cyan);font-weight:700}
+  .body{display:flex;height:calc(100% - 52px)}
+  .left{width:280px;border-right:1px solid var(--line);padding:14px;overflow:auto;background:var(--panel);display:flex;flex-direction:column}
+  .left h2{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin:14px 0 8px}
+  .left h2:first-child{margin-top:0}
+  .lyr{margin-bottom:10px}
+  .lyr label{display:flex;align-items:center;gap:8px;cursor:pointer}
+  .lyr input[type=checkbox]{accent-color:var(--cyan)}
+  .lyr .sw{width:11px;height:11px;border-radius:2px;display:inline-block}
+  .lyr input[type=range]{width:100%;margin-top:5px;accent-color:var(--cyan)}
+  .map{flex:1;position:relative}
+  #map{position:absolute;inset:0}
+  .note{font-size:10px;color:var(--muted);line-height:1.5;margin-top:14px;border-left:2px solid var(--amber);padding:6px 8px;background:#160f04}
+  .maplibregl-popup-content{background:#05233f;color:#dbeeff;border:1px solid var(--cyan);font-family:var(--mono);font-size:12px;border-radius:5px}
+  .maplibregl-popup-content b{color:#eaf4ff}
+  .maplibregl-popup-tip{border-top-color:#05233f}
+  .hotspot-pin{width:18px;height:18px;border-radius:50%;background:#ef4444;border:3px solid #ffe4e6;
+               box-shadow:0 0 0 5px #ef444466,0 0 18px #ef4444;animation:hotspot-pulse 1.6s ease-in-out infinite}
+  @keyframes hotspot-pulse{50%{box-shadow:0 0 0 10px #ef444411,0 0 25px #ef4444}}
+  .badge{font-size:10px;color:var(--muted);margin-top:4px}
+  .brand{margin-top:auto;padding:18px 2px 3px;border-top:1px solid #233450;text-align:center}
+  .brand-project{padding-bottom:8px;margin-bottom:8px;border-bottom:1px solid #233450}
+  .brand-abbr{color:var(--cyan);font-size:19px;font-weight:800;letter-spacing:2px;line-height:1}
+  .brand-full{color:#cfe3f5;font-size:9px;letter-spacing:.55px;line-height:1.35;margin-top:4px;text-transform:uppercase}
+  .brand-kicker{font-size:9px;letter-spacing:1.35px;color:#8da2bd;text-transform:uppercase}
+  .brand-lockup{display:flex;align-items:center;justify-content:center;gap:10px;margin:9px 0 6px}
+  .brand-nriag{width:43px;height:43px;object-fit:contain}
+  .brand-divider{width:1px;height:34px;background:#30435f}
+  .brand-admir{width:128px;height:31px;object-fit:contain;background:#f7fafc;border-radius:4px;padding:3px 5px}
+  .brand-note{font-size:14px;color:var(--cyan);font-weight:700;letter-spacing:1px}
+  .timebar{position:absolute;left:14px;right:14px;bottom:14px;z-index:5;display:flex;align-items:center;gap:10px;
+           background:#0b1220e6;border:1px solid var(--line);border-radius:6px;padding:8px 12px;backdrop-filter:blur(4px)}
+  .timebar button{font-family:var(--mono);font-size:13px;width:30px;height:26px;border-radius:4px;border:1px solid var(--line);
+                  background:var(--panel);color:var(--ink);cursor:pointer}
+  .timebar button:hover{border-color:var(--cyan);color:var(--cyan)}
+  .timebar input[type=range]{flex:1;accent-color:var(--cyan)}
+  .timebar .wlab{font-size:12px;color:var(--cyan);min-width:64px;text-align:center;letter-spacing:1px}
+  .timebar .hint{font-size:10px;color:var(--muted)}
+  .tseries{position:absolute;right:14px;top:14px;z-index:6;width:340px;background:#0b1220f2;border:1px solid var(--cyan);
+           border-radius:6px;padding:10px 12px;display:none}
+  .tseries h3{margin:0 0 2px;font-size:11px;letter-spacing:1px;color:#eaf4ff;text-transform:uppercase}
+  .tseries .sub{font-size:10px;color:var(--muted);margin-bottom:6px}
+  .tseries .latest{font-size:12px;color:var(--ink);margin-bottom:6px}
+  .tseries .latest b{font-size:18px;color:var(--cyan)}
+  .tseries .x{position:absolute;right:8px;top:6px;cursor:pointer;color:var(--muted);font-size:14px}
+  .tseries svg{width:100%;height:120px;display:block}
+  .tseries .axt{font:9px var(--mono);fill:var(--muted)}
+</style>
+</head>
+<body data-product-page="gis">
+<header>
+  <h1>Spatial <span>GIS &amp; Raster</span></h1>
+  <nav>
+    <a href="/">Basin Kinematics</a>
+    <a href="/quantity.html">Water Quantity</a>
+    <a href="/quality.html">Water Quality</a>
+    <a href="/alarms.html">Alarms</a>
+    <a href="/gis.html" class="on">GIS / Raster</a>
+    <a href="/basin_storage.html">Basin Storage</a>
+    <a href="/climate.html">Climate</a>
+    <a href="/northern_lakes.html">Northern Lakes</a>
+  </nav>
+  <span style="flex:1"></span>
+  <span class="badge" id="win"></span>
+</header>
+
+<div class="body">
+  <div class="left">
+    <h2>Vector Assets</h2>
+    <div class="lyr"><label><input type="checkbox" id="v_res" checked><span class="sw" style="background:#22d3ee"></span>Reservoir AOIs (shapefile)</label></div>
+    <div class="lyr"><label><input type="checkbox" id="v_stn" checked><span class="sw" style="background:#f5a623"></span>Altimetry virtual stations</label></div>
+
+    <h2>Calculated Rasters (Sentinel-2 · reservoir AOIs only)</h2>
+    <div class="lyr"><label><input type="checkbox" id="r_water"><span class="sw" style="background:#1e90ff"></span>Water extent (optical mask)</label>
+      <input type="range" min="0" max="100" value="70" id="o_water"></div>
+    <div class="lyr"><label><input type="checkbox" id="r_algae" checked><span class="sw" style="background:linear-gradient(90deg,#2dd4bf,#eab308,#ef4444)"></span>Sediment-screened algae (NDCI)</label>
+      <input type="range" min="0" max="100" value="85" id="o_algae"></div>
+    <div class="lyr"><label><input type="checkbox" id="r_turb"><span class="sw" style="background:#d4a017"></span>Turbidity proxy (red refl.)</label>
+      <input type="range" min="0" max="100" value="70" id="o_turb"></div>
+
+    <div class="note" id="note">Bloom, water and turbidity rasters are clipped to the active basin's reservoir monitoring areas; no Red Sea or other out-of-area water is shown. Click inside a reservoir to sample local NDCI and its deviation from the lake-wide mean.</div>
+    <div class="brand" aria-label="Hapi — African Water Observatory. Developed and operated by NRIAG and ADMiR">
+      <div class="brand-project"><div class="brand-abbr">Hapi</div><div class="brand-full">African Water Observatory</div></div>
+      <div class="brand-kicker">Developed and operated by</div>
+      <div class="brand-lockup">
+        <img class="brand-nriag" src="/assets/NRIAG_header.png" alt="NRIAG"/>
+        <span class="brand-divider" aria-hidden="true"></span>
+        <img class="brand-admir" src="/assets/ADMiR_header.png" alt="ADMiR"/>
+      </div>
+      <div class="brand-note">NRIAG | ADMiR</div>
+    </div>
+  </div>
+  <div class="map">
+    <div id="map"></div>
+    <div class="tseries" id="tseries">
+      <span class="x" id="ts_close">✕</span>
+      <h3 id="ts_title">Point time series</h3>
+      <div class="sub" id="ts_sub"></div>
+      <div class="latest" id="ts_latest"></div>
+      <svg id="ts_chart" viewBox="0 0 340 120" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="timebar" id="timebar" style="display:none">
+      <button id="tb_prev" title="Previous month">◀</button>
+      <button id="tb_play" title="Play / pause animation">▶</button>
+      <button id="tb_next" title="Next month">▶▶</button>
+      <input type="range" id="tb_slider" min="0" max="0" value="0"/>
+      <span class="wlab" id="tb_lab">—</span>
+      <span class="hint">S2 median window · click a point for its full series</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const map=new maplibregl.Map({container:"map",
+  style:"https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+  center:[32.2,19.5],zoom:5.1,attributionControl:true});
+map.addControl(new maplibregl.NavigationControl(),"top-right");
+const focusParams=new URLSearchParams(window.location.search);
+function validFocus(point){
+  const lon=Number(point&&point.longitude),lat=Number(point&&point.latitude);
+  return Number.isFinite(lon)&&Number.isFinite(lat)&&Math.abs(lon)<=180&&Math.abs(lat)<=90
+    ? {lon,lat,label:String(point.label||"Satellite local-anomaly focus"),rank:Number(point.rank)||1,
+       name:focusParams.get("name")||"Reservoir",date:focusParams.get("date")||""}:null;
+}
+function parseHotspotFocuses(){
+  try{
+    const locations=JSON.parse(focusParams.get("hotspots")||"[]");
+    if(Array.isArray(locations))return locations.map(validFocus).filter(Boolean);
+  }catch(e){}
+  const [lon,lat]=(focusParams.get("hotspot")||"").split(",").map(Number);
+  const fallback=Number.isFinite(lon)&&Number.isFinite(lat)
+    ? validFocus({longitude:lon,latitude:lat,label:focusParams.get("label")}) : null;
+  return fallback?[fallback]:[];
+}
+const hotspotFocuses=parseHotspotFocuses();
+function addHotspotFocuses(){
+  if(!hotspotFocuses.length)return;
+  const bounds=new maplibregl.LngLatBounds();
+  for(const focus of hotspotFocuses){
+    const pin=document.createElement("div");pin.className="hotspot-pin";
+    new maplibregl.Marker({element:pin}).setLngLat([focus.lon,focus.lat]).addTo(map);
+    new maplibregl.Popup({offset:18,closeButton:false})
+      .setLngLat([focus.lon,focus.lat])
+      .setText(`${focus.name} — ${focus.label}${focus.date?` · ${focus.date}`:""}`)
+      .addTo(map);
+    bounds.extend([focus.lon,focus.lat]);
+  }
+  if(hotspotFocuses.length===1)map.flyTo({center:bounds.getCenter(),zoom:11,essential:true});
+  else map.fitBounds(bounds,{padding:90,maxZoom:11,duration:900,essential:true});
+}
+const RMAP={r_water:"water",r_algae:"algae",r_turb:"turbidity"};
+const OPAC={water:"o_water",algae:"o_algae",turbidity:"o_turb"};
+let WINDOWS=[], curWin=null, rasterReady=false, playTimer=null;
+const HALAIB_DISPUTED_NAMES=["مصر-مثلثحلايب","السودان-مثلثحلايب"];
+function suppressHalaibTriangle(m){
+  for(const id of ["boundary_country_outline","boundary_country_inner"]){
+    const layer=m.getLayer(id);
+    if(layer){m.setFilter(id,["all",layer.filter,["!in","disputed_name",...HALAIB_DISPUTED_NAMES]]);}
+  }
+}
+function addEgyptianPositionBoundary(m){
+  suppressHalaibTriangle(m);
+  m.addSource("egypt-sudan-22n",{type:"geojson",data:"/gis/egypt_sudan_boundary_22n.geojson"});
+  m.addLayer({id:"egypt-sudan-22n",type:"line",source:"egypt-sudan-22n",
+    paint:{"line-color":"#606060","line-width":["interpolate",["linear"],["zoom"],3,1,6,1.5]}});
+}
+
+// (re)load the S2 raster tiles for one monthly window; first call adds layers, later calls swap tiles
+async function applyTiles(win){
+  curWin=win;
+  document.getElementById("win").textContent="S2 "+win.start+" – "+win.end;
+  document.getElementById("tb_lab").textContent=win.label;
+  let t;
+  try{ t=await fetch(`/api/v1/gis/tiles?start=${win.start}&end=${win.end}`).then(r=>{if(!r.ok)throw 0;return r.json();}); }
+  catch(e){ document.getElementById("note").innerHTML='<b style="color:#f5a623">Raster layers need the API + Earth Engine</b> — vector layers shown.'; return; }
+  for(const [id,key] of Object.entries(RMAP)){
+    const url=t.layers[key];
+    if(!rasterReady){
+      map.addSource("s_"+key,{type:"raster",tiles:[url],tileSize:256});
+      map.addLayer({id:"l_"+key,type:"raster",source:"s_"+key,
+        layout:{visibility:document.getElementById(id).checked?"visible":"none"},
+        paint:{"raster-opacity":+document.getElementById(OPAC[key]).value/100}},"res-line");
+    } else if(map.getSource("s_"+key)){
+      map.getSource("s_"+key).setTiles([url]);
+    }
+  }
+  rasterReady=true;
+}
+
+function stepWin(d){
+  const sl=document.getElementById("tb_slider");
+  let v=Math.max(0,Math.min(WINDOWS.length-1,+sl.value+d));
+  sl.value=v; applyTiles(WINDOWS[v]);
+}
+function stopPlay(){ if(playTimer){clearInterval(playTimer);playTimer=null;document.getElementById("tb_play").textContent="▶";} }
+function togglePlay(){
+  if(playTimer){stopPlay();return;}
+  document.getElementById("tb_play").textContent="⏸";
+  playTimer=setInterval(()=>{
+    const sl=document.getElementById("tb_slider");
+    let v=(+sl.value+1)>WINDOWS.length-1?0:+sl.value+1;
+    sl.value=v; applyTiles(WINDOWS[v]);
+  },2600);
+}
+
+map.on("load",async()=>{
+  addEgyptianPositionBoundary(map);
+  addHotspotFocuses();
+  // vector layers — registry-driven so ANY active basin (Nile, Rufiji, ...)
+  // shows exactly its own reservoirs, always current (no stale static geojson).
+  let aois={type:"FeatureCollection",features:[]};
+  try{ aois=await fetch("/api/v1/gis/reservoir-aois").then(r=>r.json()); }catch(e){}
+  map.addSource("res",{type:"geojson",data:aois});
+  map.addLayer({id:"res-line",type:"line",source:"res",paint:{"line-color":"#22d3ee","line-width":1.6}});
+  map.addLayer({id:"res-fill",type:"fill",source:"res",paint:{"fill-color":"#22d3ee","fill-opacity":0.05}});
+  // centre the canvas on the active basin's reservoirs (unless a hotspot focus
+  // already flew the camera).
+  if(!hotspotFocuses.length && aois.features.length){
+    const b=new maplibregl.LngLatBounds();
+    aois.features.forEach(f=>f.geometry.coordinates[0].forEach(c=>b.extend(c)));
+    map.fitBounds(b,{padding:70,maxZoom:8,duration:0});
+  }
+  map.addSource("stn",{type:"geojson",data:"/api/v1/gis/stations"});
+  map.addLayer({id:"stn-pt",type:"circle",source:"stn",
+    paint:{"circle-radius":4,"circle-color":"#f5a623","circle-stroke-color":"#1a1204","circle-stroke-width":1}});
+
+  // time slider over monthly S2 windows, then load the latest window
+  try{
+    const w=await fetch("/api/v1/gis/windows").then(r=>r.json());
+    WINDOWS=w.windows;
+    const sl=document.getElementById("tb_slider");
+    sl.max=WINDOWS.length-1; sl.value=WINDOWS.length-1;
+    document.getElementById("timebar").style.display="flex";
+    sl.oninput=()=>{stopPlay();applyTiles(WINDOWS[+sl.value]);};
+    document.getElementById("tb_prev").onclick=()=>{stopPlay();stepWin(-1);};
+    document.getElementById("tb_next").onclick=()=>{stopPlay();stepWin(1);};
+    document.getElementById("tb_play").onclick=togglePlay;
+    await applyTiles(WINDOWS[WINDOWS.length-1]);
+  }catch(e){
+    await applyTiles({start:"2024-09-01",end:"2024-11-01",label:"2024-10"});
+  }
+});
+
+// toggles
+function bindVis(cb,layer){document.getElementById(cb).onchange=e=>{
+  (layer==="res"?["res-line","res-fill"]:layer==="stn"?["stn-pt"]:["l_"+RMAP[cb]]).forEach(L=>{
+    if(map.getLayer(L))map.setLayoutProperty(L,"visibility",e.target.checked?"visible":"none");});};}
+bindVis("v_res","res"); bindVis("v_stn","stn");
+["r_water","r_algae","r_turb"].forEach(cb=>bindVis(cb,cb));
+[["o_water","water"],["o_algae","algae"],["o_turb","turbidity"]].forEach(([slid,key])=>{
+  document.getElementById(slid).oninput=e=>{if(map.getLayer("l_"+key))map.setPaintProperty("l_"+key,"raster-opacity",+e.target.value/100);};});
+
+// ---- point time-series panel ----
+const NS="http://www.w3.org/2000/svg";
+function mk(t,a){const el=document.createElementNS(NS,t);for(const k in a)el.setAttribute(k,a[k]);return el;}
+document.getElementById("ts_close").onclick=()=>document.getElementById("tseries").style.display="none";
+
+function drawSeries(pts){
+  const svg=document.getElementById("ts_chart"); svg.innerHTML="";
+  const vals=pts.map(p=>p.ndci).filter(v=>v!=null);
+  if(!vals.length)return;
+  const W=340,H=120,pL=34,pR=8,pT=8,pB=18,n=pts.length;
+  let ymin=Math.min(...vals,0),ymax=Math.max(...vals,0.1);const pad=(ymax-ymin)*0.1||0.05;ymin-=pad;ymax+=pad;
+  const px=i=>pL+(n<=1?0:i/(n-1))*(W-pL-pR), py=v=>pT+(ymax-v)/(ymax-ymin)*(H-pT-pB);
+  for(let i=0;i<=2;i++){const v=ymin+(ymax-ymin)*i/2,y=py(v);
+    svg.appendChild(mk("line",{x1:pL,y1:y,x2:W-pR,y2:y,stroke:"#122036","stroke-width":1}));
+    const t=mk("text",{x:pL-4,y:y+3,class:"axt","text-anchor":"end"});t.textContent=v.toFixed(2);svg.appendChild(t);}
+  let d="";pts.forEach((p,i)=>{if(p.ndci==null)return;const X=px(i),Y=py(p.ndci);d+=(d?"L":"M")+X+" "+Y+" ";});
+  svg.appendChild(mk("path",{d,fill:"none",stroke:"#22d3ee","stroke-width":1.6}));
+  pts.forEach((p,i)=>{if(p.ndci==null)return;const c=p.ndci>0.1?"#ef4444":p.ndci>0.02?"#eab308":"#2dd4bf";
+    svg.appendChild(mk("circle",{cx:px(i),cy:py(p.ndci),r:2,fill:c}));});
+  [0,n-1].forEach(i=>{const t=mk("text",{x:px(i),y:H-6,class:"axt","text-anchor":i?"end":"start"});t.textContent=pts[i].label;svg.appendChild(t);});
+}
+
+async function loadPointSeries(lon,lat){
+  const panel=document.getElementById("tseries");panel.style.display="block";
+  document.getElementById("ts_title").textContent="Point time series";
+  document.getElementById("ts_sub").textContent=`${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E · loading Sentinel-2 series…`;
+  document.getElementById("ts_latest").textContent="";document.getElementById("ts_chart").innerHTML="";
+  try{
+    const d=await fetch(`/api/v1/gis/point-series?lon=${lon.toFixed(5)}&lat=${lat.toFixed(5)}`).then(r=>{if(!r.ok)throw 0;return r.json();});
+    document.getElementById("ts_title").textContent=(d.reservoir||"Point")+" — NDCI series";
+    document.getElementById("ts_sub").textContent=`${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E · ${d.n} monthly obs · Sentinel-2`;
+    if(d.latest){document.getElementById("ts_latest").innerHTML=
+      `latest NDCI <b>${d.latest.ndci}</b> <span style="color:#6d829e">@ ${d.latest.label}</span>`+
+      ` · turbidity(red) ${d.latest.red??'—'}`;}
+    else{document.getElementById("ts_latest").textContent="no clear S2 observations at this pixel";}
+    drawSeries(d.series);
+  }catch(e){document.getElementById("ts_sub").textContent="series unavailable (API / Earth Engine)";}
+}
+
+// click-to-sample (current window) + full point series
+map.on("click",async e=>{
+  const {lng,lat}=e.lngLat;
+  const win=curWin||{start:"2024-09-01",end:"2024-11-01"};
+  const p=new maplibregl.Popup().setLngLat(e.lngLat).setHTML("sampling…").addTo(map);
+  let inRes=false;
+  try{
+    const s=await fetch(`/api/v1/gis/sample?lon=${lng.toFixed(5)}&lat=${lat.toFixed(5)}&start=${win.start}&end=${win.end}`).then(r=>r.json());
+    if(!s.reservoir){p.setHTML(`<b>Outside reservoir AOIs</b><br>${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E`);}
+    else{
+      inRes=true;
+      const dev=s.deviation_ndci;
+      const devTxt=dev==null?"—":`<b style="color:${dev>0.05?'#ef4444':dev>0?'#eab308':'#2dd4bf'}">${dev>0?'+':''}${dev}</b>`;
+      p.setHTML(`<b>${s.reservoir}</b> · ${win.label||win.start}<br>${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E`+
+        `<br>local NDCI: <b>${s.local_ndci??'—'}</b>`+
+        `<br>lake-wide mean: ${s.lake_wide_mean_ndci??'—'}`+
+        `<br>deviation: ${devTxt}`+
+        `<br>turbidity (red): ${s.local_turbidity_red??'—'}`+
+        (s.in_water?'':'<br><span style="color:#f5a623">(not classified as water)</span>'));
+    }
+  }catch(err){p.setHTML('<b style="color:#f5a623">Sample failed</b> (API/EE)');}
+  if(inRes)loadPointSeries(lng,lat);
+});
+</script>
+<script src="/product-dates.js?v=1"></script>
+<script src="/platform-brand.js?v=1"></script>
+</body>
+</html>

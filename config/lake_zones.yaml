@@ -1,0 +1,34 @@
+version: 1
+lakes:
+  manzala:
+    status: WHOLE_LAKE_ONLY
+    geometry_source: null
+    geometry_version: null
+    geometry_path: null
+    zones: []
+    whole_lake:
+      zone_id: WHOLE_LAKE
+      status: ENABLED_FROM_PROVISIONAL_MONITORING_BOUNDARY
+    neutral_tessellation:
+      status: DISABLED
+    named_zones:
+      status: PENDING_EXTERNAL_APPROVAL
+    drain_outlet_module:
+      status: SCHEMA_READY_DATA_PENDING
+    required_zone_types:
+      - whole_lake
+      - western_sector
+      - central_sector
+      - eastern_sector
+      - southern_drain_influence
+      - northern_mediterranean_exchange
+      - drain_entry
+      - sea_outlet
+      - restoration_sector
+      - vegetation_dominated
+      - open_water_core
+      - shoreline_buffer
+    note: >-
+      Whole-lake metrics use the versioned provisional monitoring boundary.
+      Named zones, drains, outlets, and restoration sectors remain disabled;
+      literature descriptions are not converted into invented polygons.

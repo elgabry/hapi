@@ -1,0 +1,28 @@
+version: "nasser_hypsometry_v2_bathymetric"
+built_utc: "2026-07-09T15:46:25.928051+00:00"
+git_commit: "547e7a1"
+method: "DEM-style hypsometry from 500 m bathymetric bed-grids (area=count(bed<=H)*cell; volume=sum(H-bed)*cell)"
+source_grids:
+  dir: "/home/elgabry/software/GERD2/calibration/nasser/bathy_grids"
+  grid_1963.npy:
+    sha256_16: "6f1f2a37d11b8905"
+    epoch: "pre-impoundment"
+  grid_2013.npy:
+    sha256_16: "f0828c084714fb8e"
+    epoch: "post-50yr survey"
+  crs: "EPSG:32636"
+  grid_res_m: 500
+  provenance: "Nile Research Institute contour surveys -> NRI bathymetry pipeline"
+primary_curve: "2013 (current bathymetry) = area_km2_2013 / volume_km3_2013"
+cross_validation_vs_v1:
+  - {"level_m": 172, "area_v1_km2": 4423, "area_bathy2013_km2": 3807, "ratio_bathy_over_v1": 0.861}
+  - {"level_m": 175, "area_v1_km2": 4830, "area_bathy2013_km2": 4565, "ratio_bathy_over_v1": 0.945}
+  - {"level_m": 178, "area_v1_km2": 5533, "area_bathy2013_km2": 5649, "ratio_bathy_over_v1": 1.021}
+  - {"level_m": 181, "area_v1_km2": 6431, "area_bathy2013_km2": 7698, "ratio_bathy_over_v1": 1.197}
+known_biases:
+  volume: "lower bound; deep thalweg under lowest contour is flattened (V(183)~140 vs gross ~162.0 km3)"
+  area: "over-counts above ~180 m (marginal land cells in interpolation mask)"
+sedimentation:
+  storage_loss_at_175m_km3: 25.88
+  area_loss_at_175m_km2: 714.2
+  note: "1963 grid has its own footprint/interpolation uncertainty; treat absolute loss as indicative, spatial pattern (isopach) as robust"

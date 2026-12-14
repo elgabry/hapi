@@ -1,0 +1,40 @@
+# Hapi -- Senegal Basin: the senegal deployment of the INWO observatory
+# engine. Selected via INWO_RESERVOIRS; database via INWO_DB=data/inwo_senegal.sqlite.
+# bbox = [lon_min, lat_min, lon_max, lat_max] (EPSG:4326).
+#
+# Every asset here ships at status 'observed': the DAHITI satellite water
+# level is real and ingested, fsl_m is the OBSERVED altimetry ceiling (DAHITI
+# frame; design FSL / datum audit pending), and gross_capacity_km3 is a
+# documented design value or null. Storage curves, water quality and SAR area
+# for these basins are documented follow-ups (no fabricated data).
+
+quantity_comparisons:
+  minimum_valid_years_for_five_year_average: 3
+  default_seasonal_year_count: 6
+
+reservoirs:
+
+  MANANTALI:
+    dag_label: Manantali
+    display_name: Manantali Reservoir (Manantali Dam, Bafing River)
+    country: Mali
+    river: Bafing River
+    status: observed                                # DAHITI altimetry water level ingested; curve/quality/SAR are follow-ups
+    bbox: [-10.55, 13.05, -10.1, 13.45]  # approximate AOI -- refine on ingestion
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 208.31                              # OBSERVED altimetry ceiling 2018-12-11..2026-08-19 (DAHITI frame); design FSL/datum pending
+      dead_m: null
+      gross_capacity_km3: 11.3                 # design gross (Manantali Dam, 11.3 km3 at 208 m)
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: null
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 38630, role: assimilation}   # 89 pts 2018-12-11..2026-08-19; level 194.09..208.31 m (verified)
+    quality:
+      ndci_bloom: 0.1
+      local_hotspot_alert_area_km2: 1.0
+      turbidity_screen: true
+      note: Multipurpose dam reservoir on the Bafing (Senegal River headwater tributary) in Mali; DAHITI altimetry level record exists but no calibrated storage curve yet, and it is the only asset in this basin so no in-list downstream member.
+

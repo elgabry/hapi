@@ -1,0 +1,23 @@
+version: "nasser_hypsometry_v3_fused"
+built_utc: "2026-07-09T16:32:56.801031+00:00"
+git_commit: "99d93d6"
+supersedes: "v1 (altimetry) and v2 (bathymetry) as the operational curve"
+method: "area = v1 (observed, 172.7-181.7 m) + v2 bathymetry x join-ratio below (c=1.127) + v1-slope extension above; volume FSL-anchored"
+inputs:
+  v1: "hypsometry_v1.csv"
+  v2: "hypsometry_v2_bathymetric.csv (2013)"
+deep_area_correction_c: 1.127
+validation_vs_published:
+  147:
+    v3_km3: 45.4
+    published_km3: 31.6
+  175:
+    v3_km3: 122.0
+    published_km3: 121.6
+  182:
+    v3_km3: 162.0
+    published_km3: 162.0
+reliability:
+  operational_band_m: [165, 182]
+  best_match: "V(175 m) within ~0.3% of published live storage"
+  caveat: "dead-storage zone (<~160 m) rests on bathymetric area only; V(147)~45 vs 1960s design 31.6 km3 -- differences reflect deep-area uncertainty, 50 yr sedimentation, and datum/definition of the design figure"

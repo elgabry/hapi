@@ -1,0 +1,69 @@
+# INWO Nile Basin Observatory - dependencies
+
+# Google Earth Engine
+earthengine-api>=0.1.370
+geemap>=0.30.0
+google-api-python-client>=2.193.0
+google-auth>=2.47.0
+google-auth-oauthlib>=1.3.0
+google-auth-httplib2>=0.3.0
+
+# Data processing
+pandas>=2.0.0
+numpy>=1.24.0
+scipy>=1.10.0
+
+# Geospatial (build_observatory_db.py: AOI geometry + GeoJSON/shapefile export)
+geopandas>=0.14.0
+shapely>=2.0.0
+mercantile>=1.2.1
+# Must match the host libgdal ABI; required by river-recession geometry tools.
+GDAL>=3.6.0
+
+# Visualization
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# HTTP requests (for DAHITI API)
+requests>=2.28.0
+
+# Date handling
+python-dateutil>=2.8.0
+
+# Progress bars
+tqdm>=4.65.0
+
+# Configuration
+pyyaml>=6.0
+
+# Altimetry ingest (ICESat-2 via NASA Harmony / Earthdata)
+h5py>=3.10.0
+harmony-py>=0.4.0
+earthaccess>=0.9.0
+
+# Dashboard (streamlit run app.py)
+streamlit>=1.50.0
+plotly>=5.20.0
+
+# Dashboard runtime: uvicorn core.api.app:app
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+sqlmodel>=0.0.22
+
+# Geo/raster stack for upcoming GRACE/climate milestones (gridded ingestion;
+# not yet used by the engine or observatory build)
+xarray>=2024.1.0
+rioxarray>=0.15.0
+rasterio>=1.3.9
+netCDF4>=1.6.5
+zarr>=2.17.0
+# NOTE: STAC is hand-rolled "STAC-lite" JSON per docs/design/INWO-M0-foundation.md;
+# add a pystac dependency only if/when a real STAC library is needed (M4+).
+
+# Tests
+pytest>=8.0.0
+httpx>=0.27.0
+ruff>=0.6.0
+
+# Optional: Jupyter notebook support
+ipywidgets>=8.0.0
