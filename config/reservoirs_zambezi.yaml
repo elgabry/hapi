@@ -15,6 +15,7 @@ quantity_comparisons:
 reservoirs:
 
   CHIUTA:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Lake Chiuta
     display_name: Lake Chiuta (Malawi-Mozambique border)
     country: Malawi
@@ -39,6 +40,7 @@ reservoirs:
       note: Closed/semi-closed border lake near Lake Chilwa with no through-flow into the Zambezi cascade (intermittent spill toward the Lujenda/Rovuma); hydrologically detached, altimetry level only.
 
   MALAWI:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Lake Malawi
     display_name: Lake Malawi / Nyasa (Shire River headwater lake)
     country: Malawi
@@ -64,6 +66,7 @@ reservoirs:
       note: Very large trans-boundary rift lake draining south via the Shire River to Lake Malombe; natural lake with altimetry level only, no storage curve.
 
   MALOMBE:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Lake Malombe
     display_name: Lake Malombe (upper Shire River)
     country: Malawi

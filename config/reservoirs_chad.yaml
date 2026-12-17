@@ -15,6 +15,7 @@ quantity_comparisons:
 reservoirs:
 
   CHAD:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Lake Chad
     display_name: Lake Chad
     country: Cameroon

@@ -39,6 +39,7 @@ reservoirs:
       note: Hydroelectric reservoir on the upper Lualaba (Nzilo/Delcommune Dam, DRC) whose outflow enters the Upemba depression ~40 km downstream; no documented gross storage value found, so capacity is null; altimetry level only.
 
   TUMBA:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Tumba
     display_name: Lake Tumba
     country: Democratic Republic of the Congo
@@ -63,6 +64,7 @@ reservoirs:
       note: Shallow cuvette lake (DRC) connected to the main Congo River via the Irebu channel; altimetry level only, no downstream member in this list.
 
   MAI_NDOMBE:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Mai-Ndombe
     display_name: Lake Mai-Ndombe
     country: Democratic Republic of the Congo
@@ -87,6 +89,7 @@ reservoirs:
       note: Large seasonally fluctuating cuvette lake (DRC) draining via the Fimi/Lukenie to the Kasai; altimetry level only, no downstream member in this list.
 
   UPEMBA:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Upemba
     display_name: Lake Upemba
     country: Democratic Republic of the Congo
@@ -111,6 +114,7 @@ reservoirs:
       note: Lualaba floodplain lake in the DRC Kamalondo/Upemba depression; altimetry level only, no downstream member in this list (Congo continues below the depression).
 
   BANGWEULU:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Bangweulu
     display_name: Lake Bangweulu
     country: Zambia
@@ -135,6 +139,7 @@ reservoirs:
       note: Shallow Zambian lake-and-swamp complex drained by the Luapula into Lake Mweru; altimetry level only and extensive wetland makes a single virtual station only a partial gauge.
 
   MWERU:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Mweru
     display_name: Lake Mweru
     country: Zambia
@@ -159,6 +164,7 @@ reservoirs:
       note: Trans-boundary lake (DRC/Zambia) fed by the Luapula and drained by the Luvua to the Lualaba/Congo; altimetry level only, no downstream member in this list.
 
   EDWARD:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Edward
     display_name: Lake Edward
     country: Democratic Republic of the Congo
@@ -183,6 +189,7 @@ reservoirs:
       note: Albertine rift lake (DRC/Uganda) that drains NORTH via the Semliki into Lake Albert and thence the Nile, so it exits the Congo basin -- terminal in this list; altimetry level only.
 
   KIVU:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Kivu
     display_name: Lake Kivu
     country: Rwanda
@@ -207,6 +214,7 @@ reservoirs:
       note: Rift lake on the Rwanda/DRC border draining south via the Ruzizi into Lake Tanganyika; altimetry level only, no storage curve yet.
 
   TANGANYIKA:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Tanganyika
     display_name: Lake Tanganyika
     country: Tanzania

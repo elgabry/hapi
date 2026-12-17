@@ -15,6 +15,7 @@ quantity_comparisons:
 reservoirs:
 
   KYOGA:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Kyoga
     display_name: Lake Kyoga
     country: Uganda
@@ -40,6 +41,7 @@ reservoirs:
       note: Shallow Ugandan lake on the Victoria Nile between Lakes Victoria and Albert (via Murchison Falls); altimetry level only, no storage curve yet.
 
   ALBERT:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Albert
     display_name: Lake Albert
     country: Democratic Republic of the Congo
@@ -162,6 +164,7 @@ reservoirs:
       note: Large Omo-River hydropower reservoir upstream of Lake Turkana; documented gross ~14.7 km3 but DAHITI record ends 2020 and no local hypsometry curve yet.
 
   BARINGO:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Baringo
     display_name: Lake Baringo
     country: Kenya
@@ -186,6 +189,7 @@ reservoirs:
       note: Freshwater Kenyan rift lake in a closed basin with no visible outlet (presumed subsurface outflow); altimetry level only, no storage curve yet.
 
   NAIVASHA:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Naivasha
     display_name: Lake Naivasha
     country: Kenya
@@ -210,6 +214,7 @@ reservoirs:
       note: Freshwater Kenyan rift lake in a closed basin with no surface outlet (thought to drain by subsurface seepage); altimetry level only, no storage curve yet.
 
   ZIWAY:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Ziway
     display_name: Lake Ziway
     country: Ethiopia
@@ -234,6 +239,7 @@ reservoirs:
       note: Fed by the Meki and Katar and draining via the Bulbula toward Lake Abijata within the closed Ziway-Shalla rift basin (no listed downstream member); altimetry level only.
 
   ABAYA:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Abaya
     display_name: Lake Abaya
     country: Ethiopia
@@ -258,6 +264,7 @@ reservoirs:
       note: Largest of the Ethiopian rift lakes, overflows south via the Kulfo River into Lake Chamo only at high stage; altimetry level only, no storage curve yet.
 
   CHAMO:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Chamo
     display_name: Lake Chamo
     country: Ethiopia
@@ -282,6 +289,7 @@ reservoirs:
       note: Southern lake of the Abaya-Chamo basin, effectively terminal (only rarely spills to the Sagan/Segen); DAHITI record ends 2016, altimetry level only.
 
   TURKANA:
+    waterbody_class: natural_lake   # natural lake (no dam) -> stand-based alarms, not reservoir spill
     dag_label: Turkana
     display_name: Lake Turkana
     country: Kenya
