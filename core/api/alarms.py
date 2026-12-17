@@ -59,6 +59,18 @@ def _conn():
     return c
 
 
+def _pct(vals, p):
+    """Linear-interpolated percentile of a list (no numpy dependency)."""
+    s = sorted(vals)
+    if not s:
+        return float("nan")
+    k = (len(s) - 1) * p / 100.0
+    f = int(k)
+    if f + 1 >= len(s):
+        return s[-1]
+    return s[f] + (s[f + 1] - s[f]) * (k - f)
+
+
 def _evaluate(rid, meta, c):
     out = []
     name = meta.get("display_name", rid)
@@ -70,17 +82,41 @@ def _evaluate(rid, meta, c):
         def A(cat, sev, code, msg, val): out.append(Alarm(asset_id=rid, asset_name=name, category=cat,
             severity=sev, code=code, message=msg, value=val, observed_at=ts))
         # --- hydraulic (operating levels) ---
-        if fsl and elev >= fsl:
-            A("hydraulic", "critical", "ABOVE_FSL", "Water level at/above Full Supply Level — spill / flood-control action",
-              f"{elev:.1f} m ≥ FSL {fsl:.0f} m")
-        elif pf >= 98:
-            A("hydraulic", "critical", "NEAR_FULL", "At/near full supply — spill risk", f"{pf:.0f}% full")
-        elif pf >= 92:
-            A("hydraulic", "warning", "HIGH_STAGE", "High stage — approaching full supply", f"{pf:.0f}% full")
-        if pf <= 12:
-            A("hydraulic", "critical", "NEAR_DEAD", "Approaching dead storage — supply risk", f"{pf:.0f}% full")
-        elif pf <= 25:
-            A("hydraulic", "warning", "LOW_STAGE", "Low stage", f"{pf:.0f}% full")
+        # A waterbody is a dammed RESERVOIR (Full Supply Level, spillway -> "spill"
+        # rules) or a NATURAL LAKE/wetland (no dam; high/low *stand* relative to its
+        # own observed range -> shoreline-flood / drought, never "spill"). Default is
+        # reservoir, so untagged assets keep the operating-level rules.
+        wclass = (meta.get("waterbody_class") or "reservoir").strip().lower()
+        if wclass in ("natural_lake", "lake", "wetland"):
+            hist = [r[0] for r in c.execute(
+                "SELECT fused_elevation_masl FROM reservoir_kinematics "
+                "WHERE asset_id=? AND fused_elevation_masl IS NOT NULL", [rid])]
+            if len(hist) >= 24:
+                p5, p95, lo, hi = _pct(hist, 5), _pct(hist, 95), min(hist), max(hist)
+                if elev >= hi:
+                    A("hydraulic", "warning", "RECORD_HIGH_STAND",
+                      "At the highest lake level in the observed record — shoreline-flood risk",
+                      f"{elev:.2f} m (record high; p95 {p95:.2f} m)")
+                elif elev >= p95:
+                    A("hydraulic", "warning", "HIGH_STAND",
+                      "High lake stand (top 5% of the observed record) — elevated shoreline-flood risk",
+                      f"{elev:.2f} m (≥ p95 {p95:.2f} m)")
+                if elev <= p5:
+                    A("hydraulic", "warning", "LOW_STAND",
+                      "Low lake stand (bottom 5% of the observed record) — drought / low water",
+                      f"{elev:.2f} m (≤ p5 {p5:.2f} m)")
+        else:
+            if fsl and elev >= fsl:
+                A("hydraulic", "critical", "ABOVE_FSL", "Water level at/above Full Supply Level — spill / flood-control action",
+                  f"{elev:.1f} m ≥ FSL {fsl:.0f} m")
+            elif pf >= 98:
+                A("hydraulic", "critical", "NEAR_FULL", "At/near full supply — spill risk", f"{pf:.0f}% full")
+            elif pf >= 92:
+                A("hydraulic", "warning", "HIGH_STAGE", "High stage — approaching full supply", f"{pf:.0f}% full")
+            if pf <= 12:
+                A("hydraulic", "critical", "NEAR_DEAD", "Approaching dead storage — supply risk", f"{pf:.0f}% full")
+            elif pf <= 25:
+                A("hydraulic", "warning", "LOW_STAGE", "Low stage", f"{pf:.0f}% full")
         # Rapid observed monthly volume change vs capacity.  Do not display an
         # equivalent m3/s rate: satellite storage differences do not identify a
         # measured release or inflow.
@@ -97,7 +133,10 @@ def _evaluate(rid, meta, c):
                   f"Rapid {d} — {abs(dV)/cap*100:.0f}% of capacity in the last month",
                   f"{dV:+.2f} km³ since the previous monthly observation")
         if not out or all(a.category != "hydraulic" for a in out):
-            A("hydraulic", "ok", "NOMINAL", "Within normal operating band", f"{pf:.0f}% full")
+            if wclass in ("natural_lake", "lake", "wetland"):
+                A("hydraulic", "ok", "NOMINAL", "Within normal lake-level range", f"{elev:.2f} m")
+            else:
+                A("hydraulic", "ok", "NOMINAL", "Within normal operating band", f"{pf:.0f}% full")
 
     # --- water quality ---
     wq = c.execute("SELECT date, turbid_frac, bloom_scr_frac, bloom_frac, "

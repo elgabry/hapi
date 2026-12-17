@@ -1,0 +1,434 @@
+# INWO reservoir registry -- single source of truth for AOIs, altimetry mappings,
+# hypsometry curves, and quality config. Consumed by scripts/build_observatory_db.py
+# (which currently hard-codes RESERVOIRS -- migrate it to read this file) and by the
+# Phase 3 FastAPI backend. bbox = [lon_min, lat_min, lon_max, lat_max] (EPSG:4326).
+#
+# Status legend: complete = quantity+quality ingested; scaffolded = AOI+altimetry
+# defined, pipeline pending; approximate AOI = bbox to be refined by first ingestion.
+
+# Dashboard-only reference rules. These configure read-only comparisons over
+# reservoir_kinematics; they do not change or backfill scientific observations.
+quantity_comparisons:
+  minimum_valid_years_for_five_year_average: 3
+  default_seasonal_year_count: 6
+
+reservoirs:
+
+  GERD:
+    dag_label: GERD
+    dag_slot: 1
+    display_name: Grand Ethiopian Renaissance Dam
+    country: Ethiopia
+    river: Blue Nile
+    status: complete
+    bbox: [34.60, 10.10, 35.60, 11.45]
+    # GERD filled 2020-2023, beyond the JRC GSW v1.4 record (<=2021): the SAR
+    # water prior needs room for the post-2021 pool. Highland canyon -> no
+    # desert-sand false-water risk from the dilation.
+    sar_water_prior_dilation_km: 5.0
+    hypsometry:
+      fsl_m: 640.0
+      dead_m: 590.0
+      gross_capacity_km3: 74.0
+      design_full_supply_area_km2: 1874.0
+      dead_storage_km3: 14.0
+      min_operating_level_masl: 590.0
+      curve_version: gerd_hypsometry_v6_fused      # observed x DAHITI + SRTM DEM, FSL-anchored
+      area_level_fallback:
+        enabled: true
+        policy: direct_altimetry_first_then_calibrated_area_no_extrapolation
+        sources:
+          - type: gerd_multisensor_monitoring
+            database: data/gerd_monitoring.db
+            fusion_method: minimum
+            storage_curve: calibrated
+            source_curve_version: v6
+          - type: sentinel1_cross_calibrated_area
+            minimum_calibration_pairs: 24
+            maximum_calibration_rmse_m: 3.0
+            relative_area_uncertainty: 0.05
+            minimum_level_uncertainty_m: 0.5
+    routing:
+      downstream_asset_id: ROSEIRES               # DAG edge (both modeled)
+      river_distance_km: 112.0
+      nominal_lag_hours: 18.0                       # physical prior; NOT resolvable from monthly altimetry
+      modeled_downstream: true
+    altimetry:
+      dahiti: {id: 27208, role: primary}
+    comparison_reference:
+      method: same_month_since_reference_date
+      reference_event: completion_of_fourth_and_final_filling
+      event_date: "2023-09-10"
+      # The analytical period begins with the first complete calendar month
+      # after the announced filling milestone; September is a transition month.
+      reference_start_date: "2023-10-01"
+      reference_interpretation: post_filling_operational_baseline
+      reference_label:
+        en: Average for the same month since completion of the fourth and final filling
+        ar: متوسط الشهر نفسه منذ اكتمال الملء الرابع والأخير
+      reference_helper_text:
+        en: The GERD comparison represents the average observed value for the same calendar month during the post-filling period. The current year is excluded.
+        ar: تمثل مقارنة سد النهضة متوسط القيمة المرصودة للشهر نفسه خلال فترة ما بعد اكتمال الملء الرابع والأخير، مع استبعاد العام الحالي.
+      minimum_reference_observations: 2
+    quality:
+      ndci_bloom: 0.10
+      local_hotspot_alert_area_km2: 1.0            # report ≥1 km² intense screened hotspot; avoids isolated 100 m pixels
+      turbidity_screen: true                        # Blue Nile sediment -> screen bloom (red>0.08 or red>green)
+      note: bloom_scr_frac corrects sediment false positives (validated; raw 0.36 -> screened 0.04)
+
+  TANA:
+    waterbody_class: natural_lake   # natural lake (no dam/spillway) -> high/low-STAND alarms vs its own range, not reservoir "spill"
+    dag_label: Lake Tana
+    dag_slot: 0
+    dag_display: source_card                     # ~1,787 masl, far above the basin axis
+    display_name: Lake Tana (Blue Nile source, Chara Chara weir)
+    country: Ethiopia
+    river: Blue Nile
+    status: complete                                # quantity (v1 curve, 2026-08-30) + quality + SAR ingested
+    bbox: [36.90, 11.55, 37.70, 12.35]              # ~3,050 km2 lake; approximate AOI, refine from first S2 water mask
+    sar_water_prior_dilation_km: 0.0                # natural lake, fully inside the JRC GSW record -> strict max-extent prior
+    hypsometry:
+      fsl_m: 1787.0                                 # Chara Chara weir max supply level (approx; regulated since ~1996)
+      dead_m: 1784.0                                # weir min operating level (approx)
+      gross_capacity_km3: 9.1                        # regulated LIVE storage 1784-1787 m (approx; total lake vol ~28 km3)
+      dead_storage_km3: null
+      min_operating_level_masl: 1784.0
+      # Shallow-shore natural lake: REAL area-level signal across the weir band
+      # (unlike Victoria), so the area fallbacks are scientifically valid here.
+      curve_version: tana_hypsometry_v1             # JRC x DAHITI 110; 184 pairs 1992-2021, A(H) R2=0.981 (built 2026-08-30)
+      area_level_fallback:
+        enabled: true
+        policy: direct_altimetry_first_then_calibrated_area_no_extrapolation
+        sources:
+          - type: sentinel2_cross_calibrated_area
+            minimum_calibration_pairs: 24
+            maximum_calibration_rmse_m: 3.0
+            relative_area_uncertainty: 0.05
+            minimum_level_uncertainty_m: 0.5
+          - type: sentinel1_cross_calibrated_area   # cloud-independent backup
+            minimum_calibration_pairs: 24
+            maximum_calibration_rmse_m: 3.0
+            relative_area_uncertainty: 0.05
+            minimum_level_uncertainty_m: 0.5
+    routing:
+      downstream_asset_id: GERD                     # Blue Nile head -> GERD; weir-regulated, so NOT a clean routed edge
+      river_distance_km: 570.0                        # approximate Tana outlet -> GERD pool
+      nominal_lag_hours: 336.0                         # physical prior only (~2 wk); heavily weir-mediated
+      modeled_downstream: false                       # decoupled by Chara Chara weir + downstream tributaries
+    altimetry:
+      dahiti: {id: 110, role: primary}              # 'Tana, Lake' native target; 1,285 pts 1992-11..2026-08 (verified 2026-08-30)
+    quality:
+      ndci_bloom: 0.10
+      local_hotspot_alert_area_km2: 1.0            # report ≥1 km² intense screened hotspot; avoids isolated 100 m pixels
+      turbidity_screen: false                        # Tana is a clear lake, not the sediment-laden canyon -> keep raw NDCI
+      note: water hyacinth / algal blooms are a real management issue on Tana; NDCI meaningful here (low sediment)
+
+  NASSER_NUBIA:
+    dag_label: Lake Nasser
+    dag_slot: 7
+    display_name: Lake Nasser / Nubia (Aswan High Dam)
+    country: Egypt/Sudan
+    river: Main Nile
+    status: complete
+    bbox: [30.0, 20.3, 33.6, 24.3]                  # union of Nasser (Egypt) + Nubia (Sudan) polygons
+    # Strict JRC max-extent SAR prior: full operating range inside the GSW
+    # record, and Saharan sand sheets are radar-dark (S1 false water) -- any
+    # dilation re-admits them.
+    sar_water_prior_dilation_km: 0.0
+    zones: {ns_boundary_lat: 21.25}
+    hypsometry:
+      fsl_m: 182.0
+      dead_m: 147.0
+      gross_capacity_km3: 162.0
+      dead_storage_km3: 31.6
+      min_operating_level_masl: 147.0
+      curve_version: nasser_hypsometry_v3_fused      # altimetry x JRC + bathymetry, validated 0.3% @175 m
+      area_level_fallback:
+        enabled: true
+        policy: direct_altimetry_first_then_calibrated_area_no_extrapolation
+        sources:
+          - type: sentinel2_cross_calibrated_area
+            minimum_calibration_pairs: 24
+            maximum_calibration_rmse_m: 3.0
+            relative_area_uncertainty: 0.05
+            minimum_level_uncertainty_m: 0.5
+          - type: sentinel1_cross_calibrated_area   # cloud/turbidity-independent backup (S2 sediment failure mode)
+            minimum_calibration_pairs: 24
+            maximum_calibration_rmse_m: 3.0
+            relative_area_uncertainty: 0.05
+            minimum_level_uncertainty_m: 0.5
+    routing:
+      downstream_asset_id: null                     # terminal (Aswan High Dam outflow to Egypt)
+      modeled_downstream: false
+    altimetry:
+      dahiti: {id: 210, role: primary}
+      hydroweb: {product: L_nasser, role: cross_check}   # CC-BY; agrees with DAHITI to 8 mm
+    quality:
+      ndci_bloom: 0.10
+      local_hotspot_alert_area_km2: 1.0            # report ≥1 km² intense screened hotspot; avoids isolated 100 m pixels
+      turbidity_screen: true                        # clearer than GERD, but keep screen for consistency
+
+  ROSEIRES:
+    dag_label: Roseires
+    dag_slot: 2
+    display_name: Roseires Reservoir (Blue Nile)
+    country: Sudan
+    river: Blue Nile
+    status: complete                                # quantity (v1) + quality ingested
+    bbox: [34.00, 11.30, 34.90, 12.05]              # approximate AOI -- refine from first S1/S2 water mask
+    sar_water_prior_dilation_km: 0.0                # post-heightening range inside the JRC GSW record -> strict prior
+    hypsometry:
+      fsl_m: 490.0                                  # post-heightening full supply level
+      dead_m: 467.0
+      gross_capacity_km3: 7.4                        # ~7.4 km3 post-heightening (confirm on calibration)
+      dead_storage_km3: 1.2
+      min_operating_level_masl: 467.0
+      curve_version: roseires_hypsometry_v1         # JRC area x DAHITI altimetry; R2=0.952, V(FSL)=7.4 exact
+      area_level_fallback:
+        enabled: true
+        policy: direct_altimetry_first_then_calibrated_area_no_extrapolation
+        sources:
+          - type: sentinel2_cross_calibrated_area
+            minimum_calibration_pairs: 24
+            maximum_calibration_rmse_m: 3.0
+            relative_area_uncertainty: 0.05
+            minimum_level_uncertainty_m: 0.5
+          - type: sentinel1_cross_calibrated_area   # cloud/turbidity-independent backup (S2 sediment failure mode)
+            minimum_calibration_pairs: 24
+            maximum_calibration_rmse_m: 3.0
+            relative_area_uncertainty: 0.05
+            minimum_level_uncertainty_m: 0.5
+      # v2/v3 DEM leg N/A: dam is 1966, so SRTM (2000) already shows the reservoir, not the pre-dam valley
+    routing:
+      downstream_asset_id: SENNAR                  # next dam downstream; in the registry since 2026-08-30
+      river_distance_km: 260.0
+      nominal_lag_hours: 36.0
+      modeled_downstream: true                      # SENNAR modeled -> Blue Nile chain edge drawn
+    altimetry:
+      dahiti: {id: 216, role: primary}              # verified 34.4083E, 11.7652N
+      hydroweb: {product: L_roseires, role: cross_check}
+    quality:
+      ndci_bloom: 0.10
+      local_hotspot_alert_area_km2: 1.0            # report ≥1 km² intense screened hotspot; avoids isolated 100 m pixels
+      turbidity_screen: true                        # BLUE NILE -- inherit GERD's bloom_scr module
+      spm_max_mgL: 100                              # Roseires exclusion (Sudan_alge protocol)
+
+  MEROWE:
+    dag_label: Merowe
+    dag_slot: 6
+    display_name: Merowe / Hamdab Reservoir
+    country: Sudan
+    river: Main Nile (4th cataract)
+    status: complete                                # quantity (v1) done; quality finalizing
+    bbox: [30.50, 18.00, 33.80, 19.40]              # ~174 km reservoir along the great bend -- refine
+    # Strict prior (validated 2026-07: 5 km dilation admitted ~3,081 km2 of
+    # radar-dark desert; strict max-extent gives 754 km2, physically plausible).
+    sar_water_prior_dilation_km: 0.0
+    hypsometry:
+      fsl_m: 300.0                                  # design reservoir level (Wikipedia; downstream ~265 m)
+      dead_m: null
+      gross_capacity_km3: 12.5
+      dead_storage_km3: null
+      curve_version: merowe_hypsometry_v1           # JRC x altimetry; R2=0.997 (36 pairs, narrow band); V(FSL)=12.5 exact
+      area_level_fallback:
+        enabled: true
+        policy: direct_altimetry_first_then_calibrated_area_no_extrapolation
+        sources:
+          - type: sentinel2_cross_calibrated_area
+            minimum_calibration_pairs: 24
+            maximum_calibration_rmse_m: 3.0
+            relative_area_uncertainty: 0.05
+            minimum_level_uncertainty_m: 0.5
+          - type: sentinel1_cross_calibrated_area   # cloud/turbidity-independent backup (S2 sediment failure mode)
+            minimum_calibration_pairs: 24
+            maximum_calibration_rmse_m: 3.0
+            relative_area_uncertainty: 0.05
+            minimum_level_uncertainty_m: 0.5
+      # SRTM DEM (2000) predates the 2009 dam -> a v2/v3 DEM fusion is feasible as a follow-up
+    routing:
+      downstream_asset_id: NASSER_NUBIA            # Nile flows north into Lake Nubia/Nasser
+      river_distance_km: 450.0                      # approximate (Merowe -> Nubia tail); refine
+      nominal_lag_hours: 120.0                      # rough prior (days); refine with real routing
+      modeled_downstream: true
+    altimetry:
+      # canonical 'Merowe, Reservoir' DAHITI target 17679 has NO public water-level product;
+      # use the in-pool Nile-River virtual station 23350 (max 300.4 m == FSL) as the proxy.
+      dahiti: {id: 23350, role: primary, note: in-pool proxy VS; reservoir target 17679 has no product}
+    quality:
+      ndci_bloom: 0.10
+      local_hotspot_alert_area_km2: 1.0            # report ≥1 km² intense screened hotspot; avoids isolated 100 m pixels
+      turbidity_screen: true                        # main Nile post-confluence still sediment-laden
+
+  SENNAR:
+    dag_label: Sennar
+    dag_slot: 3
+    display_name: Sennar Reservoir (Blue Nile, Gezira offtake)
+    country: Sudan
+    river: Blue Nile
+    status: complete                                # quantity (v1 curve) + quality + SAR ingested
+    bbox: [33.45, 12.85, 34.15, 13.62]              # dam ~13.55N 33.63E; pool backs up ~80 km SE -- refine
+    sar_water_prior_dilation_km: 0.0                # 1925 dam, fully inside the JRC GSW record -> strict prior
+    hypsometry:
+      # DAHITI-frame FSL: in-pool VS 17764 seasonal maxima ~426.0-426.5 m vs
+      # the 421.7 m LOCAL-datum design FSL => provider-datum offset ~+4.7 m
+      # (same class as Jebel Aulia/GERD, pending the formal datum audit).
+      # Curve and kinematics operate consistently in the DAHITI frame.
+      fsl_m: 426.4
+      dead_m: null
+      gross_capacity_km3: 0.93                       # 1925 design gross; a century of siltation -> effective is far lower
+      dead_storage_km3: null
+      curve_version: sennar_hypsometry_v1           # JRC x DAHITI 17764; 75 pairs, R2=0.718, V(FSL)=0.9 (built 2026-08-30)
+      area_level_fallback:
+        enabled: true
+        policy: direct_altimetry_first_then_calibrated_area_no_extrapolation
+        sources:
+          - type: sentinel2_cross_calibrated_area
+            minimum_calibration_pairs: 24
+            maximum_calibration_rmse_m: 3.0
+            relative_area_uncertainty: 0.05
+            minimum_level_uncertainty_m: 0.5
+          - type: sentinel1_cross_calibrated_area   # cloud/turbidity-independent backup (S2 sediment failure mode)
+            minimum_calibration_pairs: 24
+            maximum_calibration_rmse_m: 3.0
+            relative_area_uncertainty: 0.05
+            minimum_level_uncertainty_m: 0.5
+    routing:
+      downstream_asset_id: MEROWE                   # Blue Nile -> Khartoum confluence -> Main Nile -> Merowe (no dam between)
+      river_distance_km: 650.0                      # ~320 km to the confluence + ~330 km Khartoum -> Merowe pool; refine
+      nominal_lag_hours: 168.0                      # rough prior (~1 wk); refine with real routing
+      modeled_downstream: true
+    altimetry:
+      # in-pool river VS with a 24-year record; 48489/48490 (SWOT-era 2023+)
+      # are mid-pool cross-checks; 17075/14518 sit BELOW the dam (tailwater
+      # 406-416 m) and must NEVER be used for the pool.
+      dahiti: {id: 17764, role: primary, note: in-pool VS ~35 km upstream of dam; 283 pts 2002-05..2026-08 (verified 2026-08-30)}
+    quality:
+      ndci_bloom: 0.10
+      local_hotspot_alert_area_km2: 1.0            # report ≥1 km² intense screened hotspot; avoids isolated 100 m pixels
+      turbidity_screen: true                        # BLUE NILE -- inherit the sediment screen (GERD/Roseires validated)
+      note: Gezira Scheme offtake reservoir; heavy siltation and seasonal drawdown -- screened bloom + hotspots relevant
+
+  # ---- White Nile branch (completes the basin DAG at the Khartoum confluence) ----
+
+  VICTORIA:
+    waterbody_class: natural_lake   # natural lake (Owen Falls/Nalubaale regulates outflow, but it is not a storage reservoir) -> stand-based alarms
+    dag_label: Lake Victoria
+    dag_slot: 4
+    dag_display: source_card                     # ~1,135 masl, far above the basin axis
+    display_name: Lake Victoria (White Nile source, Nalubaale outflow)
+    country: Uganda/Tanzania/Kenya
+    river: White Nile
+    status: complete                                # live-storage quantity (v1 bathtub) + quality/SAR ingested
+    bbox: [31.50, -3.05, 34.90, 0.60]               # ~68,800 km2 lake; LARGEST AOI in the registry (~6x Nasser) -- GEE runs are slow
+    sar_water_prior_dilation_km: 0.0                # natural lake fully inside the JRC GSW record -> strict max-extent prior
+    hypsometry:
+      fsl_m: 1136.8                                 # DAHITI-frame top of the observed regulated range (1133.7-1136.8, 1992-2026)
+      dead_m: 1133.7                                # DAHITI-frame bottom of the observed regulated range
+      gross_capacity_km3: 200.0                     # approx LIVE storage over that ~3.1 m range (~68,800 km2 x 3 m); refine on calibration
+      dead_storage_km3: null
+      # v1 curve = a LIVE-STORAGE BATHTUB over the regulated band: JRC area is
+      # constant to within noise across the 3 m range (fit R2=-0.30 -- honest:
+      # no area-level signal), so V(H) ~= mean area x stage, FSL-anchored.
+      # DELIBERATELY no area_level_fallback: area->level inversion is
+      # meaningless on a lake this flat; levels come from altimetry only.
+      curve_version: victoria_hypsometry_v1         # 91 pairs 1992-2021; volume/percent are live-storage semantics
+    routing:
+      downstream_asset_id: JEBEL_AULIA              # via Kyoga/Albert/Bahr el Jebel and the SUDD -- NOT a clean routed edge
+      river_distance_km: 3600.0                       # approximate outlet -> Jebel Aulia pool
+      nominal_lag_hours: 2160.0                        # physical prior only (~3 mo); Sudd storage/evaporation decouples the signal
+      modeled_downstream: false                       # Sudd + equatorial lakes chain unmodeled -> no DAG edge drawn
+    altimetry:
+      dahiti: {id: 2, role: primary}                # 'Victoria, Lake' native target; 1,001 pts 1992-10..2026-07 (verified 2026-08-30)
+      hydroweb: {product: L_victoria, role: cross_check}
+    quality:
+      ndci_bloom: 0.10
+      local_hotspot_alert_area_km2: 1.0            # report ≥1 km² intense screened hotspot; avoids isolated 100 m pixels
+      turbidity_screen: false                       # eutrophic clear-water lake, not a sediment canyon -> raw NDCI meaningful
+      note: chlorophyll blooms and water hyacinth are REAL managed problems on Victoria; NDCI/hotspots directly relevant
+
+  JEBEL_AULIA:
+    dag_label: Jebel Aulia
+    dag_slot: 5
+    display_name: Jebel Aulia Reservoir (White Nile)
+    country: Sudan
+    river: White Nile
+    status: complete                                # quantity (S2-mode v1 curve) + quality + SAR ingested
+    bbox: [31.90, 13.00, 32.75, 15.35]              # dam ~15.24N 32.50E; shallow pool backs up ~250 km toward Kosti -- refine
+    sar_water_prior_dilation_km: 0.0                # 1937 dam, fully inside the JRC GSW record; Sahel sand is radar-dark -> strict prior
+    hypsometry:
+      # DAHITI-frame FSL: observed seasonal max 381.76 m (VS 48956, 2023-2026).
+      # The design figure is 377.2 m LOCAL datum -- a ~+4.6 m provider-datum
+      # offset (same class as the documented GERD/Merowe datum questions,
+      # pending the formal datum audit). The empirical curve and kinematics
+      # operate consistently in the DAHITI frame, so anchor there.
+      fsl_m: 381.8
+      dead_m: null
+      gross_capacity_km3: 3.5                        # 1937 design gross storage; heavily silted -> effective is lower (curve will show)
+      dead_storage_km3: null
+      # S2-mode v1: DAHITI 48956 starts 2023, AFTER the JRC monthly record ends
+      # (2021-12), so the curve pairs Sentinel-2 MNDWI area x DAHITI instead.
+      curve_version: jebel_aulia_hypsometry_v1      # 41 pairs 2023-2026, A(H) R2=0.956 (built 2026-08-30)
+      area_level_fallback:
+        enabled: true
+        policy: direct_altimetry_first_then_calibrated_area_no_extrapolation
+        sources:
+          - type: sentinel2_cross_calibrated_area
+            minimum_calibration_pairs: 24
+            maximum_calibration_rmse_m: 3.0
+            relative_area_uncertainty: 0.05
+            minimum_level_uncertainty_m: 0.5
+          - type: sentinel1_cross_calibrated_area   # cloud/turbidity-independent backup (S2 sediment failure mode)
+            minimum_calibration_pairs: 24
+            maximum_calibration_rmse_m: 3.0
+            relative_area_uncertainty: 0.05
+            minimum_level_uncertainty_m: 0.5
+    routing:
+      downstream_asset_id: MEROWE                   # White Nile -> Khartoum confluence -> Main Nile -> Merowe (no dam between)
+      river_distance_km: 370.0                      # ~40 km to the confluence + ~330 km Khartoum -> Merowe pool; refine
+      nominal_lag_hours: 96.0                       # rough prior (days); Blue Nile dominates confluence flow -- lag may not resolve
+      modeled_downstream: true
+    altimetry:
+      # dedicated 'White Nile / Jebel Aulia' target inside the pool (15.17N);
+      # mid-pool river VSs 12258 (2016+) / 4616 (2002-2016) near Kosti are
+      # backwater cross-checks, NOT primaries.
+      dahiti: {id: 48956, role: primary, note: in-pool target; 228 pts 2023-04..2026-08 (verified 2026-08-30)}
+    quality:
+      ndci_bloom: 0.10
+      local_hotspot_alert_area_km2: 1.0            # report ≥1 km² intense screened hotspot; avoids isolated 100 m pixels
+      turbidity_screen: true                        # White Nile carries less sediment than the Blue but the screen stays for consistency
+      note: water hyacinth infestations at Jebel Aulia are a REAL managed problem; screened bloom + hotspots directly relevant
+
+  # ---- Sudd wetlands (White Nile, South Sudan): a climate/hydrology monitor ----
+  # One of the world's largest freshwater wetlands and the White Nile's great
+  # evaporative sink -- roughly HALF the river's inflow is lost here. For a
+  # wetland the meaningful signal is INUNDATION AREA, not level or "% full", so
+  # it is monitored by surface area (JRC GSW long-term + Sentinel-1 SAR +
+  # Sentinel-2), NOT a storage curve. The 2019-2021 record flooding -- which
+  # displaced hundreds of thousands -- is a headline recent signal.
+  SUDD:
+    waterbody_class: wetland        # wetland, area-only (no level/FSL) -> no reservoir operating-level alarms
+    dag_label: Sudd
+    display_name: Sudd Wetlands (Bahr al-Jabal / White Nile)
+    country: South Sudan
+    river: White Nile (Bahr al-Jabal)
+    status: area_monitored                          # inundation area only -- no level/volume for a wetland
+    bbox: [29.30, 5.80, 32.20, 9.90]                # core swamp + seasonal flood extent -- approximate, refine
+    sar_water_prior_dilation_km: 3.0                # the swamp expands beyond the JRC max-extent in flood years
+    hypsometry:
+      fsl_m: null
+      dead_m: null
+      gross_capacity_km3: null                      # wetland -- no design capacity, no storage curve
+      dead_storage_km3: null
+    routing:
+      downstream_asset_id: JEBEL_AULIA              # White Nile: Sudd -> Sobat jn -> Jebel Aulia -> Khartoum
+      modeled_downstream: true
+    quality:
+      ndci_bloom: 0.10
+      local_hotspot_alert_area_km2: 5.0
+      turbidity_screen: true
+      note: >-
+        Monitored by INUNDATION AREA, not level/storage. Open-water indices
+        (JRC GSW, optical NDWI) UNDER-read the vegetated papyrus swamp; Sentinel-1
+        SAR captures more of the flooded-vegetation extent. DAHITI 'Sudd Swamps'
+        (id 433) offers only a 2002-2016 wetland stage and is NOT used as a pool
+        level. Record 2019-2021 flooding is a major climate-hydrology event.
