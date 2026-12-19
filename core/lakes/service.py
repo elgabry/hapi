@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from core.analytics.lakes.comparisons import build_monthly_comparisons, build_seasonal_matrix
-from core.lakes.config import DEFAULT_LAKES, DEFAULT_ZONES, load_lake_zones, load_lakes
+from core.lakes.config import DEFAULT_LAKES, DEFAULT_ZONES, ROOT, load_lake_zones, load_lakes
 from core.lakes.models import LakeDefinition
 from core.lakes.repository import LakeRepository
 
@@ -35,10 +35,17 @@ class LakeService:
         *,
         lakes_path: str | Path = DEFAULT_LAKES,
         zones_path: str | Path = DEFAULT_ZONES,
+        root: str | Path = ROOT,
     ):
+        """``root`` resolves the registry's relative boundary/zone paths.
+
+        Defaults to this repository, so HAPI behaviour is unchanged; another
+        application using this engine (e.g. KNIGHT) passes its own root with
+        its own registry and database.
+        """
         self.repository = LakeRepository(database)
-        self.lakes = {item.lake_id: item for item in load_lakes(lakes_path)}
-        self.configured_zones = load_lake_zones(zones_path)
+        self.lakes = {item.lake_id: item for item in load_lakes(lakes_path, root=root)}
+        self.configured_zones = load_lake_zones(zones_path, root=root)
 
     def lake(self, lake_id: str) -> LakeDefinition:
         try:

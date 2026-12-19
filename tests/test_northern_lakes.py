@@ -1779,3 +1779,27 @@ def test_processor_gate_exits_before_scientific_processing():
     assert f'"status": "{expected_status}"' in result.stdout
     assert '"named_zones_block_whole_lake_mvp": false' in result.stdout
     assert "authoritative_manzala_boundary" in result.stdout
+
+
+def test_lake_service_root_is_passed_to_registry_loaders(monkeypatch, tmp_path):
+    """Another app on this engine (KNIGHT) resolves boundary paths against its own root."""
+    from core.lakes import service as lake_service
+
+    seen = {}
+
+    def fake_lakes(path, *, root):
+        seen["lakes"] = (Path(path), Path(root))
+        return ()
+
+    def fake_zones(path, *, root):
+        seen["zones"] = (Path(path), Path(root))
+        return {}
+
+    monkeypatch.setattr(lake_service, "load_lakes", fake_lakes)
+    monkeypatch.setattr(lake_service, "load_lake_zones", fake_zones)
+    lake_service.LakeService(tmp_path / "db.sqlite", lakes_path=tmp_path / "l.yaml",
+                             zones_path=tmp_path / "z.yaml", root=tmp_path)
+    assert seen == {"lakes": (tmp_path / "l.yaml", tmp_path), "zones": (tmp_path / "z.yaml", tmp_path)}
+
+    lake_service.LakeService(tmp_path / "db.sqlite")
+    assert seen["lakes"][1] == lake_service.ROOT  # HAPI default unchanged
