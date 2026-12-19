@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from core import __version__
 from core.api.admin_status import router as admin_router
 from core.api.alarms import router as alarms_router
 from core.api.climate import router as climate_router
@@ -25,7 +26,7 @@ from core.api.sar import router as sar_router
 from core.api.system import router as system_router
 from core.api.wst import router as wst_router
 
-app = FastAPI(title="INWO -- Nile Basin Observatory", version="2.0.1")
+app = FastAPI(title="INWO -- Nile Basin Observatory", version=__version__)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 

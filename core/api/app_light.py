@@ -41,6 +41,7 @@ from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 # DB-only routers (no GEE, no raster binaries at serve time).
+from core import __version__                              # canonical package version (no heavy deps)
 from core.api.admin_status import router as admin_router  # ops status (own password)
 from core.api.alarms import router as alarms_router
 from core.api.climate import router as climate_router
@@ -58,7 +59,7 @@ from core.api.wst import router as wst_router              # observed WST (DB-on
 # (rasterio COG tiles), lakes (LakeService rasterio), reservoir_state (analytics).
 
 app = FastAPI(title="Hapi (light) -- read-only Nile/African Water Observatory",
-              version="2.0.1-light")
+              version=__version__)
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
                    allow_methods=["GET", "HEAD", "OPTIONS"], allow_headers=["*"])
 # Compress on the wire -- decisive for slow links: the ~1.5 MB GRACE mascon
