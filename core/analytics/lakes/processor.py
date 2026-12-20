@@ -39,6 +39,7 @@ PROCESSING_VERSIONS = {
     "sentinel1": "inwo-lake-s1-water-1.0.0",
     "sentinel2": "inwo-lake-s2-condition-1.1.0",
     "landsat": "inwo-lake-landsat-1.0.0",
+    "landsat_condition": "inwo-lake-landsat-condition-1.0.0",
     "era5": "inwo-lake-era5-1.0.0",
     "imerg": "inwo-lake-imerg-1.0.0",
     "jrc": "inwo-lake-jrc-reference-1.0.0",
@@ -72,6 +73,11 @@ RASTER_LAYERS = {
         "sentinel2_aquatic_vegetation_candidate",
     },
     "landsat": {"landsat_water_extent", "landsat_wst"},
+    "landsat_condition": {
+        "landsat_turbidity_proxy",
+        "landsat_fai_proxy",
+        "landsat_aquatic_vegetation_candidate",
+    },
     "era5": set(),
     "imerg": set(),
     "jrc": {
@@ -132,6 +138,21 @@ RASTER_TRANSFER_SPECS = {
     ),
     "landsat_water_extent": binary_uint8_raster_contract("water"),
     "landsat_wst": RasterProductContract(("wst_c",), ("float64",)),
+    "landsat_turbidity_proxy": RasterProductContract(
+        ("turbidity_proxy",),
+        ("float64",),
+        embedded_nodata=DEFAULT_NODATA,
+        transport_contract_version=3,
+        require_provider_nodata_metadata=True,
+    ),
+    "landsat_fai_proxy": RasterProductContract(
+        ("fai",),
+        ("float64",),
+        embedded_nodata=DEFAULT_NODATA,
+        transport_contract_version=3,
+        require_provider_nodata_metadata=True,
+    ),
+    "landsat_aquatic_vegetation_candidate": binary_uint8_raster_contract("vegetation_candidate"),
     "jrc_historical_water_occurrence": RasterProductContract(
         ("occurrence",),
         ("uint8",),
@@ -295,7 +316,7 @@ def _discover_source_inputs(ee, region, dataset: str, month: str) -> tuple[list[
             .filterDate(start, end)
         )
         return _collection_source_inputs(ee, collection)
-    if dataset == "landsat":
+    if dataset in {"landsat", "landsat_condition"}:
         modern, older = _landsat_collections(ee, region, start, end)
         return _collection_source_inputs(ee, modern.merge(older))
     if dataset in {"era5", "imerg"}:
@@ -1134,6 +1155,89 @@ def _landsat(lake, ee, region, metadata, month, daily_run_id):
     return observations, {"landsat_water_extent": water.uint8(), "landsat_wst": wst}, ids
 
 
+# Band-centre wavelengths (nm) for the FAI baseline: red, NIR, SWIR1.
+# TM/ETM+ (Landsat 5/7) and OLI/OLI-2 (Landsat 8/9) differ, so FAI is computed
+# per scene with its own sensor's wavelengths, then composited.
+LANDSAT_FAI_WAVELENGTHS = {"older": (660.0, 835.0, 1650.0), "modern": (655.0, 865.0, 1610.0)}
+LANDSAT_CONDITION_VARIABLES = (
+    ("landsat_turbidity_proxy", "dimensionless_reflectance", "NOT_FIELD_CALIBRATED",
+     "LANDSAT_C2_L2_RED_REFLECTANCE_PROXY_NOT_CROSS_SENSOR_HARMONIZED_V1"),
+    ("landsat_fai", "dimensionless_proxy", "NOT_FIELD_CALIBRATED",
+     "LANDSAT_C2_L2_FAI_SENSOR_WAVELENGTHS_NOT_CROSS_SENSOR_HARMONIZED_V1"),
+    ("landsat_aquatic_vegetation_candidate_area_km2", "km2", "NOT_FIELD_VALIDATED",
+     "LANDSAT_C2_L2_PROVISIONAL_REMOTE_SENSING_CLASSIFICATION_V1"),
+)
+
+
+def _landsat_with_fai(image, *, older: bool):
+    import ee
+
+    standard = ee.Image(_standardize_landsat(image, older=older))  # copyProperties returns an Element
+    red_nm, nir_nm, swir_nm = LANDSAT_FAI_WAVELENGTHS["older" if older else "modern"]
+    red, nir, swir1 = standard.select("red"), standard.select("nir"), standard.select("swir1")
+    fai = nir.subtract(red.add(swir1.subtract(red).multiply((nir_nm - red_nm) / (swir_nm - red_nm))))
+    return standard.addBands(fai.rename("fai"))
+
+
+def _landsat_condition(lake, ee, region, metadata, month, daily_run_id):
+    """Landsat lake-condition proxies (turbidity, FAI, vegetation), 1984 onwards.
+
+    The pre-Sentinel-2 counterpart of the Sentinel-2 proxies, kept as its own
+    record (``landsat_*`` variables). Same composite, QA mask and coverage gate
+    as ``_landsat``. Reflectances are Collection 2 L2 as delivered: TM/ETM+ and
+    OLI are NOT cross-sensor harmonized, so sensor transitions must be read with
+    care. No chlorophyll index: Landsat has no red-edge band.
+    """
+    start, end = _month_bounds(month)
+    modern, older = _landsat_collections(ee, region, start, end)
+    collection = modern.map(lambda image: _landsat_with_fai(image, older=False)).merge(
+        older.map(lambda image: _landsat_with_fai(image, older=True))
+    )
+    ids = [str(value) for value in collection.aggregate_array("system:index").getInfo()]
+    if not ids:
+        return [], {}, []
+    image = collection.median().clip(region)
+    valid_fraction = _coverage(ee, image.select("green"), region, 30)
+
+    def observation(variable, value, unit, calibration, method, **extra):
+        return _observation(
+            lake, metadata, month=month, variable=variable, value=value, unit=unit,
+            source_dataset="LANDSAT_COLLECTION_2_LEVEL_2", source_class="SATELLITE_RETRIEVAL",
+            scene_ids=ids, method=method, processing_version=PROCESSING_VERSIONS["landsat_condition"],
+            valid_fraction=valid_fraction, calibration_status=calibration, daily_run_id=daily_run_id, **extra,
+        )
+
+    if valid_fraction < float(lake.quality_thresholds["minimum_valid_water_fraction"]):
+        return [
+            observation(variable, None, unit, calibration, method, quality_state="INSUFFICIENT_VALID_COVERAGE")
+            for variable, unit, calibration, method in LANDSAT_CONDITION_VARIABLES
+        ], {}, ids
+    green, red, nir, swir1 = (image.select(band) for band in ("green", "red", "nir", "swir1"))
+    mndwi = green.subtract(swir1).divide(green.add(swir1)).rename("mndwi")
+    water = mndwi.gt(float(lake.geometry.generation_parameters["landsat_mndwi_min"])).rename("water")
+    turbidity = red.rename("turbidity_proxy").updateMask(water)
+    fai = image.select("fai").updateMask(water)
+    ndvi = nir.subtract(red).divide(nir.add(red))
+    thresholds = lake.quality_thresholds["vegetation_classification"]
+    vegetation = ndvi.gte(float(thresholds["ndvi_candidate_min"])).And(
+        mndwi.gte(float(thresholds["mndwi_mixed_min"]))
+    ).rename("vegetation_candidate")
+    values = {
+        "landsat_turbidity_proxy": _mean(ee, turbidity, region, 30),
+        "landsat_fai": _mean(ee, fai, region, 30),
+        "landsat_aquatic_vegetation_candidate_area_km2": _area_km2(ee, vegetation, region, 30),
+    }
+    observations = [
+        observation(variable, values[variable], unit, calibration, method)
+        for variable, unit, calibration, method in LANDSAT_CONDITION_VARIABLES
+    ]
+    return observations, {
+        "landsat_turbidity_proxy": turbidity,
+        "landsat_fai_proxy": fai,
+        "landsat_aquatic_vegetation_candidate": vegetation.uint8(),
+    }, ids
+
+
 def _climate(lake, metadata, month, daily_run_id, *, dataset, scene_ids):
     import geopandas as gpd
 
@@ -1247,11 +1351,12 @@ def process_month(
             "materialize_rasters": materialize_rasters,
         }
     started_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    if dataset in {"sentinel1", "sentinel2", "landsat", "imerg"} and not discovered_scene_ids:
+    if dataset in {"sentinel1", "sentinel2", "landsat", "landsat_condition", "imerg"} and not discovered_scene_ids:
         collection_id = {
             "sentinel1": "COPERNICUS/S1_GRD",
             "sentinel2": _sentinel2_collection_spec(month)[0],
             "landsat": "LANDSAT_COLLECTION_2_LEVEL_2",
+            "landsat_condition": "LANDSAT_COLLECTION_2_LEVEL_2",
             "imerg": IMERG_COLLECTION_ID,
         }[dataset]
         output = {
@@ -1300,6 +1405,8 @@ def process_month(
             observations, rasters, scene_ids = _sentinel2(lake, ee, region, metadata, month, daily_run_id)
         elif dataset == "landsat":
             observations, rasters, scene_ids = _landsat(lake, ee, region, metadata, month, daily_run_id)
+        elif dataset == "landsat_condition":
+            observations, rasters, scene_ids = _landsat_condition(lake, ee, region, metadata, month, daily_run_id)
         elif dataset in {"era5", "imerg"}:
             observations, rasters, scene_ids = _climate(
                 lake,

@@ -1803,3 +1803,19 @@ def test_lake_service_root_is_passed_to_registry_loaders(monkeypatch, tmp_path):
 
     lake_service.LakeService(tmp_path / "db.sqlite")
     assert seen["lakes"][1] == lake_service.ROOT  # HAPI default unchanged
+
+
+def test_landsat_condition_product_is_registered_consistently():
+    """Pre-2015 Landsat turbidity/FAI/vegetation: own versions, layers and transfer contracts."""
+    from core.analytics.lakes import processor
+
+    assert processor.PROCESSING_VERSIONS["landsat_condition"].startswith("inwo-lake-landsat-condition-")
+    layers = processor.RASTER_LAYERS["landsat_condition"]
+    assert layers == {"landsat_turbidity_proxy", "landsat_fai_proxy", "landsat_aquatic_vegetation_candidate"}
+    assert all(layer in processor.RASTER_TRANSFER_SPECS for layer in layers)
+    variables = [row[0] for row in processor.LANDSAT_CONDITION_VARIABLES]
+    # A separate record from Sentinel-2: every variable carries the landsat_ prefix.
+    assert all(variable.startswith("landsat_") for variable in variables)
+    assert not any("ndci" in variable for variable in variables)  # no red-edge band on Landsat
+    for red, nir, swir in processor.LANDSAT_FAI_WAVELENGTHS.values():
+        assert red < nir < swir
